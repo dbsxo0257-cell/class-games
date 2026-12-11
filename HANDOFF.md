@@ -20,7 +20,7 @@ games/<게임>/
 현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목), `picture-telephone`(그림 전화).
 그림 전화는 PeerJS가 아니라 Firebase를 쓴다 (`shared/store.js`, `shared/firebase-config.js`). 아래 "그림 전화" 절 참고.
 컬러 코드는 `color-code` 한 페이지에서 모드를 고른다(혼자 / 한 화면에서 돌아가며 / 온라인 Firebase: 차례제·동시 경쟁·협업). 규칙은 `shared/colorcode.js`, 테스트는 `games/color-code/test.js`. 온라인 방은 `game:'color'`, 저울 연산(함께)와 같은 방식(선생님 탭이 판정).
-저울 연산은 `scale-solo`(혼자)와 `scale-team`(함께, Firebase). 규칙/문제 생성은 `shared/scale.js`, 저울 그림은 `shared/scale-view.js`를 두 버전이 같이 쓴다.
+저울 연산은 `games/scale` 한 페이지에서 혼자 / 함께(Firebase)를 고른다(예전 `scale-solo`, `scale-team`은 합치고 삭제). 규칙/문제 생성은 `shared/scale.js`, 저울 그림은 `shared/scale-view.js`. 테스트는 `games/scale/test.js`.
 
 ## 새 게임 추가 방법
 
@@ -88,7 +88,7 @@ games/<게임>/
 cd games/nine-mens-morris && node test.js
 cd games/blind-gomoku && node test.js
 cd games/picture-telephone && node test.js
-cd games/scale-solo && node test.js     # shared/scale.js 규칙 테스트 (함께 버전도 같은 규칙)
+cd games/scale && node test.js     # shared/scale.js 규칙 테스트 (함께 버전도 같은 규칙)
 python -m http.server 8765     # 프로젝트 루트에서, http://localhost:8765
 ```
 
