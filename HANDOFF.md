@@ -17,7 +17,8 @@ games/<게임>/
   thumb.svg         종합 페이지에 보이는 미리보기 그림
 ```
 
-현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목).
+현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목), `picture-telephone`(그림 전화).
+그림 전화는 PeerJS가 아니라 Firebase를 쓴다 (`shared/store.js`, `shared/firebase-config.js`). 아래 "그림 전화" 절 참고.
 
 ## 새 게임 추가 방법
 
@@ -35,6 +36,12 @@ games/<게임>/
   방 설정: 마지막 돌 표시 / 내 돌 보기 횟수(없음, 3, 5, 무제한). 같은 화면 2인 모드에서는 내 돌 보기 없음.
   컴퓨터 난이도 = 돌 주인을 잘못 기억할 확률(쉬움 25%, 보통 10%, 어려움 0%).
 
+- **그림 전화**: 선생님이 방을 만들고 학생은 태블릿으로 5글자 코드로 참가(최소 3명). 노트가 사람 수만큼 있고 단계마다 옆 사람에게 넘어가며
+  그리기(홀수 단계)와 추측(짝수 단계)을 번갈아 한다. 방 설정: 모둠 나누기(전체/3~6명씩), 제시어(기본 목록/선생님 입력/학생 각자 입력),
+  그리기·추측 시간(제한 없음 포함), 단계 수(자동=최대 6, 가장 작은 모둠 인원을 넘지 못함). 모둠당 최소 3명(2명 모둠이 생기면 합침).
+  결과는 선생님 화면에서 노트별로 한 단계씩 공개하고, 학생 화면에는 자기 모둠의 노트가 모두 펼쳐진다. 시간이 끝나면 학생 화면이 자동 제출하고, 못 낸 칸은 빈칸 처리.
+  그림은 선(stroke) 좌표 JSON으로 저장(`draw.js`, 1000x750 기준). 그림 도구: 색 6, 굵기 3, 지우개, 되돌리기, 모두 지우기. 규칙 계산은 `engine.js`(`node test.js`).
+
 ## 디자인 ("돌판")
 
 슬레이트 배경 `#2C3438`, 돌판 `#5E6B73`, 새긴 선 `#262E32`, 강조(이끼색) `#C5D86D`, 경고 `#E5675B`.
@@ -49,11 +56,24 @@ games/<게임>/
   막히면 Firebase(Realtime Database)로 바꾼다. 바꿀 범위는 `shared/online.js`와 각 게임의 방 만들기/참가 부분.
 - 한계: 두 브라우저가 전체 상태를 알고 있어서 개발자 도구로 숨은 정보(블라인드 오목의 상대 돌)를 볼 수 있다.
 
+## Firebase (그림 전화)
+
+- `shared/store.js`가 저장소를 감싼다. `shared/firebase-config.js`의 `FIREBASE_CONFIG`가 `null`이면 **연습 모드**(localStorage, 같은 브라우저 탭끼리만)로 동작한다.
+  혼자 시험하려면 탭 여러 개를 열면 된다. 실제 수업에는 Firebase 설정이 필요하다.
+- 설정 방법: `games/picture-telephone/FIREBASE_SETUP.md`. 보안 규칙: `games/picture-telephone/database.rules.json` (Realtime Database 규칙 탭에 붙여 넣기).
+- 웹 앱 설정 값(apiKey 등)은 비밀이 아니라 저장소에 올려도 된다. 접근 제한은 규칙이 맡는다. 비밀번호와 토큰은 올리지 말 것.
+- 현재 연결된 프로젝트: `games-tele` (Realtime Database, asia-southeast1, 익명 로그인 켜짐, `database.rules.json` 게시됨). 설정 값은 `shared/firebase-config.js`.
+- 확인함(localhost, 같은 브라우저의 탭 4개): 방 만들기, 3명 참가, 3단계 진행, 결과 공개, 방 삭제. 규칙 때문에 막힌 동작은 없었다.
+  못 한 것: 서로 다른 기기와 학교 네트워크, 규칙이 막아야 하는 동작(남의 제출물 쓰기 등)을 실제로 시도해 보는 것.
+- 주의: 같은 브라우저의 탭들은 같은 익명 계정을 공유해서, 규칙의 "내 것만 쓰기" 검사를 이 방식으로는 시험할 수 없다.
+- 방 데이터는 자동 삭제되지 않는다. 선생님이 "방 닫기"를 누르면 삭제된다.
+
 ## 테스트와 미리보기
 
 ```
 cd games/nine-mens-morris && node test.js
 cd games/blind-gomoku && node test.js
+cd games/picture-telephone && node test.js
 python -m http.server 8765     # 프로젝트 루트에서, http://localhost:8765
 ```
 
@@ -66,4 +86,5 @@ python -m http.server 8765     # 프로젝트 루트에서, http://localhost:876
 
 - 휴대폰·태블릿·실제 프로젝터 화면, 키보드 조작 흐름 직접 확인 안 함
 - 학교 네트워크에서의 온라인 접속
+- 그림 전화: 실제 Firebase 연결, 보안 규칙, 태블릿 터치 그리기(스타일러스/손가락), 20명 이상 규모는 시험하지 않음. 연습 모드에서 3명으로 전체 흐름(기본 목록·학생 입력 제시어, 시간 초과 자동 제출, 결과 공개)만 확인
 - 나머지 게임은 사용자가 정해 둔 목록이 있고, 하나씩 알려주기로 함 (다음 게임 미정)

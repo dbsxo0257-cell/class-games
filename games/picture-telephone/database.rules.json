@@ -1,0 +1,36 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && data.child('hostUid').val() === auth.uid",
+        "hostUid": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        },
+        "players": {
+          "$pid": {
+            ".write": "auth != null && ((!data.exists() && root.child('rooms').child($code).child('phase').val() === 'lobby') || data.child('uid').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['name', 'uid']) && newData.child('uid').val() === auth.uid || !newData.exists()"
+          }
+        },
+        "subs": {
+          "$r": {
+            "$pid": {
+              ".write": "auth != null && root.child('rooms').child($code).child('players').child($pid).child('uid').val() === auth.uid",
+              ".validate": "newData.child('d').isString() && newData.child('d').val().length < 300000"
+            }
+          }
+        },
+        "done": {
+          "$r": {
+            "$pid": {
+              ".write": "auth != null && root.child('rooms').child($code).child('players').child($pid).child('uid').val() === auth.uid"
+            }
+          }
+        }
+      }
+    }
+  }
+}

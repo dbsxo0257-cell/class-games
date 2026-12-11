@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그림 전화</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 24px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 800 30px var(--serif); letter-spacing: .02em; text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 24px 48px; }
+  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
+  h3 { margin: 16px 0 6px; font: 700 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 6.5em; color: var(--mute); }
+  select, button, input[type=text], textarea { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
+  input[type=text], textarea { background: #2F383D; width: 100%; max-width: 420px; }
+  textarea { max-width: none; min-height: 110px; resize: vertical; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.done { background: #4d6a3a; color: #eaf5c8; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .radios label { margin: 4px 0; }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .step { font: 800 28px var(--serif); margin: 0 0 6px; }
+  .timer { font: 800 56px var(--serif); color: var(--lichen); }
+  .timer.low { color: var(--warn); }
+  .bar { height: 10px; background: #1b2226; border-radius: 6px; overflow: hidden; margin: 6px 0 14px; }
+  .bar i { display: block; height: 100%; background: var(--lichen); width: 100%; }
+  .prompt { background: var(--slab); border-radius: 12px; padding: 14px 18px; margin: 0 0 12px; font-size: 22px; }
+  .prompt b { font: 800 34px var(--serif); display: block; }
+  canvas { width: 100%; max-width: 900px; aspect-ratio: 4 / 3; background: #fff; border-radius: 10px; display: block; touch-action: none; box-shadow: 0 0 0 4px var(--slab); }
+  canvas.ro { touch-action: auto; }
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; max-width: 900px; }
+  .tools .sep { width: 2px; height: 30px; background: #4a565d; }
+  .sw { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #20272B; padding: 0; }
+  .sw[aria-pressed=true], .wd[aria-pressed=true], .tool[aria-pressed=true] { outline: 4px solid var(--lichen); outline-offset: 2px; }
+  .wd { width: 52px; height: 44px; display: grid; place-items: center; padding: 0; }
+  .wd i { display: block; background: var(--ink); border-radius: 50%; }
+  .chain { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .item { width: min(100%, 300px); background: var(--well); border-radius: 12px; padding: 10px; }
+  .item.new { box-shadow: 0 0 0 3px var(--lichen); }
+  .item canvas { max-width: 100%; box-shadow: none; }
+  .lab { color: var(--mute); font-size: 15px; margin-bottom: 6px; }
+  .txt { font: 800 26px/1.3 var(--serif); padding: 14px 6px; word-break: break-all; }
+  .notes > div { margin-bottom: 22px; }
+  .notes h3 { margin-top: 0; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>그림 전화</h1>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="engine.js"></script>
+<script src="words.js"></script>
+<script src="draw.js"></script>
+<script>
+(async function () {
+  const E = Engine, $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const R = c => 'rooms/' + c;
+  const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
+  const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }; // 받침 있으면 을, 없으면 를
+  const DEFAULT_CFG = { group: 0, wordMode: 'list', words: '', steps: 0, drawSec: 60, guessSec: 30 };
+  const LISTEN = ['hostUid', 'phase', 'round', 'deadline', 'cfg', 'players', 'groups', 'words', 'steps'];
+
+  let store;
+  try { store = await Store.open(); }
+  catch (e) { console.error(e); app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+  $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+  // ── 상태 ──
+  let code = null, role = null, pid = null, curKey = null, advancing = false, lastAdv = '';
+  let room = {}, seen = new Set(), unsubs = [], unDone = null, rafId = 0, editor = null;
+  const sentRound = new Set();
+
+  const players = () => room.players || {};
+  const nameOf = p => (players()[p] && players()[p].name) || '?';
+  const groups = () => { try { return room.groups ? JSON.parse(room.groups) : []; } catch (e) { return []; } };
+  const myGroup = () => groups().find(g => g.includes(pid)) || [];
+  const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
+  const dl = sec => (sec ? store.now() + sec * 1000 : 0);
+  const stepSec = r => (r === 0 ? cfg().guessSec : E.stepType(r) === 'draw' ? cfg().drawSec : cfg().guessSec);
+  const remaining = () => (room.deadline ? Math.ceil((room.deadline - store.now()) / 1000) : null);
+  const secText = s => (s ? s + '초' : '제한 없음');
+
+  function toast(msg) {
+    const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3000);
+  }
+
+  // ── 방 연결 ──
+  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unDone) unDone(); unDone = null; }
+  function attach(c) {
+    code = c; room = { done: {} }; seen = new Set(); curKey = null; lastAdv = '';
+    detach();
+    for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => {
+      room[k] = v; seen.add(k);
+      if (k === 'round') attachDone();
+      schedule();
+    }));
+  }
+  function attachDone() {
+    if (unDone) unDone();
+    room.done = {};
+    unDone = store.on(R(code) + '/done/' + (room.round || 0), v => { room.done = v || {}; schedule(); });
+  }
+  function leave(msg) {
+    detach(); code = role = pid = null; curKey = null; editor = null;
+    sessionStorage.removeItem('tele-me');
+    if (msg) toast(msg);
+    schedule();
+  }
+  const schedule = () => { if (!rafId) rafId = setTimeout(() => { rafId = 0; route(); }, 0); }; // rAF는 가려진 탭에서 멈춰 화면이 안 바뀔 수 있어 setTimeout 사용
+
+  // ── 화면 고르기 ──
+  function route() {
+    $('home').hidden = !code;
+    let v;
+    if (!code) v = home;
+    else if (seen.size < LISTEN.length) return;
+    else if (room.phase == null) return leave('방이 닫혔어요');
+    else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+    else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
+    else if (room.phase === 'play') v = role === 'host' ? hostPlay : playerPlay;
+    else v = reveal;
+    const k = v.key ? v.key() : v.id;
+    if (k !== curKey) { curKey = k; editor = null; app.innerHTML = ''; v.build(); }
+    if (v.refresh) v.refresh();
+  }
+  $('home').onclick = e => {
+    e.preventDefault();
+    if (role === 'player' && room.phase === 'lobby') store.remove(R(code) + '/players/' + pid);
+    leave();
+  };
+
+  // ───────────── 처음 화면 ─────────────
+  const home = {
+    id: 'home',
+    build() {
+      app.innerHTML = `<div class="grid2">
+        <section class="card"><h2>선생님</h2><p class="mute">방을 만들고 코드를 학생들에게 알려 주세요.</p>
+          <button class="go big" id="mk">방 만들기</button><div id="resume" style="margin-top:14px"></div><p class="err" id="e1"></p></section>
+        <section class="card"><h2>학생</h2>
+          <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+          <label><span>방 코드</span><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>
+          <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section></div>`;
+      $('mk').onclick = createRoom;
+      $('jn').onclick = joinRoom;
+      $('cd').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+      const saved = localStorage.getItem('tele-host-room');
+      if (saved) store.get(R(saved) + '/hostUid').then(u => {
+        if (u !== store.uid || curKey !== 'home' || !$('resume')) return;
+        $('resume').innerHTML = `<button id="rs">이어서 진행하기 (${esc(saved)})</button>`;
+        $('rs').onclick = () => { role = 'host'; attach(saved); };
+      });
+    }
+  };
+
+  async function createRoom() {
+    $('mk').disabled = true;
+    try {
+      for (let i = 0; i < 8; i++) {
+        const c = E.newCode();
+        if (await store.claim(R(c) + '/hostUid', store.uid)) {
+          await store.update(R(c), { createdAt: store.now(), phase: 'lobby', round: 0, deadline: 0, cfg: DEFAULT_CFG });
+          localStorage.setItem('tele-host-room', c);
+          role = 'host'; attach(c); return;
+        }
+      }
+      $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';
+    } catch (e) { console.error(e); $('e1').textContent = '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; }
+    $('mk').disabled = false;
+  }
+
+  async function joinRoom() {
+    const name = E.cleanText($('nm').value, 8), c = $('cd').value.trim().toUpperCase(), err = t => { $('e2').textContent = t; };
+    if (!name) return err('이름을 써 주세요');
+    if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
+    $('jn').disabled = true;
+    try {
+      const phase = await store.get(R(c) + '/phase');
+      if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
+      if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
+      const cur = (await store.get(R(c) + '/players')) || {};
+      let nm = name;
+      for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n; // 이름이 겹치면 번호를 붙인다
+      pid = 'p' + Math.random().toString(36).slice(2, 8);
+      await store.set(R(c) + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() });
+      sessionStorage.setItem('tele-me', JSON.stringify({ code: c, pid }));
+      role = 'player'; attach(c);
+    } catch (e) { console.error(e); err('참가하지 못했어요. 인터넷을 확인하세요'); $('jn').disabled = false; }
+  }
+
+  // ───────────── 로비 ─────────────
+  const OPT = {
+    group: [[0, '전체가 한 판'], [3, '3명씩 모둠'], [4, '4명씩 모둠'], [5, '5명씩 모둠'], [6, '6명씩 모둠']],
+    draw: [[30, '30초'], [45, '45초'], [60, '60초'], [90, '90초'], [120, '120초'], [0, '제한 없음']],
+    guess: [[15, '15초'], [20, '20초'], [30, '30초'], [45, '45초'], [60, '60초'], [0, '제한 없음']],
+    steps: [[0, '자동 (최대 6)'], [3, '3단계'], [4, '4단계'], [5, '5단계'], [6, '6단계'], [7, '7단계'], [8, '8단계']]
+  };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
+  const WORD_MODES = { list: '기본 단어 목록', teacher: '선생님이 입력', self: '학생이 각자 입력' };
+  const chips = (ids, withX) => ids.map(p => `<span class="chip${room.done && room.done[p] ? ' done' : ''}">${esc(nameOf(p))}${withX ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
+  const planText = c => {
+    const n = Object.keys(players()).length, p = E.plan(n, c.group, c.steps);
+    return p ? `${n}명 → 모둠 ${p.sizes.length}개 (${[...new Set(p.sizes)].map(s => s + '명').join(', ')}) · ${p.steps}단계` : `${n}명 · 3명 이상 모여야 시작할 수 있어요`;
+  };
+
+  function freshGame() { // 새 판을 시작하기 전에 지난 판의 임시 기록을 지운다
+    sentRound.clear();
+    Object.keys(sessionStorage).filter(k => k.startsWith('tele-draft-')).forEach(k => sessionStorage.removeItem(k));
+  }
+
+  const hostLobby = {
+    id: 'hostLobby',
+    build() {
+      freshGame();
+      const c = cfg();
+      app.innerHTML = `<div class="grid2">
+        <section class="card"><h2>방 코드</h2><div class="code">${esc(code)}</div>
+          <p class="mute">학생들은 "참가하기"에서 이 코드를 입력해요.</p>
+          <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
+          <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
+        <section class="card"><h2>게임 설정</h2>
+          <label><span>모둠</span><select id="cGroup">${opts(OPT.group, c.group)}</select></label>
+          <h3>제시어</h3><div class="radios" id="cMode">${Object.entries(WORD_MODES).map(([k, t]) => `<label><input type="radio" name="wm" value="${k}"${c.wordMode === k ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+          <textarea id="cWords" placeholder="한 줄에 단어 하나씩 써 주세요" aria-label="선생님이 입력한 제시어" maxlength="5000"></textarea>
+          <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, c.drawSec)}</select></label>
+          <label><span>추측 시간</span><select id="cGuess">${opts(OPT.guess, c.guessSec)}</select></label>
+          <label><span>단계 수</span><select id="cSteps">${opts(OPT.steps, c.steps)}</select></label>
+          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
+      $('cWords').value = c.words || '';
+      let t; const save = () => store.set(R(code) + '/cfg', readCfg());
+      for (const id of ['cGroup', 'cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
+      $('cMode').onchange = () => { save(); this.refresh(); };
+      $('cWords').oninput = () => { clearTimeout(t); t = setTimeout(save, 400); };
+      $('start').onclick = start;
+      $('close').onclick = async () => { if (confirm('방을 닫을까요? 모두 나가게 돼요.')) { localStorage.removeItem('tele-host-room'); await store.remove(R(code)); } };
+      $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
+    },
+    refresh() {
+      const ids = Object.keys(players()), c = readCfg();
+      $('cnt').textContent = `(${ids.length}명)`;
+      $('chips').innerHTML = chips(ids, true) || '<span class="mute">아직 아무도 없어요</span>';
+      $('cWords').hidden = c.wordMode !== 'teacher';
+      $('plan').textContent = planText(c);
+      $('start').disabled = ids.length < E.MIN_GROUP;
+    }
+  };
+  function readCfg() {
+    return { group: +$('cGroup').value, wordMode: (document.querySelector('input[name=wm]:checked') || {}).value || 'list', words: $('cWords').value.slice(0, 5000),
+      steps: +$('cSteps').value, drawSec: +$('cDraw').value, guessSec: +$('cGuess').value };
+  }
+
+  const playerLobby = {
+    id: 'playerLobby',
+    build() { freshGame(); app.innerHTML = `<section class="card"><h2>방 ${esc(code)}</h2><p>선생님이 시작할 때까지 기다려 주세요.</p><h3>함께하는 친구들 <span id="cnt"></span></h3><div class="chips" id="chips"></div><p class="plan" id="sum"></p></section>`; },
+    refresh() {
+      const ids = Object.keys(players()), c = cfg();
+      $('cnt').textContent = `(${ids.length}명)`;
+      $('chips').innerHTML = chips(ids);
+      $('sum').textContent = `제시어: ${WORD_MODES[c.wordMode]} · 그리기 ${secText(c.drawSec)} · 추측 ${secText(c.guessSec)}`;
+    }
+  };
+
+  async function start() {
+    const c = readCfg(), ids = Object.keys(players()), err = t => { $('e').textContent = t; };
+    await store.set(R(code) + '/cfg', c);
+    const gs = E.splitGroups(ids, c.group);
+    if (!gs) return err('3명 이상 모여야 시작할 수 있어요');
+    const steps = E.resolveSteps(gs.map(g => g.length), c.steps);
+    let words = null;
+    if (c.wordMode !== 'self') {
+      const pool = c.wordMode === 'teacher' ? E.parseWordList(c.words) : TELE_WORDS;
+      if (!pool.length) return err('제시어를 한 줄에 하나씩 써 주세요');
+      words = E.pickWords(ids, pool);
+    }
+    const r0 = c.wordMode === 'self' ? 0 : 1;
+    lastAdv = '';
+    await store.update(R(code), { groups: JSON.stringify(gs), steps, words, phase: 'play', round: r0, deadline: dl(r0 === 0 ? c.guessSec : c.drawSec), done: null, subs: null });
+  }
+
+  async function backToLobby() {
+    await store.update(R(code), { phase: 'lobby', round: 0, deadline: 0, groups: null, words: null, steps: null, subs: null, done: null });
+  }
+
+  // ───────────── 진행 (선생님) ─────────────
+  const hostPlay = {
+    id: 'hostPlay',
+    key: () => 'hostPlay' + room.round,
+    build() {
+      app.innerHTML = `<section class="card"><p class="step" id="st"></p><div class="timer" id="tm"></div><div class="bar"><i id="tb"></i></div>
+        <h3>제출 <span id="pg"></span></h3><div class="chips" id="chips"></div>
+        <div class="row" style="margin-top:18px"><button id="force">지금 마감</button><button class="warn" id="abort">게임 취소</button></div></section>`;
+      $('force').onclick = () => store.update(R(code), { deadline: store.now() });
+      $('abort').onclick = async () => { if (confirm('게임을 취소하고 로비로 돌아갈까요?')) { lastAdv = ''; await backToLobby(); } };
+    },
+    refresh() {
+      const r = room.round, ids = Object.keys(players()), done = ids.filter(p => room.done && room.done[p]).length;
+      $('st').textContent = r === 0 ? '제시어 쓰는 중' : `${r} / ${room.steps} 단계 · ${E.stepType(r) === 'draw' ? '그리기' : '추측하기'}`;
+      $('pg').textContent = `${done} / ${ids.length}`;
+      $('chips').innerHTML = chips(ids);
+      paintTimer();
+    }
+  };
+
+  function paintTimer() {
+    const tm = $('tm'); if (!tm) return;
+    const rem = remaining(), total = stepSec(room.round);
+    tm.textContent = rem === null ? '시간 제한 없음' : Math.max(0, rem) + '초';
+    tm.classList.toggle('low', rem !== null && rem <= 5);
+    if ($('tb')) $('tb').style.width = rem === null || !total ? '100%' : Math.max(0, Math.min(100, rem / total * 100)) + '%';
+  }
+
+  // ───────────── 진행 (학생) ─────────────
+  const playerPlay = {
+    id: 'playerPlay',
+    key: () => `pp${room.round}${room.done && room.done[pid] ? 'w' : ''}`,
+    async build() {
+      const r = room.round, k = curKey;
+      if (room.done && room.done[pid]) {
+        app.innerHTML = `<section class="card"><p class="step">제출했어요!</p><p>다른 친구들을 기다리는 중… <b id="pg"></b></p><div class="timer" id="tm"></div><div class="bar"><i id="tb"></i></div></section>`;
+        return;
+      }
+      const type = E.stepType(r), g = myGroup(), prev = g[(g.indexOf(pid) - 1 + g.length) % g.length];
+      const head = `<section class="card"><p class="step">${r === 0 ? '제시어 쓰기' : `${r} / ${room.steps} 단계 · ${type === 'draw' ? '그리기' : '추측하기'}`}</p><div class="timer" id="tm"></div><div class="bar"><i id="tb"></i></div>`;
+      if (type === 'word') {
+        app.innerHTML = head + `<p class="prompt">친구가 그릴 제시어를 써 주세요. (예: 고양이, 우주선)</p><input type="text" id="tx" maxlength="12" autocomplete="off"><div style="margin-top:14px"><button class="go big" id="sub">제출</button></div></section>`;
+        $('sub').onclick = () => submit(); $('tx').onkeydown = e => { if (e.key === 'Enter') submit(); }; $('tx').focus();
+        return;
+      }
+      if (type === 'draw') {
+        let text;
+        if (r === 1) { const w = (room.words || {})[pid] || ''; text = `<b>${esc(w)}</b>${eul(w)} 그려요. 말로 알려 주면 안 돼요!`; }
+        else { const s = await store.get(R(code) + `/subs/${r - 1}/${prev}`); if (curKey !== k) return; const w = (s && s.d) || '(앞 친구가 쓰지 못했어요)'; text = `<b>${esc(w)}</b>${eul(w)} 그려요.`; }
+        app.innerHTML = head + `<div class="prompt">${text}</div><canvas id="cv"></canvas>
+          <div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
+        buildPad(r);
+        $('sub').onclick = () => submit();
+        return;
+      }
+      const s = await store.get(R(code) + `/subs/${r - 1}/${prev}`); if (curKey !== k) return;
+      app.innerHTML = head + `<p class="prompt">이 그림은 무엇일까요?</p><canvas id="cv" class="ro"></canvas>
+        <div style="margin:14px 0"><input type="text" id="tx" maxlength="30" autocomplete="off" placeholder="내가 생각한 답"></div><button class="go big" id="sub">제출</button></section>`;
+      const cv = $('cv'); cv.width = 800; Draw.render(cv, Draw.parse(s && s.d));
+      $('sub').onclick = () => submit(); $('tx').onkeydown = e => { if (e.key === 'Enter') submit(); };
+    },
+    refresh() {
+      const ids = Object.keys(players());
+      if ($('pg')) $('pg').textContent = `${ids.filter(p => room.done && room.done[p]).length} / ${ids.length}`;
+      paintTimer();
+    }
+  };
+
+  function buildPad(r) {
+    const draftKey = `tele-draft-${code}-${r}`;
+    editor = Draw.edit($('cv'), () => sessionStorage.setItem(draftKey, editor.json()));
+    const draft = sessionStorage.getItem(draftKey); if (draft) editor.load(draft); // 새로고침해도 그리던 그림 복구
+    let color = 0, width = 1, eraser = false;
+    const t = $('tools');
+    t.innerHTML = Draw.COLORS.map((c, i) => `<button class="sw" data-c="${i}" style="background:${c}" aria-label="${Draw.COLOR_NAMES[i]}" aria-pressed="false"></button>`).join('') +
+      `<span class="sep"></span>` + Draw.WIDTHS.map((w, i) => `<button class="wd" data-w="${i}" aria-label="${Draw.WIDTH_NAMES[i]}" aria-pressed="false"><i style="width:${w + 4}px;height:${w + 4}px"></i></button>`).join('') +
+      `<span class="sep"></span><button class="tool" data-t="eraser" aria-pressed="false">지우개</button><button data-t="undo">되돌리기</button><button data-t="clear">모두 지우기</button>`;
+    const paint = () => {
+      t.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', !eraser && +b.dataset.c === color));
+      t.querySelectorAll('.wd').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === width));
+      t.querySelector('[data-t=eraser]').setAttribute('aria-pressed', eraser);
+    };
+    t.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.c) { color = +b.dataset.c; eraser = false; editor.setColor(color); }
+      else if (b.dataset.w) { width = +b.dataset.w; editor.setWidth(width); }
+      else if (b.dataset.t === 'eraser') { eraser = !eraser; editor.setEraser(eraser); }
+      else if (b.dataset.t === 'undo') editor.undo();
+      else if (b.dataset.t === 'clear' && (editor.empty() || confirm('그림을 모두 지울까요?'))) editor.clear();
+      paint();
+    };
+    paint();
+  }
+
+  async function submit() {
+    const r = room.round;
+    if (sentRound.has(code + r) || (room.done && room.done[pid])) return;
+    sentRound.add(code + r);
+    const type = E.stepType(r);
+    const d = type === 'draw' ? (editor ? editor.json() : '[]') : E.cleanText($('tx') ? $('tx').value : '', 30);
+    try { await store.update(R(code), { [`subs/${r}/${pid}`]: { t: type, d }, [`done/${r}/${pid}`]: 1 }); }
+    catch (e) { console.error(e); sentRound.delete(code + r); toast('제출하지 못했어요. 다시 눌러 보세요'); }
+  }
+
+  // ── 시계: 모든 화면 공통. 학생은 시간이 끝나면 자동 제출, 선생님은 다음 단계로 넘긴다 ──
+  setInterval(() => {
+    if (!code || room.phase !== 'play') return;
+    paintTimer();
+    const rem = remaining();
+    if (role === 'player' && rem !== null && rem <= 0 && !(room.done && room.done[pid])) submit();
+    if (role === 'host') {
+      const ids = Object.keys(players()), done = ids.filter(p => room.done && room.done[p]).length;
+      if ((ids.length && done >= ids.length) || (rem !== null && rem < -3)) advance(); // 모두 냈거나, 마감 후 3초 지남
+    }
+  }, 250);
+
+  async function advance() {
+    const r = room.round, tag = room.phase + r;
+    if (advancing || lastAdv === tag) return;
+    advancing = true; lastAdv = tag;
+    try {
+      const type = E.stepType(r), patch = {};
+      for (const p of Object.keys(players())) if (!(room.done && room.done[p])) { patch[`subs/${r}/${p}`] = { t: type, d: '' }; patch[`done/${r}/${p}`] = 1; } // 못 낸 사람은 빈칸
+      if (Object.keys(patch).length) await store.update(R(code), patch);
+      const c = cfg();
+      if (r === 0) {
+        const written = {};
+        for (const [p, s] of Object.entries((await store.get(R(code) + '/subs/0')) || {})) written[p] = s.d;
+        await store.update(R(code), { words: E.wordsFromWritten(groups(), written, TELE_WORDS), round: 1, deadline: dl(c.drawSec) });
+      } else if (r < room.steps) {
+        await store.update(R(code), { round: r + 1, deadline: dl(E.stepType(r + 1) === 'draw' ? c.drawSec : c.guessSec) });
+      } else await store.update(R(code), { phase: 'reveal', deadline: 0 });
+    } catch (e) { console.error(e); lastAdv = ''; toast('다음 단계로 넘어가지 못했어요'); }
+    finally { advancing = false; }
+  }
+
+  // ───────────── 결과 ─────────────
+  function chainEl(items, upto) {
+    const wrap = document.createElement('div'); wrap.className = 'chain';
+    items.slice(0, upto + 1).forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'item' + (i === upto && upto > 0 ? ' new' : '');
+      const lab = document.createElement('div'); lab.className = 'lab';
+      lab.textContent = it.t === 'word' ? '제시어' : `${nameOf(it.by)}의 ${it.t === 'draw' ? '그림' : '추측'}`;
+      d.appendChild(lab);
+      const strokes = it.t === 'draw' ? Draw.parse(it.d) : null;
+      if (strokes && strokes.length) { const c = document.createElement('canvas'); c.width = 400; Draw.render(c, strokes); d.appendChild(c); }
+      else { const p = document.createElement('div'); p.className = 'txt'; p.textContent = it.t === 'draw' ? '(그리지 않았어요)' : it.d || '(쓰지 않았어요)'; d.appendChild(p); }
+      wrap.appendChild(d);
+    });
+    return wrap;
+  }
+  const chainsOf = (g, subs) => g.map((_, b) => E.chain(g, b, room.words || {}, subs, room.steps));
+
+  const reveal = {
+    id: 'reveal',
+    key: () => 'reveal' + role,
+    async build() {
+      const k = curKey;
+      app.innerHTML = '<p class="mute">결과를 불러오는 중…</p>';
+      const subs = (await store.get(R(code) + '/subs')) || {};
+      if (curKey !== k) return;
+      if (role === 'host') hostReveal(subs); else playerReveal(subs);
+    }
+  };
+
+  function playerReveal(subs) {
+    app.innerHTML = '<section class="card"><h2>결과 공개!</h2><p class="mute">우리 모둠의 노트가 어떻게 바뀌었는지 살펴보세요.</p></section><div class="notes" id="notes"></div>';
+    const g = myGroup();
+    chainsOf(g, subs).forEach((items, b) => {
+      const box = document.createElement('div'), h = document.createElement('h3');
+      h.textContent = `${nameOf(g[b])}${ga(nameOf(g[b]))} 처음 받은 노트`;
+      box.appendChild(h); box.appendChild(chainEl(items, items.length - 1)); $('notes').appendChild(box);
+    });
+  }
+
+  function hostReveal(subs) {
+    const gs = groups(), all = gs.map(g => chainsOf(g, subs));
+    let gi = 0, bi = 0, si = 0;
+    app.innerHTML = `<section class="card"><div class="row"><div class="row" id="gtabs"></div><span class="mute" id="where"></span></div>
+      <div class="row" style="margin:14px 0"><button id="prev">◀ 이전 노트</button><button class="go" id="step">다음 단계 보기</button><button id="allb">모두 보기</button><button id="next">다음 노트 ▶</button></div>
+      <div id="stage"></div></section>
+      <div class="row"><button class="go" id="again">새 게임 (같은 참가자)</button><button class="warn" id="end">방 닫기</button></div>`;
+    const show = () => {
+      const items = all[gi][bi];
+      $('gtabs').innerHTML = gs.length > 1 ? gs.map((_, i) => `<button data-g="${i}" aria-pressed="${i === gi}">${i + 1}모둠</button>`).join('') : '';
+      $('where').textContent = `${gs.length > 1 ? (gi + 1) + '모둠 · ' : ''}노트 ${bi + 1} / ${all[gi].length} · ${nameOf(gs[gi][bi])}${ga(nameOf(gs[gi][bi]))} 처음 받은 노트`;
+      $('stage').innerHTML = ''; $('stage').appendChild(chainEl(items, si));
+      $('step').disabled = si >= items.length - 1;
+    };
+    $('gtabs').onclick = e => { const g = e.target.dataset.g; if (g !== undefined) { gi = +g; bi = 0; si = 0; show(); } };
+    $('step').onclick = () => { si++; show(); };
+    $('allb').onclick = () => { si = all[gi][bi].length - 1; show(); };
+    $('prev').onclick = () => { bi = (bi - 1 + all[gi].length) % all[gi].length; si = 0; show(); };
+    $('next').onclick = () => { bi = (bi + 1) % all[gi].length; si = 0; show(); };
+    $('again').onclick = () => { lastAdv = ''; backToLobby(); };
+    $('end').onclick = async () => { if (confirm('방을 닫을까요?')) { localStorage.removeItem('tele-host-room'); await store.remove(R(code)); } };
+    show();
+  }
+
+  // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+  try {
+    const me = JSON.parse(sessionStorage.getItem('tele-me') || 'null');
+    if (me && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
+  } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+  route();
+})();
+</script>
+</body>
+</html>
