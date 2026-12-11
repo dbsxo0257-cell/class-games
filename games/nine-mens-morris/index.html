@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나인 멘즈 모리스</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: center; min-height: 100vh; }
+  #board { width: 100%; max-height: calc(100vh - 48px); display: block; touch-action: manipulation; }
+  a { color: var(--mute); font-size: 16px; }
+  h1 { margin: 6px 0 18px; font: 800 34px/1.2 var(--serif); letter-spacing: .02em; text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #status { margin: 0; font: 800 30px/1.2 var(--serif); display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  #status i { flex: none; width: 0; height: 0; border-left: 16px solid var(--lichen); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  #hint { margin: 4px 0 18px 26px; font-size: 19px; color: var(--mute); min-height: 28px; }
+  .tray { background: var(--well); border-radius: 12px; padding: 10px 14px 8px; margin-bottom: 10px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); opacity: .7; }
+  .tray.on { opacity: 1; box-shadow: inset 0 3px 6px rgba(0,0,0,.45), 0 0 0 2px var(--lichen); }
+  .tray h2 { margin: 0 0 4px; font: 700 19px var(--serif); }
+  .tray h2 small { font: 400 15px var(--sans); color: var(--mute); margin-left: 6px; }
+  .slots { display: flex; }
+  .slots svg { width: 29px; height: 29px; flex: none; }
+  .legend { margin: 16px 0; display: grid; gap: 2px; font-size: 16px; color: #C7D0D5; }
+  .legend div { display: flex; align-items: center; gap: 8px; }
+  .legend svg { width: 40px; height: 40px; }
+  .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ctl label { display: contents; }
+  select, button { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .ctl [hidden], #online [hidden] { display: none; }
+  #online { margin-top: 14px; }
+  #roomInfo { margin: 0 0 10px; font-size: 17px; color: var(--mute); }
+  #roomInfo b { display: block; font: 800 40px/1.2 var(--serif); letter-spacing: .18em; color: var(--lichen); }
+  input { font: inherit; font-size: 18px; width: 7em; color: var(--ink); background: var(--well); border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; text-transform: uppercase; letter-spacing: .15em; }
+  input::placeholder { text-transform: none; letter-spacing: 0; color: var(--mute); }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  .hit { fill: transparent; cursor: pointer; outline: none; }
+  .hit:focus-visible { stroke: var(--lichen); stroke-width: .08; }
+  .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes drop { from { transform: scale(1.22); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
+</style>
+</head>
+<body>
+<main>
+  <svg id="board" viewBox="-.7 -.7 7.4 7.4" role="group" aria-label="나인 멘즈 모리스 판"></svg>
+  <aside>
+    <a href="../../index.html">← 게임 목록</a>
+    <h1>나인 멘즈 모리스</h1>
+    <p id="status" aria-live="polite"></p>
+    <p id="hint"></p>
+    <div class="tray" id="tray1"><h2></h2><div class="slots"></div></div>
+    <div class="tray" id="tray2"><h2></h2><div class="slots"></div></div>
+    <div class="legend" id="legend"></div>
+    <div class="ctl">
+      <select id="mode" aria-label="모드"><option value="local">같은 화면에서 2명</option><option value="ai">컴퓨터와 대결</option><option value="online">온라인 (방 코드)</option></select>
+      <select id="level" aria-label="난이도" hidden><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select>
+      <select id="mySide" aria-label="내 색" hidden><option value="1">흰 돌 (선공)</option><option value="2">검은 돌 (후공)</option></select>
+      <button id="rules">규칙</button>
+      <button class="go" id="restart">새 게임</button>
+    </div>
+    <div id="online" hidden>
+      <p id="roomInfo"></p>
+      <div class="ctl" id="roomForm">
+        <button class="go" id="mkRoom">방 만들기</button>
+        <input id="roomIn" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" spellcheck="false">
+        <button id="joinRoom">참가</button>
+      </div>
+      <button id="leave" hidden>방 나가기</button>
+    </div>
+  </aside>
+</main>
+
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="../../shared/online.js"></script>
+<script>
+(function () {
+  const M = Morris, NAME = ['', '흰 돌', '검은 돌'];
+  const $ = id => document.getElementById(id);
+  let s, selected, last, busy, dropAt, gameId = 0; // last: 방금 둔 점 / 방금 제거된 점
+  const online = { api: null, side: 0, connected: false, note: '', code: '' }; // side: 내 돌 (방 만든 사람 = 흰 돌 = 선공)
+
+  // ── 그리기 조각 (판 위, 범례 공용) ──
+  const DEFS = `<defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="2"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.25"/></filter>
+    <radialGradient id="gW" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF"/><stop offset=".6" stop-color="#E7E3D8"/><stop offset="1" stop-color="#BDB8AA"/></radialGradient>
+    <radialGradient id="gK" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6A747A"/><stop offset=".55" stop-color="#2B3236"/><stop offset="1" stop-color="#101315"/></radialGradient>
+  </defs>`;
+  const stone = (x, y, p) => { const r = ((x * 37 + y * 17) % 40) - 20; // 돌마다 살짝 다른 각도
+    return `<ellipse cx="${x}" cy="${y + .08}" rx=".38" ry=".34" fill="rgba(0,0,0,.4)" transform="rotate(${r} ${x} ${y})"/><ellipse cx="${x}" cy="${y}" rx=".38" ry=".35" fill="url(#${p === 1 ? 'gW' : 'gK'})" transform="rotate(${r} ${x} ${y})"/>`; };
+  const ring = (x, y, c) => `<circle cx="${x}" cy="${y}" r=".5" fill="none" stroke="${c}" stroke-width=".08"/>`;
+  const target = (x, y) => `<circle cx="${x}" cy="${y}" r=".12" fill="var(--lichen)"/><circle cx="${x}" cy="${y}" r=".27" fill="none" stroke="var(--lichen)" stroke-width=".04"/>`;
+  const cross = (x, y) => `<path d="M${x - .27} ${y - .27}L${x + .27} ${y + .27}M${x + .27} ${y - .27}L${x - .27} ${y + .27}" stroke="var(--warn)" stroke-width=".12" stroke-linecap="round"/>`;
+  const mini = g => `<svg viewBox="-.8 -.8 1.6 1.6">${g}</svg>`;
+  $('legend').innerHTML =
+    `<div>${mini(stone(0, 0, 1) + ring(0, 0, 'var(--lichen)'))}고른 돌</div><div>${mini(target(0, 0))}갈 수 있는 곳</div><div>${mini(stone(0, 0, 2) + cross(0, 0))}없앨 돌</div>`;
+
+  function newGame() {
+    gameId++; s = M.newGame(); selected = null; last = { to: null, gone: null }; busy = false; dropAt = null;
+    online.note = '';
+    $('level').hidden = $('mySide').hidden = $('mode').value !== 'ai';
+    $('online').hidden = $('mode').value !== 'online';
+    roomInfo();
+    render();
+    maybeAI();
+  }
+
+  const isOnline = () => $('mode').value === 'online';
+  const aiSide = () => ($('mode').value === 'ai' ? 3 - +$('mySide').value : 0);
+  const canAct = () => !s.w && !busy && (isOnline() ? online.connected && s.t === online.side : s.t !== aiSide());
+  const who = p => NAME[p] + (p === aiSide() ? '(컴퓨터)' : isOnline() && online.connected ? (p === online.side ? '(나)' : '(상대)') : '');
+
+  function texts() {
+    if (s.w === 3) return ['무승부', '제거 없이 80수가 지났어요'];
+    if (s.w) { const lose = 3 - s.w;
+      return [`${NAME[s.w]} 승리!`, M.total(s, lose) < 3 ? `${NAME[lose]}이 2개 이하로 줄었어요` : `${NAME[lose]}이 움직일 수 없어요`]; }
+    const ph = M.phase(s, s.t), me = who(s.t) + ' 차례';
+    if (isOnline()) {
+      if (!online.connected) return ['온라인 대결', online.note || '방을 만들거나 코드를 입력하세요'];
+      if (online.note) return [me, online.note];
+      if (s.t !== online.side) return [me, '상대가 두는 중…'];
+    }
+    if (busy || s.t === aiSide()) return [me, '생각 중…'];
+    if (s.rm) return [me, '밀 완성! 없앨 상대 돌을 고르세요'];
+    if (ph === 'place') return [me, '빈 곳에 돌을 놓으세요'];
+    if (ph === 'fly') return [me, '돌이 3개! 어디든 날아갈 수 있어요'];
+    return [me, selected === null ? '움직일 돌을 고르세요' : '이동할 곳을 고르세요'];
+  }
+
+  function render() {
+    const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : undefined;
+    const legal = M.legalActions(s);
+    const humanTurn = canAct();
+    const hint = new Set(); // 눌러볼 만한 점. 배치 단계는 빈 점이 전부라 강조하지 않는다
+    if (humanTurn) {
+      if (s.rm) legal.forEach(a => hint.add(a.at));
+      else if (M.phase(s, s.t) !== 'place') (selected === null ? legal.map(a => a.from) : legal.filter(a => a.from === selected).map(a => a.to)).forEach(i => hint.add(i));
+    }
+    const groove = M.MILLS.map(m => { const [x1, y1] = M.COORDS[m[0]], [x2, y2] = M.COORDS[m[2]]; return `<path d="M${x1} ${y1}L${x2} ${y2}"/>`; }).join('');
+    let h = DEFS + `<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" fill="#5E6B73"/><rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" filter="url(#grain)" opacity=".4"/>`
+      + `<g stroke="#8E9CA6" stroke-width=".11" stroke-linecap="round" transform="translate(0 .05)">${groove}</g><g stroke="#262E32" stroke-width=".11" stroke-linecap="round">${groove}</g>`;
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = M.COORDS[i], v = s.b[i];
+      h += `<circle cx="${x}" cy="${y + .03}" r=".11" fill="#8E9CA6"/><circle cx="${x}" cy="${y}" r=".11" fill="#262E32"/>`;
+      if (v) h += `<g class="${i === dropAt ? 'drop' : ''}">${stone(x, y, v)}</g>`;
+      if (i === last.to && v) h += `<circle cx="${x}" cy="${y}" r=".07" fill="var(--lichen)"/>`; // 마지막으로 둔 돌
+      if (hint.has(i)) h += v ? ring(x, y, s.rm ? 'var(--warn)' : 'var(--lichen)') : target(x, y);
+      if (i === selected) h += ring(x, y, 'var(--lichen)');
+      if (i === last.gone) h += cross(x, y);
+      h += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r=".5" tabindex="0" role="button" aria-label="${v ? NAME[v] : '빈 자리'} ${i + 1}번"/>`;
+    }
+    const $b = $('board');
+    $b.innerHTML = h;
+    if (focused !== undefined) { const f = $b.querySelector(`[data-i="${focused}"]`); if (f) f.focus(); }
+    dropAt = null;
+
+    const [st, hi] = texts();
+    $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
+    $('hint').textContent = hi;
+    for (const p of [1, 2]) {
+      const t = $('tray' + p);
+      t.classList.toggle('on', !s.w && s.t === p);
+      t.querySelector('h2').innerHTML = `<span></span><small></small>`;
+      t.querySelector('h2 span').textContent = who(p);
+      t.querySelector('small').textContent = `남은 ${s.pl[p]}개 · 판 위 ${M.countOn(s, p)}개`;
+      t.querySelector('.slots').innerHTML = Array.from({ length: 9 }, (_, i) => i < s.pl[p]
+        ? `<svg viewBox="-.5 -.5 1 1">${stone(0, 0, p)}</svg>`
+        : `<svg viewBox="-.5 -.5 1 1"><circle r=".34" fill="none" stroke="#4A565D" stroke-width=".05" stroke-dasharray=".14 .1"/></svg>`).join('');
+    }
+  }
+
+  // 한 행동 적용. 사람/AI 공통.
+  function play(a) {
+    const n = M.act(s, a);
+    if (!n) return false;
+    online.note = '';
+    if (a.t === 'remove') last.gone = a.at; else { last.to = a.to; last.gone = null; dropAt = a.to; }
+    s = n; selected = null;
+    render();
+    return true;
+  }
+
+  function choose(k) {
+    if (!canAct()) return;
+    const legal = M.legalActions(s);
+    let a;
+    if (s.rm) a = legal.find(x => x.at === k);
+    else if (M.phase(s, s.t) === 'place') a = legal.find(x => x.to === k);
+    else if (s.b[k] === s.t) { selected = legal.some(x => x.from === k) && k !== selected ? k : null; return render(); }
+    else if (selected !== null) a = legal.find(x => x.from === selected && x.to === k);
+    if (a && play(a)) {
+      if (isOnline()) online.api.send({ t: 'act', a });
+      maybeAI();
+    }
+  }
+  $('board').addEventListener('click', e => { if (e.target.dataset.i !== undefined) choose(+e.target.dataset.i); });
+  $('board').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.i !== undefined) { e.preventDefault(); choose(+e.target.dataset.i); }
+  });
+
+  // 컴퓨터 차례면 잠깐 뜸을 들이고 한 동작씩 천천히 둔다
+  function maybeAI() {
+    if (s.w || s.t !== aiSide()) return;
+    busy = true; render();
+    const id = gameId;
+    setTimeout(() => {
+      if (id !== gameId) return;
+      const acts = MorrisAI.choose(s, $('level').value) || [];
+      const step = () => {
+        if (id !== gameId) return;
+        const a = acts.shift();
+        if (a) { play(a); setTimeout(step, 700); }
+        else { busy = false; render(); maybeAI(); }
+      };
+      step();
+    }, 500);
+  }
+
+  // ── 온라인 ──
+  function roomInfo() {
+    const el = $('roomInfo'), inRoom = online.connected || !!online.code;
+    el.textContent = online.connected ? `연결됨 · 나는 ${NAME[online.side]}` : online.code ? '친구에게 이 코드를 알려 주세요' : '';
+    if (online.code && !online.connected) { const b = document.createElement('b'); b.textContent = online.code; el.appendChild(b); }
+    $('roomForm').hidden = inRoom;
+    $('leave').hidden = !inRoom;
+  }
+
+  function leaveOnline() {
+    if (online.api) online.api.close();
+    Object.assign(online, { api: null, side: 0, connected: false, note: '', code: '' });
+  }
+
+  function onMsg(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'act') { // 상대 차례에 온 수만 받고, 합법인지는 엔진이 다시 확인
+      if (s.w || s.t === online.side) return;
+      online.note = '';
+      if (!play(m.a || {})) { online.note = '상대에게서 잘못된 수가 왔어요'; render(); }
+    } else if (m.t === 'restart') {
+      if (s.w || confirm('상대가 새 게임을 하자고 해요. 수락할까요?')) { online.api.send({ t: 'restart-ok' }); newGame(); }
+      else online.api.send({ t: 'restart-no' });
+    } else if (m.t === 'restart-ok') newGame();
+    else if (m.t === 'restart-no') { online.note = '상대가 새 게임을 거절했어요'; render(); }
+  }
+
+  async function startOnline(role, code) {
+    leaveOnline();
+    online.note = role === 'host' ? '방을 만드는 중…' : '방에 들어가는 중…';
+    render();
+    try { await Online.load(); } catch (e) { online.note = '연결 도구를 불러오지 못했어요. 인터넷을 확인하세요'; return render(); }
+    const fail = text => { if (online.api) online.api.close(); Object.assign(online, { api: null, side: 0, connected: false, code: '', note: text }); roomInfo(); render(); };
+    online.api = Online.create({
+      onCode: c => { online.code = c; online.note = '상대를 기다리는 중…'; roomInfo(); render(); },
+      onConnect: () => { online.connected = true; online.side = role === 'host' ? 1 : 2; newGame(); },
+      onMsg,
+      onClose: () => fail('상대와 연결이 끊겼어요'),
+      onError: fail
+    }, 'nmm');
+    if (role === 'host') online.api.host(); else online.api.join(code);
+  }
+
+  $('mkRoom').onclick = () => startOnline('host');
+  $('joinRoom').onclick = () => {
+    const c = $('roomIn').value.trim().toUpperCase();
+    if (!/^[A-Z2-9]{5}$/.test(c)) { online.note = '방 코드는 5글자예요'; return render(); }
+    startOnline('guest', c);
+  };
+  $('roomIn').onkeydown = e => { if (e.key === 'Enter') $('joinRoom').click(); };
+  $('leave').onclick = () => { leaveOnline(); newGame(); };
+
+  $('restart').onclick = () => {
+    if (isOnline() && online.connected) { online.note = '상대의 답을 기다리는 중…'; render(); online.api.send({ t: 'restart' }); }
+    else newGame();
+  };
+  $('mode').onchange = () => { leaveOnline(); newGame(); };
+  $('level').onchange = $('mySide').onchange = newGame;
+  $('rules').onclick = () => alert(
+    '■ 1단계 배치: 번갈아 가며 돌을 9개씩 빈 점에 놓아요.\n' +
+    '■ 2단계 이동: 다 놓으면 선을 따라 이웃한 빈 점으로 한 칸씩 움직여요.\n' +
+    '■ 밀: 선 위에 내 돌 3개를 한 줄로 만들면 상대 돌 1개를 없앨 수 있어요.\n' +
+    '   (상대 밀에 속한 돌은, 다른 돌이 없을 때만 없앨 수 있어요)\n' +
+    '■ 비행: 내 돌이 3개만 남으면 아무 빈 점으로 날아갈 수 있어요.\n' +
+    '■ 승리: 상대 돌이 2개 이하가 되거나, 상대가 움직일 수 없으면 이겨요.\n' +
+    '■ 제거 없이 이동만 80수 이어지면 무승부예요.');
+  newGame();
+})();
+</script>
+</body>
+</html>

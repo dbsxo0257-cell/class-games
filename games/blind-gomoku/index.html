@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>블라인드 오목</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: center; min-height: 100vh; }
+  #board { width: 100%; max-height: calc(100vh - 48px); display: block; touch-action: manipulation; }
+  a { color: var(--mute); font-size: 16px; }
+  h1 { margin: 6px 0 18px; font: 800 34px/1.2 var(--serif); letter-spacing: .02em; text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #status { margin: 0; font: 800 30px/1.2 var(--serif); display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  #status i { flex: none; width: 0; height: 0; border-left: 16px solid var(--lichen); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  #hint { margin: 4px 0 6px 26px; font-size: 19px; color: var(--mute); min-height: 28px; }
+  #count { margin: 0 0 14px 26px; font-size: 16px; color: var(--mute); }
+  .legend { margin: 12px 0; display: grid; gap: 2px; font-size: 16px; color: #C7D0D5; }
+  .legend div { display: flex; align-items: center; gap: 8px; }
+  .legend svg { width: 40px; height: 40px; }
+  .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .opt { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 16px; color: #C7D0D5; margin-top: 8px; }
+  .opt label { display: flex; gap: 6px; align-items: center; }
+  select, button { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--lichen); }
+  [hidden], #online [hidden] { display: none !important; }
+  #online { margin-top: 14px; }
+  #roomInfo { margin: 0 0 10px; font-size: 17px; color: var(--mute); }
+  #roomInfo b { display: block; font: 800 40px/1.2 var(--serif); letter-spacing: .18em; color: var(--lichen); }
+  input#roomIn { font: inherit; font-size: 18px; width: 7em; color: var(--ink); background: var(--well); border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; text-transform: uppercase; letter-spacing: .15em; }
+  input#roomIn::placeholder { text-transform: none; letter-spacing: 0; color: var(--mute); }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  .hit { fill: transparent; cursor: pointer; outline: none; }
+  .hit:focus-visible { stroke: var(--lichen); stroke-width: .1; }
+  .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes drop { from { transform: scale(1.22); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
+</style>
+</head>
+<body>
+<main>
+  <svg id="board" viewBox="-.9 -.9 15.8 15.8" role="group" aria-label="블라인드 오목 판"></svg>
+  <aside>
+    <a href="../../index.html">← 게임 목록</a>
+    <h1>블라인드 오목</h1>
+    <p id="status" aria-live="polite"></p>
+    <p id="hint"></p>
+    <p id="count"></p>
+    <div class="legend" id="legend"></div>
+    <div class="ctl">
+      <select id="mode" aria-label="모드"><option value="ai">컴퓨터와 대결</option><option value="online">온라인 (방 코드)</option><option value="local">같은 화면에서 2명</option></select>
+      <select id="level" aria-label="난이도"><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select>
+      <select id="mySide" aria-label="내 순서"><option value="1">선공</option><option value="2">후공</option></select>
+    </div>
+    <div class="opt" id="opts">
+      <label><input type="checkbox" id="optLast" checked> 마지막에 둔 돌 표시</label>
+      <label id="peekOpt">내 돌 보기
+        <select id="optPeeks" aria-label="내 돌 보기 횟수"><option value="0">없음</option><option value="3" selected>3번</option><option value="5">5번</option><option value="-1">무제한</option></select>
+      </label>
+    </div>
+    <div class="ctl">
+      <button id="peek" hidden>내 돌 보기</button>
+      <button id="rules">규칙</button>
+      <button class="go" id="restart">새 게임</button>
+    </div>
+    <div id="online" hidden>
+      <p id="roomInfo"></p>
+      <div class="ctl" id="roomForm">
+        <button class="go" id="mkRoom">방 만들기</button>
+        <input id="roomIn" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" spellcheck="false">
+        <button id="joinRoom">참가</button>
+      </div>
+      <button id="leave" hidden>방 나가기</button>
+    </div>
+  </aside>
+</main>
+
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="../../shared/online.js"></script>
+<script>
+(function () {
+  const G = Gomoku, N = G.N, PEEK_MS = 3000;
+  const $ = id => document.getElementById(id);
+  const SPOT = ['', '선공', '후공'];
+  let s, busy, dropAt, peeking, peeksLeft, cursor = (N >> 1) * N + (N >> 1), gameId = 0;
+  let cfg = { last: true, peeks: 3 }; // peeks: 0 없음 / 3 / 5 / -1 무제한
+  const online = { api: null, role: '', side: 0, connected: false, note: '', code: '' }; // 방 만든 사람 = 선공
+
+  const DEFS = `<defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="2"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.25"/></filter>
+    <radialGradient id="gW" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF"/><stop offset=".6" stop-color="#E7E3D8"/><stop offset="1" stop-color="#BDB8AA"/></radialGradient>
+    <radialGradient id="gK" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6A747A"/><stop offset=".55" stop-color="#2B3236"/><stop offset="1" stop-color="#101315"/></radialGradient>
+  </defs>`;
+  const stone = (x, y, p) => { const r = ((x * 37 + y * 17) % 40) - 20;
+    return `<ellipse cx="${x}" cy="${y + .07}" rx=".44" ry=".4" fill="rgba(0,0,0,.4)" transform="rotate(${r} ${x} ${y})"/><ellipse cx="${x}" cy="${y}" rx=".44" ry=".41" fill="url(#${p === 2 ? 'gK' : 'gW'})" transform="rotate(${r} ${x} ${y})"/>`; };
+  const mini = g => `<svg viewBox="-.8 -.8 1.6 1.6">${g}</svg>`;
+  $('legend').innerHTML =
+    `<div>${mini(stone(0, 0, 1) + `<circle r=".09" fill="var(--lichen)"/>`)}마지막에 둔 돌</div>` +
+    `<div>${mini(stone(0, 0, 1) + `<circle r=".58" fill="none" stroke="var(--lichen)" stroke-width=".1"/>`)}내 돌 (보기 버튼)</div>`;
+
+  // ── 모드·설정 ──
+  const mode = () => $('mode').value;
+  const isOnline = () => mode() === 'online';
+  const mine = () => (mode() === 'ai' ? +$('mySide').value : isOnline() ? online.side : 0); // 0: 같은 화면
+  const canAct = () => !s.w && !busy && (mode() === 'local' || (isOnline() ? online.connected && s.t === online.side : s.t === mine()));
+  const who = p => (mode() === 'local' ? SPOT[p] : p === mine() ? '나' : mode() === 'ai' ? '컴퓨터' : '상대');
+  const cfgText = c => [c.last ? '마지막 돌 표시' : '마지막 돌 표시 없음', c.peeks === 0 ? '내 돌 보기 없음' : c.peeks < 0 ? '내 돌 보기 무제한' : `내 돌 보기 ${c.peeks}번`].join(' · ');
+  const readCfg = () => ({ last: $('optLast').checked, peeks: +$('optPeeks').value });
+  const showCfg = () => { $('optLast').checked = cfg.last; $('optPeeks').value = String(cfg.peeks); };
+
+  function newGame() {
+    gameId++;
+    if (!(isOnline() && online.role === 'guest')) cfg = readCfg(); // 손님은 방 만든 사람의 설정을 따른다
+    else showCfg();
+    s = G.newGame(); busy = false; dropAt = null; peeking = false; online.note = '';
+    peeksLeft = cfg.peeks < 0 ? Infinity : cfg.peeks;
+    $('level').hidden = $('mySide').hidden = mode() !== 'ai';
+    $('online').hidden = !isOnline();
+    $('peekOpt').hidden = mode() === 'local'; // 같은 화면에서는 내 돌 보기를 쓸 수 없다 (상대도 같이 보게 되므로)
+    roomInfo();
+    render();
+    maybeAI();
+  }
+
+  function texts() {
+    if (s.w === 3) return ['무승부', '판이 가득 찼어요'];
+    if (s.w) {
+      if (mode() === 'local') return [`${SPOT[s.w]} 승리!`, '돌 5개가 이어졌어요 · 누구 돌이었는지 공개!'];
+      return s.w === mine() ? ['내가 이겼어요!', '내 돌 5개가 이어졌어요 · 누구 돌이었는지 공개!'] : [`${who(s.w)}가 이겼어요`, '상대 돌 5개가 이어졌어요 · 누구 돌이었는지 공개!'];
+    }
+    if (isOnline()) {
+      if (!online.connected) return ['온라인 대결', online.note || '방을 만들거나 코드를 입력하세요'];
+      if (online.note) return [`${who(s.t)} 차례`, online.note];
+    }
+    if (mode() === 'local') return [`${SPOT[s.t]} 차례`, '빈 곳에 돌을 놓으세요'];
+    if (s.t === mine()) return ['내 차례', '빈 곳에 돌을 놓으세요'];
+    return [`${who(s.t)} 차례`, mode() === 'ai' ? '생각 중…' : '상대가 두는 중…'];
+  }
+
+  function render() {
+    const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : undefined;
+    const my = mine(), reveal = s.w === 1 || s.w === 2 || s.w === 3; // 끝나면 누구 돌인지 공개
+    const win = new Set(G.winLine(s));
+    let h = DEFS + `<rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" fill="#5E6B73"/><rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" filter="url(#grain)" opacity=".4"/>`;
+    let g = '';
+    for (let k = 0; k < N; k++) g += `<path d="M0 ${k}H${N - 1}M${k} 0V${N - 1}"/>`;
+    h += `<g stroke="#8E9CA6" stroke-width=".09" stroke-linecap="round" transform="translate(0 .04)">${g}</g><g stroke="#262E32" stroke-width=".09" stroke-linecap="round">${g}</g>`;
+    for (const [x, y] of [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]]) h += `<circle cx="${x}" cy="${y + .03}" r=".14" fill="#8E9CA6"/><circle cx="${x}" cy="${y}" r=".14" fill="#262E32"/>`;
+    for (let i = 0; i < N * N; i++) {
+      const x = i % N, y = (i / N) | 0, v = s.b[i];
+      if (v) h += `<g class="${i === dropAt ? 'drop' : ''}">${stone(x, y, reveal ? v : 1)}</g>`;
+      if (v && cfg.last && i === s.last && !win.size) h += `<circle cx="${x}" cy="${y}" r=".1" fill="var(--lichen)"/>`;
+      if (v && my && v === my && peeking) h += `<circle cx="${x}" cy="${y}" r=".56" fill="none" stroke="var(--lichen)" stroke-width=".1"/>`;
+      if (win.has(i)) h += `<circle cx="${x}" cy="${y}" r=".56" fill="none" stroke="var(--lichen)" stroke-width=".12"/>`;
+      h += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r=".5" tabindex="${i === cursor ? 0 : -1}" role="button" aria-label="${x + 1}열 ${y + 1}행 ${v ? '돌 있음' : '빈 자리'}"/>`;
+    }
+    const $b = $('board');
+    $b.innerHTML = h;
+    if (focused !== undefined) { const f = $b.querySelector(`[data-i="${cursor}"]`); if (f) f.focus(); }
+    dropAt = null;
+
+    const [st, hi] = texts();
+    $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
+    $('hint').textContent = hi;
+    $('count').textContent = `${s.n}번째 수 · ${mode() === 'local' ? (cfg.last ? '마지막 돌 표시' : '마지막 돌 표시 없음') : cfgText(cfg)}`;
+    const pk = $('peek');
+    pk.hidden = mode() === 'local' || cfg.peeks === 0;
+    pk.textContent = `내 돌 보기 (${peeksLeft === Infinity ? '무제한' : '남은 ' + peeksLeft + '번'})`;
+    pk.disabled = peeking || peeksLeft <= 0 || !!s.w || (isOnline() && !online.connected);
+  }
+
+  function play(i) {
+    const n = G.act(s, i);
+    if (!n) return false;
+    s = n; dropAt = i; online.note = ''; cursor = i;
+    render();
+    return true;
+  }
+
+  function choose(i) {
+    if (!canAct() || !play(i)) return;
+    if (isOnline()) online.api.send({ t: 'act', i });
+    maybeAI();
+  }
+  $('board').addEventListener('click', e => { if (e.target.dataset.i !== undefined) choose(+e.target.dataset.i); });
+  $('board').addEventListener('keydown', e => {
+    if (e.target.dataset.i === undefined) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return choose(+e.target.dataset.i); }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const x = Math.min(N - 1, Math.max(0, (cursor % N) + d[0])), y = Math.min(N - 1, Math.max(0, ((cursor / N) | 0) + d[1]));
+    cursor = y * N + x;
+    $('board').querySelector(`[data-i="${cursor}"]`).focus(); // 다시 그리지 않고 포커스만 옮긴다
+    $('board').querySelectorAll('.hit').forEach(c => c.setAttribute('tabindex', +c.dataset.i === cursor ? '0' : '-1'));
+  });
+
+  $('peek').onclick = () => {
+    if (peeking || peeksLeft <= 0) return;
+    if (peeksLeft !== Infinity) peeksLeft--;
+    peeking = true; render();
+    const id = gameId;
+    setTimeout(() => { if (id === gameId) { peeking = false; render(); } }, PEEK_MS);
+  };
+
+  function maybeAI() {
+    if (mode() !== 'ai' || s.w || s.t === mine()) return;
+    busy = true; render();
+    const id = gameId;
+    setTimeout(() => {
+      if (id !== gameId) return;
+      const i = GomokuAI.choose(s, $('level').value);
+      busy = false;
+      play(i);
+    }, 600);
+  }
+
+  // ── 온라인 ──
+  function roomInfo() {
+    const el = $('roomInfo'), inRoom = online.connected || !!online.code;
+    el.textContent = online.connected ? `연결됨 · 나는 ${SPOT[online.side]}` : online.code ? '친구에게 이 코드를 알려 주세요' : '';
+    if (online.code && !online.connected) { const b = document.createElement('b'); b.textContent = online.code; el.appendChild(b); }
+    $('roomForm').hidden = inRoom;
+    $('leave').hidden = !inRoom;
+    // 방에 들어간 뒤에는 설정을 바꿀 수 없다 (손님은 방 만든 사람의 설정을 따름)
+    $('optLast').disabled = $('optPeeks').disabled = isOnline() && online.connected;
+  }
+
+  function leaveOnline() {
+    if (online.api) online.api.close();
+    Object.assign(online, { api: null, role: '', side: 0, connected: false, note: '', code: '' });
+  }
+
+  function onMsg(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hello' && online.role === 'guest' && m.cfg) { // 방 만든 사람의 설정을 받아 시작
+      cfg = { last: !!m.cfg.last, peeks: [0, 3, 5, -1].includes(m.cfg.peeks) ? m.cfg.peeks : 0 };
+      newGame();
+    } else if (m.t === 'act') { // 상대 차례에 온 수만 받고, 합법인지는 엔진이 다시 확인
+      if (s.w || s.t === online.side) return;
+      if (!play(m.i)) { online.note = '상대에게서 잘못된 수가 왔어요'; render(); }
+    } else if (m.t === 'restart') {
+      if (s.w || confirm('상대가 새 게임을 하자고 해요. 수락할까요?')) { online.api.send({ t: 'restart-ok' }); newGame(); }
+      else online.api.send({ t: 'restart-no' });
+    } else if (m.t === 'restart-ok') newGame();
+    else if (m.t === 'restart-no') { online.note = '상대가 새 게임을 거절했어요'; render(); }
+  }
+
+  async function startOnline(role, code) {
+    leaveOnline();
+    online.role = role;
+    online.note = role === 'host' ? '방을 만드는 중…' : '방에 들어가는 중…';
+    render();
+    try { await Online.load(); } catch (e) { online.note = '연결 도구를 불러오지 못했어요. 인터넷을 확인하세요'; return render(); }
+    const fail = text => { if (online.api) online.api.close(); Object.assign(online, { api: null, role: '', side: 0, connected: false, code: '', note: text }); roomInfo(); render(); };
+    online.api = Online.create({
+      onCode: c => { online.code = c; online.note = '상대를 기다리는 중…'; roomInfo(); render(); },
+      onConnect: () => {
+        online.connected = true; online.side = role === 'host' ? 1 : 2;
+        if (role === 'host') { newGame(); online.api.send({ t: 'hello', cfg }); }
+        else { online.note = '설정을 받는 중…'; roomInfo(); render(); }
+      },
+      onMsg,
+      onClose: () => fail('상대와 연결이 끊겼어요'),
+      onError: fail
+    }, 'gomoku');
+    if (role === 'host') online.api.host(); else online.api.join(code);
+  }
+
+  $('mkRoom').onclick = () => startOnline('host');
+  $('joinRoom').onclick = () => {
+    const c = $('roomIn').value.trim().toUpperCase();
+    if (!/^[A-Z2-9]{5}$/.test(c)) { online.note = '방 코드는 5글자예요'; return render(); }
+    startOnline('guest', c);
+  };
+  $('roomIn').onkeydown = e => { if (e.key === 'Enter') $('joinRoom').click(); };
+  $('leave').onclick = () => { leaveOnline(); newGame(); };
+
+  $('restart').onclick = () => {
+    if (isOnline() && online.connected) { online.note = '상대의 답을 기다리는 중…'; render(); online.api.send({ t: 'restart' }); }
+    else newGame();
+  };
+  $('mode').onchange = () => { leaveOnline(); newGame(); };
+  $('level').onchange = $('mySide').onchange = $('optLast').onchange = $('optPeeks').onchange = newGame;
+  $('rules').onclick = () => alert(
+    '■ 돌은 전부 같은 색이에요. 번갈아 한 개씩 15×15 판에 놓아요.\n' +
+    '■ 가로, 세로, 대각선으로 "내 돌만" 5개 이상 이어지면 이겨요.\n' +
+    '■ 상대 돌이 중간에 끼어 있으면 5개가 이어져 보여도 이긴 게 아니에요.\n' +
+    '■ 어느 돌이 내 것인지는 기억해야 해요! (끝나면 모두 공개돼요)\n' +
+    '■ 판이 가득 차면 무승부예요.\n' +
+    '■ "내 돌 보기"는 3초 동안 내 돌만 표시해 줘요. 횟수는 방을 만들 때 정해요.');
+  newGame();
+})();
+</script>
+</body>
+</html>
