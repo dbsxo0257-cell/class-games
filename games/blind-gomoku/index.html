@@ -26,12 +26,8 @@
   button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
   button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--lichen); }
-  [hidden], #online [hidden] { display: none !important; }
-  #online { margin-top: 14px; }
-  #roomInfo { margin: 0 0 10px; font-size: 17px; color: var(--mute); }
-  #roomInfo b { display: block; font: 800 40px/1.2 var(--serif); letter-spacing: .18em; color: var(--lichen); }
-  input#roomIn { font: inherit; font-size: 18px; width: 7em; color: var(--ink); background: var(--well); border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; text-transform: uppercase; letter-spacing: .15em; }
-  input#roomIn::placeholder { text-transform: none; letter-spacing: 0; color: var(--mute); }
+  [hidden] { display: none !important; }
+  body.stu #mode, body.stu #level, body.stu #mySide, body.stu #restart, body.stu #opts { display: none; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .hit { fill: transparent; cursor: pointer; outline: none; }
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .1; }
@@ -40,8 +36,10 @@
   @media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
 </style>
+<link rel="stylesheet" href="../../shared/tourney.css">
 </head>
 <body>
+<div id="tour" hidden><a class="tback" href="#" id="tBack">← 모드 선택으로</a><div id="tBody"></div></div>
 <main>
   <svg id="board" viewBox="-.9 -.9 15.8 15.8" role="group" aria-label="블라인드 오목 판"></svg>
   <aside>
@@ -50,9 +48,10 @@
     <p id="status" aria-live="polite"></p>
     <p id="hint"></p>
     <p id="count"></p>
+    <div id="tp" hidden></div>
     <div class="legend" id="legend"></div>
     <div class="ctl">
-      <select id="mode" aria-label="모드"><option value="ai">컴퓨터와 대결</option><option value="online">온라인 (방 코드)</option><option value="local">같은 화면에서 2명</option></select>
+      <select id="mode" aria-label="모드"><option value="ai">컴퓨터와 대결</option><option value="online">학생 대회 (QR, 선생님 진행)</option><option value="local">같은 화면에서 2명</option></select>
       <select id="level" aria-label="난이도"><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select>
       <select id="mySide" aria-label="내 순서"><option value="1">선공</option><option value="2">후공</option></select>
     </div>
@@ -67,21 +66,17 @@
       <button id="rules">규칙</button>
       <button class="go" id="restart">새 게임</button>
     </div>
-    <div id="online" hidden>
-      <p id="roomInfo"></p>
-      <div class="ctl" id="roomForm">
-        <button class="go" id="mkRoom">방 만들기</button>
-        <input id="roomIn" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" spellcheck="false">
-        <button id="joinRoom">참가</button>
-      </div>
-      <button id="leave" hidden>방 나가기</button>
-    </div>
   </aside>
 </main>
 
 <script src="engine.js"></script>
 <script src="ai.js"></script>
-<script src="../../shared/online.js"></script>
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/tourney.js"></script>
 <script>
 (function () {
   const G = Gomoku, N = G.N, PEEK_MS = 3000;
@@ -89,7 +84,7 @@
   const SPOT = ['', '선공', '후공'];
   let s, busy, dropAt, peeking, peeksLeft, cursor = (N >> 1) * N + (N >> 1), gameId = 0;
   let cfg = { last: true, peeks: 3 }; // peeks: 0 없음 / 3 / 5 / -1 무제한
-  const online = { api: null, role: '', side: 0, connected: false, note: '', code: '' }; // 방 만든 사람 = 선공
+  const online = { side: 0, connected: false, note: '' }; // 학생 대회에서 내 판의 정보. side: 1 선공 / 2 후공
 
   const DEFS = `<defs>
     <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="2"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.25"/></filter>
@@ -107,27 +102,28 @@
   const mode = () => $('mode').value;
   const isOnline = () => mode() === 'online';
   const mine = () => (mode() === 'ai' ? +$('mySide').value : isOnline() ? online.side : 0); // 0: 같은 화면
-  const canAct = () => !s.w && !busy && (mode() === 'local' || (isOnline() ? online.connected && s.t === online.side : s.t === mine()));
+  const canAct = () => !s.w && !busy && (mode() === 'local' || (isOnline() ? online.connected && !tour.pending && s.t === online.side : s.t === mine()));
   const who = p => (mode() === 'local' ? SPOT[p] : p === mine() ? '나' : mode() === 'ai' ? '컴퓨터' : '상대');
   const cfgText = c => [c.last ? '마지막 돌 표시' : '마지막 돌 표시 없음', c.peeks === 0 ? '내 돌 보기 없음' : c.peeks < 0 ? '내 돌 보기 무제한' : `내 돌 보기 ${c.peeks}번`].join(' · ');
   const readCfg = () => ({ last: $('optLast').checked, peeks: +$('optPeeks').value });
-  const showCfg = () => { $('optLast').checked = cfg.last; $('optPeeks').value = String(cfg.peeks); };
-
+  
   function newGame() {
     gameId++;
-    if (!(isOnline() && online.role === 'guest')) cfg = readCfg(); // 손님은 방 만든 사람의 설정을 따른다
-    else showCfg();
+    if (tour.role !== 'student') cfg = readCfg(); // 학생 대회에서는 선생님이 정한 설정을 따른다
     s = G.newGame(); busy = false; dropAt = null; peeking = false; online.note = '';
     peeksLeft = cfg.peeks < 0 ? Infinity : cfg.peeks;
     $('level').hidden = $('mySide').hidden = mode() !== 'ai';
-    $('online').hidden = !isOnline();
     $('peekOpt').hidden = mode() === 'local'; // 같은 화면에서는 내 돌 보기를 쓸 수 없다 (상대도 같이 보게 되므로)
-    roomInfo();
     render();
     maybeAI();
   }
 
   function texts() {
+    if (tour.role === 'student' && !online.connected) return [tour.title, tour.sub];
+    const [st, hi] = baseTexts();
+    return [st, tour.role === 'student' && s.w && Tourney.WHY[tour.why] || hi];
+  }
+  function baseTexts() {
     if (s.w === 3) return ['무승부', '판이 가득 찼어요'];
     if (s.w) {
       if (mode() === 'local') return [`${SPOT[s.w]} 승리!`, '돌 5개가 이어졌어요 · 누구 돌이었는지 공개!'];
@@ -183,9 +179,9 @@
   }
 
   function choose(i) {
-    if (!canAct() || !play(i)) return;
-    if (isOnline()) online.api.send({ t: 'act', i });
-    maybeAI();
+    if (!canAct()) return;
+    if (isOnline()) { if (G.act(s, i)) sendMove(i); return; } // 학생 대회: 내 화면에 먼저 두지 않고 선생님 판정이 돌아오면 반영
+    if (play(i)) maybeAI();
   }
   $('board').addEventListener('click', e => { if (e.target.dataset.i !== undefined) choose(+e.target.dataset.i); });
   $('board').addEventListener('keydown', e => {
@@ -220,72 +216,96 @@
     }, 600);
   }
 
-  // ── 온라인 ──
-  function roomInfo() {
-    const el = $('roomInfo'), inRoom = online.connected || !!online.code;
-    el.textContent = online.connected ? `연결됨 · 나는 ${SPOT[online.side]}` : online.code ? '친구에게 이 코드를 알려 주세요' : '';
-    if (online.code && !online.connected) { const b = document.createElement('b'); b.textContent = online.code; el.appendChild(b); }
-    $('roomForm').hidden = inRoom;
-    $('leave').hidden = !inRoom;
-    // 방에 들어간 뒤에는 설정을 바꿀 수 없다 (손님은 방 만든 사람의 설정을 따름)
-    $('optLast').disabled = $('optPeeks').disabled = isOnline() && online.connected;
+  // ── 학생 대회 (선생님 화면이 판정, Firebase) ──
+  const TG = Tourney, body = $('tBody');
+  const adapter = { newState: G.newGame, act: (st, i) => G.act(st, i) };
+  var tour = { store: null, ctl: null, role: '', v: null, key: '', mv: -1, pending: false, why: '', timer: 0, title: '', sub: '' };
+  const showTour = on => { document.querySelector('main').hidden = on; $('tour').hidden = !on; };
+  async function openStore() { if (!tour.store) { tour.store = await Store.open(); Store.sweep(tour.store).catch(() => {}); } return tour.store; }
+  function leaveTour() {
+    if (tour.ctl) tour.ctl.stop();
+    clearInterval(tour.timer);
+    Object.assign(tour, { ctl: null, role: '', v: null, key: '', mv: -1, pending: false, why: '' });
+    Object.assign(online, { side: 0, connected: false, note: '' });
+    document.body.classList.remove('stu'); $('tp').hidden = true; showTour(false);
   }
-
-  function leaveOnline() {
-    if (online.api) online.api.close();
-    Object.assign(online, { api: null, role: '', side: 0, connected: false, note: '', code: '' });
+  async function connect() {
+    body.textContent = '연결하는 중…';
+    try { return await openStore(); } catch (e) { console.error(e); body.textContent = '연결하지 못했어요. 인터넷을 확인하세요.'; return null; }
   }
-
-  function onMsg(m) {
-    if (!m || typeof m !== 'object') return;
-    if (m.t === 'hello' && online.role === 'guest' && m.cfg) { // 방 만든 사람의 설정을 받아 시작
-      cfg = { last: !!m.cfg.last, peeks: [0, 3, 5, -1].includes(m.cfg.peeks) ? m.cfg.peeks : 0 };
-      newGame();
-    } else if (m.t === 'act') { // 상대 차례에 온 수만 받고, 합법인지는 엔진이 다시 확인
-      if (s.w || s.t === online.side) return;
-      if (!play(m.i)) { online.note = '상대에게서 잘못된 수가 왔어요'; render(); }
-    } else if (m.t === 'restart') {
-      if (s.w || confirm('상대가 새 게임을 하자고 해요. 수락할까요?')) { online.api.send({ t: 'restart-ok' }); newGame(); }
-      else online.api.send({ t: 'restart-no' });
-    } else if (m.t === 'restart-ok') newGame();
-    else if (m.t === 'restart-no') { online.note = '상대가 새 게임을 거절했어요'; render(); }
-  }
-
-  async function startOnline(role, code) {
-    leaveOnline();
-    online.role = role;
-    online.note = role === 'host' ? '방을 만드는 중…' : '방에 들어가는 중…';
-    render();
-    try { await Online.load(); } catch (e) { online.note = '연결 도구를 불러오지 못했어요. 인터넷을 확인하세요'; return render(); }
-    const fail = text => { if (online.api) online.api.close(); Object.assign(online, { api: null, role: '', side: 0, connected: false, code: '', note: text }); roomInfo(); render(); };
-    online.api = Online.create({
-      onCode: c => { online.code = c; online.note = '상대를 기다리는 중…'; roomInfo(); render(); },
-      onConnect: () => {
-        online.connected = true; online.side = role === 'host' ? 1 : 2;
-        if (role === 'host') { newGame(); online.api.send({ t: 'hello', cfg }); }
-        else { online.note = '설정을 받는 중…'; roomInfo(); render(); }
-      },
-      onMsg,
-      onClose: () => fail('상대와 연결이 끊겼어요'),
-      onError: fail
-    }, 'gomoku');
-    if (role === 'host') online.api.host(); else online.api.join(code);
-  }
-
-  $('mkRoom').onclick = () => startOnline('host');
-  $('joinRoom').onclick = () => {
-    const c = $('roomIn').value.trim().toUpperCase();
-    if (!/^[A-Z2-9]{5}$/.test(c)) { online.note = '방 코드는 5글자예요'; return render(); }
-    startOnline('guest', c);
+  const extra = {
+    html: `<label><span>마지막에 둔 돌 표시</span><input type="checkbox" id="tLast" checked></label>
+      <label><span>내 돌 보기</span><select id="tPeeks"><option value="0">없음</option><option value="3" selected>3번</option><option value="5">5번</option><option value="-1">무제한</option></select></label>`,
+    read: () => ({ last: $('tLast').checked, peeks: +$('tPeeks').value })
   };
-  $('roomIn').onkeydown = e => { if (e.key === 'Enter') $('joinRoom').click(); };
-  $('leave').onclick = () => { leaveOnline(); newGame(); };
+  const cleanCfg = c => ({ last: !!c.last, peeks: [0, 3, 5, -1].includes(c.peeks) ? c.peeks : 0 });
+  async function tourSetup() { // 선생님: 방 설정
+    leaveTour(); showTour(true); $('mode').value = 'online';
+    const st = await connect(); if (!st) return;
+    let saved = localStorage.getItem('gomoku-host-room');
+    try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
+    TG.setup(body, {
+      extra, resume: saved, onResume: runHost, onJoin: () => tourJoin(''),
+      create: async c => runHost(await Room.create(st, { game: 'gomoku', hostKey: 'gomoku-host-room', cfg: c }))
+    });
+  }
+  function runHost(code) {
+    tour.role = 'host';
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'gomoku-host-room', onClose: tourSetup, cfgText: c => cfgText(cleanCfg(c)) });
+  }
+  async function tourJoin(code) { // 학생: 이름 쓰고 참가
+    leaveTour(); showTour(true); $('mode').value = 'online';
+    const st = await connect(); if (!st) return;
+    TG.joinForm(body, { code, go: async (name, c) => { const r = await Room.join(st, { game: 'gomoku', code: c, name, meKey: 'gomoku-me' }); runStudent(r.code, r.pid); } });
+  }
+  function runStudent(code, pid) {
+    leaveTour(); $('mode').value = 'online';
+    tour.role = 'student'; document.body.classList.add('stu'); $('tp').hidden = false;
+    s = G.newGame(); cfg = { last: true, peeks: 0 };
+    tour.ctl = TG.student(tour.store, code, pid, { update: onUpd, closed: () => {
+      sessionStorage.removeItem('gomoku-me'); leaveTour(); showTour(true);
+      body.innerHTML = '<section class="tcard"><h2>방이 닫혔어요</h2><p class="tmute">선생님이 방을 닫았어요. 새 QR을 찍으면 다시 들어올 수 있어요.</p></section>';
+    } });
+    tour.timer = setInterval(clock, 500);
+  }
+  function sendMove(i) { tour.pending = true; tour.ctl.submit(i, tour.v).catch(e => { console.error(e); tour.pending = false; online.note = '수를 보내지 못했어요. 다시 눌러 보세요'; render(); }); }
 
-  $('restart').onclick = () => {
-    if (isOnline() && online.connected) { online.note = '상대의 답을 기다리는 중…'; render(); online.api.send({ t: 'restart' }); }
-    else newGame();
-  };
-  $('mode').onchange = () => { leaveOnline(); newGame(); };
+  function onUpd(v) {
+    tour.v = v;
+    cfg = cleanCfg(v.raw || {}); // 선생님이 정한 설정
+    const m = v.match;
+    online.connected = !!m; online.side = m ? m.side : 0;
+    if (m) {
+      const k = m.key + ':' + m.m.g;
+      if (k !== tour.key) { tour.key = k; tour.mv = -1; peeking = false; peeksLeft = cfg.peeks < 0 ? Infinity : cfg.peeks; }
+      s = Object.assign({}, m.state, m.m.w && !m.state.w ? { w: m.m.w } : {}); // 시간 초과 등으로 끝난 판도 끝난 것으로 보인다
+      tour.why = m.m.w ? m.m.why : '';
+      if (m.m.mv !== tour.mv) {
+        tour.mv = m.m.mv; tour.pending = false;
+        let a = null; try { a = m.m.la && JSON.parse(m.m.la); } catch (e) { /* 표시만 빠진다 */ }
+        if (Number.isInteger(a)) { dropAt = a; cursor = a; }
+      }
+    } else {
+      if (tour.key) { tour.key = ''; tour.mv = -1; s = G.newGame(); peeking = false; }
+      tour.why = ''; tour.pending = false;
+      [tour.title, tour.sub] = TG.waitText(v);
+    }
+    render(); paintTp();
+  }
+  const paintTp = () => TG.paintTp($('tp'), tour.v, p => SPOT[p], tour.ctl), clock = () => TG.clock($('tp'), tour.ctl);
+  $('tBack').onclick = e => { e.preventDefault(); $('mode').value = 'ai'; leaveTour(); newGame(); };
+  async function tourBoot() { // QR 링크(?room=)나 새로고침 뒤에 학생 화면으로 돌아온다
+    const code = Room.paramCode();
+    let me = null; try { me = JSON.parse(sessionStorage.getItem('gomoku-me') || 'null'); } catch (e) { /* 없는 것으로 */ }
+    if (!code && !me) return;
+    if (me && (!code || me.code === code)) {
+      try { const st = await openStore(); if (await st.get('rooms/' + me.code + '/players/' + me.pid)) return runStudent(me.code, me.pid); } catch (e) { console.error(e); }
+    }
+    if (code) tourJoin(code);
+  }
+
+  $('restart').onclick = newGame;
+  $('mode').onchange = () => { if ($('mode').value === 'online') tourSetup(); else { leaveTour(); newGame(); } };
   $('level').onchange = $('mySide').onchange = $('optLast').onchange = $('optPeeks').onchange = newGame;
   $('rules').onclick = () => alert(
     '■ 돌은 전부 같은 색이에요. 번갈아 한 개씩 15×15 판에 놓아요.\n' +
@@ -295,6 +315,7 @@
     '■ 판이 가득 차면 무승부예요.\n' +
     '■ "내 돌 보기"는 3초 동안 내 돌만 표시해 줘요. 횟수는 방을 만들 때 정해요.');
   newGame();
+  tourBoot();
 })();
 </script>
 </body>

@@ -1,0 +1,39 @@
+/* 학생 대회 화면 공용 (돌판 디자인). 쪽마다 :root에 --ink --mute --lichen --warn --slate --well --serif --sans가 있어야 한다. */
+#tour { max-width: 1120px; margin: 0 auto; padding: 24px 28px; }
+#tour a.tback { color: var(--mute); font-size: 16px; }
+.tcard { background: var(--well); border-radius: 12px; padding: 18px 22px; margin: 14px 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); max-width: 560px; }
+.tdash .tcard { max-width: none; }
+.tcard h2 { margin: 0 0 12px; font: 800 24px/1.2 var(--serif); }
+.tcard h3 { margin: 4px 0 6px; font: 700 17px var(--serif); }
+.tcard label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-size: 17px; color: #C7D0D5; }
+.tcard select, .tcard input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; max-width: 60%; }
+.tcard input[type=text] { background: var(--slate); }
+.tcard button, .tdash button { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.tcard button.go, .tdash button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+.tcard button:disabled, .tdash button:disabled { opacity: .45; cursor: default; }
+.tbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tmute { color: var(--mute); font-size: 16px; margin: 6px 0; }
+.terr { color: var(--warn); min-height: 1.3em; margin: 8px 0 0; }
+.tqr { width: min(100%, 300px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+.tqr svg { display: block; width: 100%; height: auto; }
+.tcode { font: 800 46px/1.2 var(--serif); letter-spacing: .18em; color: var(--lichen); text-align: center; margin-top: 8px; }
+.tnames { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.tnames span { background: #3F4B52; border-radius: 8px; padding: 6px 12px; font-size: 18px; }
+.tdash header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.tdash header h2 { margin: 0; font: 800 34px/1.2 var(--serif); }
+.tdash header .tbtns { margin: 0 0 0 auto; }
+.tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 20px; align-items: start; }
+.ttab { width: 100%; border-collapse: collapse; font-size: 19px; }
+.ttab th { text-align: left; color: var(--mute); font-weight: 400; font-size: 15px; padding: 2px 8px 6px; }
+.ttab td { padding: 6px 8px; border-top: 1px solid #343F45; }
+.ttab small { color: var(--mute); }
+.tbr { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+.tbr p { margin: 2px 0; font-size: 17px; }
+:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+/* 학생 화면에서 판 옆에 붙는 대회 안내 */
+#tp { background: var(--well); border-radius: 12px; padding: 12px 16px; margin: 10px 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); font-size: 17px; }
+#tp b { color: var(--lichen); }
+#tp .tl { color: var(--mute); font-size: 15px; margin: 4px 0 0; }
+#tp .clock { font: 800 28px var(--serif); }
+#tp .clock.low { color: var(--warn); }
+.tcard input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--lichen); }

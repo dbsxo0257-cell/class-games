@@ -62,6 +62,8 @@
   .txt { font: 800 26px/1.3 var(--serif); padding: 14px 6px; word-break: break-all; }
   .notes > div { margin-bottom: 22px; }
   .notes h3 { margin-top: 0; }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
@@ -77,6 +79,8 @@
 
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
 <script src="engine.js"></script>
 <script src="words.js"></script>
 <script src="draw.js"></script>
@@ -97,7 +101,7 @@
   $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
 
   // ── 상태 ──
-  let code = null, role = null, pid = null, curKey = null, advancing = false, lastAdv = '';
+  let code = null, role = null, pid = null, curKey = null, advancing = false, lastAdv = '', pre = null;
   let room = {}, seen = new Set(), unsubs = [], unDone = null, rafId = 0, editor = null;
   const sentRound = new Set();
 
@@ -134,7 +138,7 @@
   }
   function leave(msg) {
     detach(); code = role = pid = null; curKey = null; editor = null;
-    sessionStorage.removeItem('tele-me');
+    sessionStorage.removeItem('tele-me'); pre = home;
     if (msg) toast(msg);
     schedule();
   }
@@ -142,9 +146,8 @@
 
   // ── 화면 고르기 ──
   function route() {
-    $('home').hidden = !code;
     let v;
-    if (!code) v = home;
+    if (!code) v = pre;
     else if (seen.size < LISTEN.length) return;
     else if (room.phase == null) return leave('방이 닫혔어요');
     else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
@@ -154,6 +157,7 @@
     const k = v.key ? v.key() : v.id;
     if (k !== curKey) { curKey = k; editor = null; app.innerHTML = ''; v.build(); }
     if (v.refresh) v.refresh();
+    $('home').hidden = !code || role === 'player'; // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
   }
   $('home').onclick = e => {
     e.preventDefault();
@@ -161,20 +165,17 @@
     leave();
   };
 
-  // ───────────── 처음 화면 ─────────────
+  // ───────────── 처음 화면 / 선생님 방 설정 / 학생 참가 ─────────────
   const home = {
     id: 'home',
     build() {
       app.innerHTML = `<div class="grid2">
-        <section class="card"><h2>선생님</h2><p class="mute">방을 만들고 코드를 학생들에게 알려 주세요.</p>
-          <button class="go big" id="mk">방 만들기</button><div id="resume" style="margin-top:14px"></div><p class="err" id="e1"></p></section>
-        <section class="card"><h2>학생</h2>
-          <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
-          <label><span>방 코드</span><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>
-          <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section></div>`;
-      $('mk').onclick = createRoom;
-      $('jn').onclick = joinRoom;
-      $('cd').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+        <section class="card"><h2>선생님</h2><p class="mute">게임 설정을 하고 방을 만들면, 학생들이 찍을 QR이 나와요. 선생님은 참가하지 않고 진행만 해요.</p>
+          <button class="go big" id="mk">방 설정하기</button><div id="resume" style="margin-top:14px"></div></section>
+        <section class="card"><h2>학생</h2><p class="mute">선생님 화면의 QR을 찍으면 바로 들어올 수 있어요.</p>
+          <button id="jn0">방 코드로 참가</button></section></div>`;
+      $('mk').onclick = () => { pre = setupView; route(); };
+      $('jn0').onclick = () => { pre = joinView(''); route(); };
       const saved = localStorage.getItem('tele-host-room');
       if (saved) store.get(R(saved) + '/hostUid').then(u => {
         if (u !== store.uid || curKey !== 'home' || !$('resume')) return;
@@ -183,41 +184,39 @@
       });
     }
   };
-
-  async function createRoom() {
-    $('mk').disabled = true;
-    try {
-      for (let i = 0; i < 8; i++) {
-        const c = E.newCode();
-        if (await store.claim(R(c) + '/hostUid', store.uid)) {
-          await store.update(R(c), { game: 'tele', createdAt: store.now(), phase: 'lobby', round: 0, deadline: 0, cfg: DEFAULT_CFG });
-          localStorage.setItem('tele-host-room', c); Store.track(c);
-          role = 'host'; attach(c); return;
-        }
-      }
-      $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';
-    } catch (e) { console.error(e); $('e1').textContent = '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; }
-    $('mk').disabled = false;
-  }
-
-  async function joinRoom() {
-    const name = E.cleanText($('nm').value, 8), c = $('cd').value.trim().toUpperCase(), err = t => { $('e2').textContent = t; };
-    if (!name) return err('이름을 써 주세요');
-    if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
-    $('jn').disabled = true;
-    try {
-      const [phase, game] = await Promise.all([store.get(R(c) + '/phase'), store.get(R(c) + '/game')]);
-      if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
-      if (game !== 'tele') { err('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요'); $('jn').disabled = false; return; }
-      if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
-      const cur = (await store.get(R(c) + '/players')) || {};
-      let nm = name;
-      for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n; // 이름이 겹치면 번호를 붙인다
-      pid = 'p' + Math.random().toString(36).slice(2, 8);
-      await store.set(R(c) + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() });
-      sessionStorage.setItem('tele-me', JSON.stringify({ code: c, pid }));
-      role = 'player'; attach(c);
-    } catch (e) { console.error(e); err('참가하지 못했어요. 인터넷을 확인하세요'); $('jn').disabled = false; }
+  const setupView = {
+    id: 'setup',
+    build() {
+      app.innerHTML = `<section class="card"><h2>게임 설정</h2>${settingsHtml(DEFAULT_CFG)}
+        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다.</p>
+        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
+      $('cWords').hidden = true;
+      $('cMode').onchange = () => { $('cWords').hidden = readCfg().wordMode !== 'teacher'; };
+      $('mk').onclick = async () => {
+        $('mk').disabled = true;
+        try {
+          const c = await Room.create(store, { game: 'tele', hostKey: 'tele-host-room', cfg: readCfg() });
+          await store.update(R(c), { round: 0, deadline: 0 });
+          role = 'host'; attach(c);
+        } catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
+      };
+    }
+  };
+  function joinView(c0) {
+    return { id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        ${c0 ? '' : '<label><span>방 코드</span><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>'}
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: 'tele', code: c0 || $('cd').value, name: $('nm').value, meKey: 'tele-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      if ($('cd')) $('cd').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } };
   }
 
   // ───────────── 로비 ─────────────
@@ -240,25 +239,26 @@
     Object.keys(sessionStorage).filter(k => k.startsWith('tele-draft-')).forEach(k => sessionStorage.removeItem(k));
   }
 
+  const settingsHtml = c => `<label><span>모둠</span><select id="cGroup">${opts(OPT.group, c.group)}</select></label>
+          <h3>제시어</h3><div class="radios" id="cMode">${Object.entries(WORD_MODES).map(([k, t]) => `<label><input type="radio" name="wm" value="${k}"${c.wordMode === k ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+          <textarea id="cWords" placeholder="한 줄에 단어 하나씩 써 주세요" aria-label="선생님이 입력한 제시어" maxlength="5000">${esc(c.words || '')}</textarea>
+          <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, c.drawSec)}</select></label>
+          <label><span>추측 시간</span><select id="cGuess">${opts(OPT.guess, c.guessSec)}</select></label>
+          <label><span>단계 수</span><select id="cSteps">${opts(OPT.steps, c.steps)}</select></label>`;
+  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>`; };
+
   const hostLobby = {
     id: 'hostLobby',
     build() {
       freshGame();
       const c = cfg();
       app.innerHTML = `<div class="grid2">
-        <section class="card"><h2>방 코드</h2><div class="code">${esc(code)}</div>
-          <p class="mute">학생들은 "참가하기"에서 이 코드를 입력해요.</p>
+        <section class="card"><h2>학생 입장</h2>${qrBox()}
           <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
           <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
         <section class="card"><h2>게임 설정</h2>
-          <label><span>모둠</span><select id="cGroup">${opts(OPT.group, c.group)}</select></label>
-          <h3>제시어</h3><div class="radios" id="cMode">${Object.entries(WORD_MODES).map(([k, t]) => `<label><input type="radio" name="wm" value="${k}"${c.wordMode === k ? ' checked' : ''}> ${t}</label>`).join('')}</div>
-          <textarea id="cWords" placeholder="한 줄에 단어 하나씩 써 주세요" aria-label="선생님이 입력한 제시어" maxlength="5000"></textarea>
-          <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, c.drawSec)}</select></label>
-          <label><span>추측 시간</span><select id="cGuess">${opts(OPT.guess, c.guessSec)}</select></label>
-          <label><span>단계 수</span><select id="cSteps">${opts(OPT.steps, c.steps)}</select></label>
+          ${settingsHtml(c)}
           <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
-      $('cWords').value = c.words || '';
       let t; const save = () => store.set(R(code) + '/cfg', readCfg());
       for (const id of ['cGroup', 'cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
       $('cMode').onchange = () => { save(); this.refresh(); };
@@ -513,9 +513,11 @@
   }
 
   // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+  const urlCode = Room.paramCode();
+  pre = urlCode ? joinView(urlCode) : home;
   try {
     const me = JSON.parse(sessionStorage.getItem('tele-me') || 'null');
-    if (me && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
+    if (me && (!urlCode || me.code === urlCode) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
   } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
   route();
 })();

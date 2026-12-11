@@ -89,3 +89,80 @@ for (let i = 0; i < 24 && !g.w; i++) {
 }
 console.log('hard 최악 한 수', worst, 'ms');
 console.log('OK');
+
+// ── 대진 계산 (shared/match.js) ──
+{
+  const Match = require('../../shared/match.js');
+  const ids = n => Array.from({ length: n }, (_, i) => 'p' + i);
+  // 섞어서 짝짓기: 모두 한 번씩, 홀수면 한 명 쉼
+  for (let n = 2; n <= 31; n++) {
+    const r = Match.pairUp(ids(n), [], {});
+    const all = [...r.pairs.flat(), ...r.bye];
+    assert.strictEqual(new Set(all).size, n, `n=${n} 모두 한 번씩`);
+    assert.strictEqual(r.bye.length, n % 2, 'n이 홀수일 때만 한 명 쉼');
+  }
+  // 쉰 사람이 다음엔 되도록 안 쉼
+  { const byes = {}; const seen = new Set();
+    for (let k = 0; k < 7; k++) { const r = Match.pairUp(ids(7), [], byes); r.bye.forEach(b => { assert(!seen.has(b), '같은 사람이 또 쉬면 안 됨(7명 7라운드 안에)'); seen.add(b); byes[b] = (byes[b] || 0) + 1; }); } }
+  // 이미 만난 짝 피하기: 4명이 3라운드까지는 겹침 없이 가능
+  { const played = []; for (let k = 0; k < 3; k++) { const r = Match.pairUp(ids(4), played, {}); r.pairs.forEach(p => { assert(!played.some(q => (q[0] === p[0] && q[1] === p[1]) || (q[0] === p[1] && q[1] === p[0])), '재대결 없음'); played.push([p[0], p[1], 1]); }); } }
+  // 리그전: 모든 짝이 정확히 한 번, 한 라운드에 한 사람은 한 판
+  for (let n = 2; n <= 12; n++) {
+    const rounds = Match.roundRobin(ids(n)), seen = new Map();
+    assert.strictEqual(rounds.length, n % 2 ? n : n - 1, `n=${n} 라운드 수`);
+    for (const rd of rounds) {
+      const inRound = [...rd.pairs.flat(), ...rd.bye];
+      assert.strictEqual(new Set(inRound).size, n, `n=${n} 한 라운드에 모두 한 번 등장`);
+      assert.strictEqual(rd.bye.length, n % 2);
+      for (const [a, b] of rd.pairs) { const k = [a, b].sort().join('|'); seen.set(k, (seen.get(k) || 0) + 1); }
+    }
+    assert.strictEqual(seen.size, n * (n - 1) / 2, `n=${n} 모든 짝`);
+    assert([...seen.values()].every(v => v === 1), '같은 짝은 한 번만');
+    // 선공 횟수가 한쪽에 치우치지 않음
+    const d = {}; rounds.forEach(rd => rd.pairs.forEach(([a, b]) => { d[a] = (d[a] || 0) + 1; d[b] = (d[b] || 0) - 1; }));
+    assert(Object.values(d).every(v => Math.abs(v) <= Math.ceil(n / 4) + 1), `n=${n} 선공 쏠림 ${JSON.stringify(d)}`);
+  }
+  // 순위표: 승 3, 무 1, 공동 순위
+  const st = Match.standings(['a', 'b', 'c', 'd'], [['a', 'b', 1], ['c', 'd', 3], ['a', 'c', 1], ['b', 'd', 2]]);
+  assert.deepStrictEqual(st.map(r => [r.id, r.pts, r.rank]), [['a', 6, 1], ['d', 4, 2], ['c', 1, 3], ['b', 0, 4]]);
+  const tie = Match.standings(['x', 'y'], [['x', 'y', 3]]);
+  assert.deepStrictEqual(tie.map(r => r.rank), [1, 1], '무승부면 공동 1위');
+  // ── 대회 진행 시뮬레이션: 모든 방식·인원에서 끝까지 돌려 본다 ──
+  const rnd = n => Math.floor(Math.random() * n);
+  function run(fmt, n, hooks = {}) {
+    const people = ids(n); let T = Match.tourNew(fmt, people), guard = 0, rounds = 0;
+    while (T.rs !== 'done' && guard++ < 100) {
+      T = Match.tourPrepare(T);
+      if (T.rs === 'done') break;
+      assert.strictEqual(T.rs, 'ready');
+      const all = [...T.pairs.flat(), ...T.bye];
+      const expect = fmt === 'knockout' ? T.alive : people;
+      assert.deepStrictEqual([...all].sort(), [...expect].sort(), `${fmt} n=${n} 라운드${T.round} 모두 한 번씩`);
+      if (fmt !== 'league') { const again = Match.tourReshuffle(T); assert.strictEqual(again.rs, 'ready'); T = again; }
+      else assert.strictEqual(Match.tourReshuffle(T), T, '리그전은 다시 섞기 없음');
+      T = Match.tourStart(T); rounds++;
+      T.pairs.forEach((_, i) => { T = Match.tourResult(T, i, fmt === 'knockout' ? 1 + rnd(2) : 1 + rnd(3)); });
+      if (hooks.every) hooks.every(T);
+      if (fmt === 'shuffle' && rounds >= 4) T = Match.tourEnd(T);
+    }
+    return { T, rounds };
+  }
+  for (let n = 2; n <= 17; n++) {
+    const L = run('league', n);
+    assert.strictEqual(L.T.rs, 'done'); assert.strictEqual(L.T.played.length, n * (n - 1) / 2, `리그전 n=${n} 경기 수`);
+    const K = run('knockout', n);
+    assert.strictEqual(K.T.rs, 'done'); assert(K.T.champ, `토너먼트 n=${n} 우승자`); assert.strictEqual(K.rounds, Math.ceil(Math.log2(n)), `토너먼트 n=${n} 라운드 수`);
+    const ks = Match.knockoutRanks(K.T); assert.strictEqual(ks[0].id, K.T.champ); assert.strictEqual(ks[0].rank, 1); if (n > 2) assert.strictEqual(ks[1].rank, 2, '준우승 2위');
+    const S = run('shuffle', n); assert.strictEqual(S.T.rs, 'done'); assert.strictEqual(S.T.hist.length, 4);
+  }
+  // 섞어서 짝짓기: 4명이면 3라운드 동안 같은 상대를 만나지 않는다
+  { const { T } = (() => { let T = Match.tourNew('shuffle', ids(4)); for (let r = 0; r < 3; r++) { T = Match.tourStart(Match.tourPrepare(T)); T.pairs.forEach((_, i) => { T = Match.tourResult(T, i, 3); }); } return { T }; })();
+    const seen = new Set(T.played.map(p => [p[0], p[1]].sort().join())); assert.strictEqual(seen.size, 6, '4명 3라운드에 6쌍 모두 다름'); }
+  // 쉬는 사람: 5명이 5라운드 하면 모두 한 번씩 쉰다
+  { let T = Match.tourNew('shuffle', ids(5)); for (let r = 0; r < 5; r++) { T = Match.tourStart(Match.tourPrepare(T)); T.pairs.forEach((_, i) => { T = Match.tourResult(T, i, 1); }); }
+    assert(Object.values(T.byes).every(v => v === 1) && Object.keys(T.byes).length === 5, '홀수 인원 쉬는 횟수 고르게'); }
+  // 잘못된 호출은 상태를 안 바꾼다
+  { let T = Match.tourNew('knockout', ids(4)); assert.strictEqual(Match.tourStart(T), T); T = Match.tourStart(Match.tourPrepare(T));
+    assert.throws(() => Match.tourResult(T, 0, 3), '토너먼트 무승부 금지'); const T2 = Match.tourResult(T, 0, 1); assert.strictEqual(Match.tourResult(T2, 0, 2), T2, '같은 판 두 번 기록 무시'); }
+  console.log('OK match');
+}
