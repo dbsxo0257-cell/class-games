@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>컬러 코드</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1000px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
+  h3 { margin: 12px 0 6px; font: 700 17px var(--serif); color: var(--mute); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  button, input[type=text], select { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 10px; padding: 10px 16px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .4; cursor: default; }
+  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  button.choice { text-align: left; width: 100%; padding: 18px; }
+  button.choice b { display: block; font: 800 22px var(--serif); margin-bottom: 4px; }
+  button.choice span { color: var(--mute); font-size: 16px; }
+  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .opt { margin: 12px 0; } .opt > b { display: block; margin-bottom: 6px; color: var(--mute); font-weight: 400; }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .mute { color: var(--mute); } .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .qno { font: 800 24px var(--serif); }
+  .timers { display: flex; gap: 22px; font: 800 28px var(--serif); color: var(--lichen); }
+  .timers small { display: block; font: 400 14px var(--sans); color: var(--mute); } .timers .low { color: var(--warn); }
+  .turn { font: 800 26px var(--serif); text-align: center; margin: 4px 0; min-height: 1.3em; } .turn.me { color: var(--lichen); }
+  .banner { text-align: center; font: 800 26px var(--serif); margin: 4px 0 8px; min-height: 1.3em; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  .last { text-align: center; color: var(--mute); min-height: 1.4em; margin: 6px 0 0; }
+  .ctl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .cc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; align-items: start; }
+  .cc-side .card { padding: 12px 14px; margin-bottom: 12px; }
+  .cc-side h3 { margin-top: 0; }
+  .cc-board { position: relative; display: grid; gap: 5px; margin: 0 auto; touch-action: manipulation; }
+  .cc-cell { aspect-ratio: 1 / 1; border: 0; border-radius: 10px; padding: 0; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); }
+  .cc-cell:disabled { opacity: 1; cursor: default; }
+  .cc-sh { font-size: clamp(12px, 2.6vw, 24px); color: rgba(20,28,32,.78); pointer-events: none; line-height: 1; }
+  .cc-lab { display: grid; place-items: center; color: var(--mute); font-size: 15px; }
+  .cc-ov { position: absolute; border-radius: 12px; pointer-events: none; z-index: 2; }
+  .cc-ov.hov { border: 3px solid rgba(255,255,255,.55); }
+  .cc-ov.sel { border: 5px solid #fff; box-shadow: 0 0 0 3px #20272B, 0 0 14px 2px rgba(0,0,0,.5); }
+  .cc-ov.ans { border: 5px solid var(--lichen); box-shadow: 0 0 0 3px #20272B, 0 0 18px 4px rgba(197,216,109,.6); }
+  .cc-card { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 120px; margin: 4px auto 10px; }
+  .cc-card i { aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 22px; color: rgba(20,28,32,.78); }
+  .sc-row { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 8px; }
+  .sc-row.now { background: #3F4B52; } .sc-row b { color: var(--lichen); }
+  .big-n { font: 800 48px var(--serif); color: var(--lichen); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  @media (max-width: 820px) { .cc-layout { grid-template-columns: 1fr; } .cc-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid2, .grid3 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>컬러 코드</h1>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/colorcode.js"></script>
+<script>
+(function () {
+  const CC = ColorCode, $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const COLORS = ['#E5675B', '#5B9BE5', '#F2C94C', '#5BC27A', '#A56FD8', '#F2994A'];
+  const SHAPES = ['●', '▲', '■', '◆', '★', '✚'];
+  const coord = (r, c) => String.fromCharCode(65 + r) + (c + 1);
+  const ga = w => { const ch = String(w).trim().slice(-1), c = ch.charCodeAt(0) - 0xAC00; return (c >= 0 && c < 11172 && c % 28) || '013678'.includes(ch) ? '이' : '가'; };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+
+  // 선택 버튼 묶음: segs(요소, 키, [[값, 글자]...], 설정객체, 바뀔 때 호출)
+  function segs(host, key, list, cfg, onChange) {
+    host.innerHTML = list.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(cfg[key]) === String(v)}">${t}</button>`).join('');
+    host.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      cfg[key] = typeof list[0][0] === 'number' ? +b.dataset.v : b.dataset.v;
+      host.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      if (onChange) onChange();
+    };
+  }
+  const OPT = {
+    level: [[1, '입문 4×5'], [2, '쉬움 5×7'], [3, '보통 6×9'], [4, '어려움 7×11']],
+    rounds: [[5, '5라운드'], [10, '10라운드'], [20, '20라운드'], [30, '30라운드'], [0, '무한']],
+    qSec: [[0, '제한 없음'], [15, '15초'], [30, '30초'], [60, '60초'], [90, '90초']],
+    tSec: [[0, '제한 없음'], [10, '10초'], [20, '20초'], [30, '30초']],
+    onoff: [[1, '켜기'], [0, '끄기']],
+    mode: [['turn', '차례제'], ['race', '동시 경쟁'], ['team', '협업']],
+    people: [[1, '혼자'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']]
+  };
+  const optHtml = (title, k) => `<div class="opt"><b>${title}</b><div class="seg" data-k="${k}"></div></div>`;
+  const fillOpts = (root, cfg, onChange) => root.querySelectorAll('[data-k]').forEach(el => segs(el, el.dataset.k, el.dataset.k === 'rotate' || el.dataset.k === 'coords' || el.dataset.k === 'shapes' ? OPT.onoff : OPT[el.dataset.k], cfg, onChange));
+
+  // ───────────── 판 ─────────────
+  function mountBoard(host, onPick) {
+    host.innerHTML = '<div class="cc-board"></div>';
+    const bd = host.firstChild, ov = {};
+    for (const k of ['hov', 'sel', 'ans']) { const d = document.createElement('div'); d.className = 'cc-ov ' + k; d.hidden = true; ov[k] = d; }
+    let p = null, cells = [], sel = null, ansRC = null, enabled = false;
+    const place = (k, rc) => {
+      const d = ov[k];
+      if (!rc || !cells.length) { d.hidden = true; return; }
+      const a = cells[rc[0]][rc[1]], b = cells[rc[0] + 1][rc[1] + 1];
+      d.style.cssText = `left:${a.offsetLeft}px;top:${a.offsetTop}px;width:${b.offsetLeft + b.offsetWidth - a.offsetLeft}px;height:${b.offsetTop + b.offsetHeight - a.offsetTop}px`;
+      d.hidden = false;
+    };
+    const again = () => { place('sel', sel); place('ans', ansRC); };
+    addEventListener('resize', again);
+    bd.addEventListener('click', e => {
+      const b = e.target.closest('.cc-cell'); if (!b || !enabled) return;
+      sel = CC.clamp(p, +b.dataset.r, +b.dataset.c); place('sel', sel); onPick(sel);
+    });
+    bd.addEventListener('mouseover', e => { const b = e.target.closest('.cc-cell'); if (b && enabled) place('hov', CC.clamp(p, +b.dataset.r, +b.dataset.c)); });
+    bd.addEventListener('mouseleave', () => place('hov', null));
+    return {
+      set(puz, o) {
+        p = puz; sel = ansRC = null; cells = [];
+        const coords = o.coords;
+        bd.innerHTML = ''; bd.style.gridTemplateColumns = `${coords ? '26px ' : ''}repeat(${p.w}, 1fr)`; bd.style.maxWidth = (p.w * 72 + (coords ? 30 : 0)) + 'px';
+        if (coords) { bd.appendChild(document.createElement('span')); for (let c = 0; c < p.w; c++) { const s = document.createElement('span'); s.className = 'cc-lab'; s.textContent = c + 1; bd.appendChild(s); } }
+        for (let r = 0; r < p.h; r++) {
+          cells[r] = [];
+          if (coords) { const s = document.createElement('span'); s.className = 'cc-lab'; s.textContent = String.fromCharCode(65 + r); bd.appendChild(s); }
+          for (let c = 0; c < p.w; c++) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'cc-cell'; b.dataset.r = r; b.dataset.c = c;
+            b.style.background = COLORS[p.grid[r][c]]; b.setAttribute('aria-label', coord(r, c));
+            if (o.shapes) b.innerHTML = `<span class="cc-sh">${SHAPES[p.grid[r][c]]}</span>`;
+            cells[r][c] = b; bd.appendChild(b);
+          }
+        }
+        for (const k in ov) { ov[k].hidden = true; bd.appendChild(ov[k]); }
+      },
+      setEnabled(b) { enabled = b; if (!b) place('hov', null); },
+      getSel: () => sel,
+      clearSel() { sel = null; place('sel', null); },
+      reveal(rc) { ansRC = rc; place('ans', rc); }
+    };
+  }
+
+  function mountCard(host) {
+    host.innerHTML = '<div class="cc-card"></div>';
+    const el = host.firstChild; let card = null, vk = 0, sh = false;
+    const draw = () => { el.innerHTML = CC.rot(card, vk).map(v => `<i style="background:${COLORS[v]}">${sh ? SHAPES[v] : ''}</i>`).join(''); };
+    return { set(c, s) { card = c; vk = 0; sh = s; draw(); }, rotate() { vk = (vk + 1) % 4; draw(); } };
+  }
+
+  // 진행 화면 (혼자/돌아가며/온라인 공통): 판, 카드, 점수판, 버튼
+  function mountPlay(host, h) {
+    host.innerHTML = `<div class="top"><span class="qno" id="p_q"></span><div class="timers" id="p_t"></div></div>
+      <div class="turn" id="p_turn"></div><div class="banner" id="p_banner" role="status"></div>
+      <div class="cc-layout"><div id="p_board"></div>
+        <aside class="cc-side"><div class="card"><h3>목표 카드</h3><div id="p_card"></div><div class="row" style="justify-content:center"><button type="button" id="p_rot">카드 돌려 보기</button></div></div>
+        <div class="card"><h3 id="p_sth">점수</h3><div id="p_scores"></div></div></aside></div>
+      <div class="ctl"><button class="go big" id="p_ok" disabled ${h.noConfirm ? 'hidden' : ''}>여기예요!</button><span id="p_ex" class="row"></span></div><p class="last" id="p_last"></p>`;
+    let canAct = false;
+    const board = mountBoard($('p_board'), () => sync());
+    const card = mountCard($('p_card'));
+    const sync = () => { $('p_ok').disabled = !(canAct && board.getSel()); };
+    $('p_rot').onclick = () => card.rotate();
+    $('p_ok').onclick = () => { const s = board.getSel(); if (s && canAct) h.onConfirm(s[0], s[1]); };
+    return {
+      board, ex: $('p_ex'),
+      setPuzzle(p, o) { board.set(p, o); card.set(p.card, o.shapes); sync(); },
+      render(s) {
+        canAct = !!s.canAct; board.setEnabled(canAct);
+        $('p_q').textContent = s.q || '';
+        $('p_t').innerHTML = (s.timers || []).map(t => `<div><small>${t.label}</small><span class="${t.low ? 'low' : ''}">${t.text}</span></div>`).join('');
+        const tn = $('p_turn'); tn.textContent = (s.turn && s.turn.text) || ''; tn.classList.toggle('me', !!(s.turn && s.turn.me));
+        $('p_banner').textContent = (s.banner && s.banner.text) || ''; $('p_banner').className = 'banner ' + ((s.banner && s.banner.cls) || '');
+        $('p_sth').textContent = s.scoreTitle || '점수';
+        $('p_scores').innerHTML = (s.scores || []).map(x => `<div class="sc-row${x.now ? ' now' : ''}"><span>${esc(x.name)}</span><b>${x.score}점</b></div>`).join('');
+        $('p_last').textContent = s.last || '';
+        if (s.reveal !== undefined) board.reveal(s.reveal);
+        if (!canAct) board.clearSel();
+        sync();
+      },
+      clearSel() { board.clearSel(); sync(); }
+    };
+  }
+
+  // ───────────── 처음 화면 ─────────────
+  let section = null, cleanup = () => {};
+  function setSection(s) { section = s; $('home').hidden = !s; }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function goMenu() {
+    cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
+    app.innerHTML = `<h2>어떻게 할까요?</h2><div class="grid3">
+      <button class="card choice" id="m1"><b>혼자 하기</b><span>혼자서 카드가 어디서 왔는지 찾아요.</span></button>
+      <button class="card choice" id="m2"><b>한 화면에서 돌아가며</b><span>2~6명이 한 기기로 차례를 돌려요. 틀리면 다음 사람!</span></button>
+      <button class="card choice" id="m3"><b>온라인 (방 코드)</b><span>각자 기기로 모여요. 차례제, 동시 경쟁, 협업 중에서 골라요.</span></button></div>`;
+    $('m1').onclick = () => localSetup(1); $('m2').onclick = () => localSetup(2); $('m3').onclick = onlineStart;
+  }
+
+  // ───────────── 혼자 / 한 화면에서 돌아가며 ─────────────
+  function localSetup(n) {
+    cleanup(); setSection('local');
+    const cfg = { people: n, level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 0 };
+    const multi = n > 1;
+    app.innerHTML = `<section class="card"><h2>${multi ? '한 화면에서 돌아가며' : '혼자 하기'}</h2>
+      ${multi ? `${optHtml('인원', 'people')}<div class="opt" id="names"></div>` : ''}
+      ${optHtml('난이도 (판 크기)', 'level')}${optHtml('라운드 수', 'rounds')}${optHtml('라운드 시간', 'qSec')}
+      ${optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate')}${optHtml('좌표 표시 (A1, B3…)', 'coords')}${optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes')}
+      <button class="go big" id="start">시작</button></section>`;
+    const names = () => { if (!multi) return; const keep = [...app.querySelectorAll('[data-n]')].map(e => e.value); $('names').innerHTML = '<b style="display:block;margin-bottom:6px;color:var(--mute);font-weight:400">이름</b>' + Array.from({ length: cfg.people }, (_, i) => `<input type="text" maxlength="8" data-n="${i}" placeholder="참가자 ${i + 1}" style="margin:0 8px 8px 0;max-width:150px">`).join(''); app.querySelectorAll('[data-n]').forEach((e, i) => { e.value = keep[i] || ''; }); };
+    fillOpts(app, cfg, names); names();
+    $('start').onclick = () => {
+      const nm = [...app.querySelectorAll('[data-n]')].map((e, i) => clean(e.value, 8) || `참가자 ${i + 1}`);
+      localGame(cfg, multi ? nm : ['나']);
+    };
+  }
+
+  function localGame(cfg, names) {
+    cleanup(); setSection('local');
+    app.innerHTML = '<div id="play"></div>';
+    const sc = names.map(() => 0);
+    let turn = 0, round = 0, p = null, state = 'play', t0 = 0, mistakes = 0, tick = 0, banner = null, rev;
+    const solo = names.length === 1;
+    const play = mountPlay($('play'), { onConfirm });
+    cleanup = () => clearInterval(tick);
+    const btn = (id, text, fn, cls) => { const b = document.createElement('button'); b.id = id; b.textContent = text; b.className = cls || ''; b.onclick = fn; play.ex.appendChild(b); return b; };
+    const bNext = btn('b_next', '다음 카드', nextRound, 'go'), bShow = btn('b_show', '정답 보기', () => finish('show'));
+    function view() {
+      const left = cfg.qSec && state === 'play' ? Math.max(0, cfg.qSec - Math.floor((Date.now() - t0) / 1000)) : null;
+      play.render({
+        q: `${round}${cfg.rounds ? ' / ' + cfg.rounds : ''} 라운드`, canAct: state === 'play',
+        timers: cfg.qSec ? [{ label: '남은 시간', text: left === null ? '-' : left + '초', low: left !== null && left <= 10 }] : [],
+        turn: solo ? { text: state === 'play' ? `틀린 횟수 ${mistakes}번` : '' } : { text: state === 'play' ? `${names[turn]}${ga(names[turn])} 할 차례예요` : '', me: true },
+        banner, scores: names.map((n, i) => ({ name: n, score: sc[i], now: !solo && i === turn && state === 'play' })), reveal: rev
+      });
+      bNext.textContent = state === 'done' && cfg.rounds && round >= cfg.rounds ? '결과 보기' : state === 'done' ? '다음 라운드' : '다음 카드';
+      bShow.hidden = state !== 'play';
+    }
+    function nextRound() {
+      if (cfg.rounds && round >= cfg.rounds && state === 'done') return end();
+      if (state === 'play' && cfg.rounds && round >= cfg.rounds) { return finish('show'); }
+      round++; mistakes = 0; state = 'play'; banner = null; rev = null; t0 = Date.now();
+      p = CC.gen(cfg.level, { rotate: !!cfg.rotate }); play.setPuzzle(p, { coords: !!cfg.coords, shapes: !!cfg.shapes });
+      view();
+    }
+    function finish(how) { // 'ok' | 'show' | 'time'
+      state = 'done'; rev = CC.answer(p);
+      if (how === 'time') banner = { text: '시간 끝! 정답은 여기예요', cls: 'bad' };
+      if (how === 'show') banner = { text: '정답은 여기예요', cls: 'bad' };
+      if (how !== 'ok') turn = (turn + 1) % names.length; // 맞히지 못한 라운드는 다음 사람부터
+      view();
+    }
+    function onConfirm(r, c) {
+      if (state !== 'play') return;
+      if (CC.isCorrect(p, r, c)) {
+        sc[turn]++; banner = { text: solo ? '정답!' : `${names[turn]}${ga(names[turn])} 맞혔어요!`, cls: 'ok' };
+        const w = turn; turn = (turn + 1) % names.length; state = 'done'; rev = CC.answer(p); view(); return w;
+      }
+      mistakes++; banner = { text: `오답이에요 (${coord(...CC.clamp(p, r, c))})`, cls: 'bad' };
+      if (!solo) turn = (turn + 1) % names.length;
+      play.clearSel(); view();
+    }
+    function end() {
+      cleanup();
+      const rows = names.map((n, i) => [n, sc[i]]).sort((a, b) => b[1] - a[1]);
+      app.innerHTML = `<section class="card"><h2>끝!</h2>${solo ? `<p>맞힌 카드 <span class="big-n">${sc[0]} / ${round}</span></p>` : `<p>우승: <span class="big-n" style="font-size:36px">${esc(rows[0][0])}</span>${rows.filter(r => r[1] === rows[0][1]).length > 1 ? ' (공동 1등)' : ''}</p>` + rows.map(r => `<div class="sc-row"><span>${esc(r[0])}</span><b>${r[1]}점</b></div>`).join('')}
+        <div class="ctl" style="justify-content:flex-start"><button class="go big" id="again">다시 하기</button><button id="back">설정으로</button></div></section>`;
+      $('again').onclick = () => localGame(cfg, names); $('back').onclick = () => localSetup(names.length);
+    }
+    tick = setInterval(() => { if (state === 'play' && cfg.qSec && Date.now() - t0 >= cfg.qSec * 1000) finish('time'); else if (state === 'play' && cfg.qSec) view(); }, 500);
+    nextRound();
+  }
+
+  // ───────────── 온라인 (방 코드) ─────────────
+  const GAME = 'color';
+  const DEFAULT_CFG = { mode: 'turn', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 60, tSec: 20 };
+  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'order', 'turn', 'seq', 'ri', 'p', 'scores', 'out', 'tries', 'banner', 'who', 'reveal', 'qDeadline', 'tDeadline', 'resumeAt', 'last'];
+  const R = c => 'rooms/' + c;
+  const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const newCode = () => Array.from({ length: 5 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+  const MODE_TEXT = { turn: '차례제: 틀리면 다음 사람, 맞힌 사람이 점수', race: '동시 경쟁: 먼저 맞힌 사람이 점수 (한 번 틀리면 그 라운드는 쉬어요)', team: '협업: 팀 점수, 사람마다 한 번씩 시도해 팀이 함께 맞혀요' };
+
+  let store = null, code = null, role = null, pid = null, curKey = null, view = null, poll = 0, pend = 0, room = {}, seen = new Set(), unsubs = [], unSubs = null, watchSeq = null;
+  let play = null, puzKey = null, sentSeq = -1, closed = -1, processed = new Set(), raceOut = [], busy = false;
+
+  const players = () => room.players || {};
+  const nameOf = p => (players()[p] && players()[p].name) || '?';
+  const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
+  const order = () => json(room.order, []);
+  const curPid = () => order()[room.turn || 0];
+  const scores = () => json(room.scores, {});
+  const out = () => json(room.out, []);
+  const rem = d => (d ? Math.ceil((d - store.now()) / 1000) : null);
+  const secText = s => (s ? s + '초' : '제한 없음');
+
+  async function onlineStart() {
+    cleanup(); setSection('online');
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    try { store = store || await Store.open(); }
+    catch (e) { console.error(e); app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+    cleanup = () => { detach(); code = role = pid = null; curKey = null; };
+    code = null; curKey = null; schedule();
+    try { // 새로고침 뒤 이어서 하기
+      const me = JSON.parse(sessionStorage.getItem('color-me') || 'null');
+      if (me && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
+    } catch (e) { /* 처음 화면 */ }
+  }
+  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unSubs) unSubs(); unSubs = null; watchSeq = null; clearInterval(poll); }
+  function attach(c) {
+    code = c; room = {}; seen = new Set(); curKey = null; detach();
+    for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); if (k === 'seq' && role === 'host') watchActs(); schedule(); }));
+    poll = setInterval(tick, 250);
+  }
+  function leave(msg) { detach(); code = role = pid = null; curKey = null; play = null; sessionStorage.removeItem('color-me'); if (msg) toast(msg); schedule(); }
+  const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; if (section === 'online') route(); }, 0); };
+
+  function route() {
+    let v;
+    if (!code) v = oHome;
+    else if (seen.size < LISTEN.length) return;
+    else if (room.phase == null) return leave('방이 닫혔어요');
+    else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+    else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
+    else if (room.phase === 'play') v = oPlay;
+    else v = oEnd;
+    if (v.id !== curKey) { curKey = v.id; play = null; puzKey = null; app.innerHTML = ''; v.build(); }
+    if (v.refresh) v.refresh();
+  }
+
+  const oHome = {
+    id: 'oHome',
+    build() {
+      app.innerHTML = `<div class="grid2">
+        <section class="card"><h2>선생님</h2><p class="mute">방을 만들고 코드를 알려 주세요. 이 화면을 프로젝터로 보여 주세요.</p>
+          <button class="go big" id="mk">방 만들기</button><div id="resume" style="margin-top:14px"></div><p class="err" id="e1"></p></section>
+        <section class="card"><h2>학생</h2>
+          <div class="opt"><b>내 이름</b><input type="text" id="nm" maxlength="8" autocomplete="off"></div>
+          <div class="opt"><b>방 코드</b><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></div>
+          <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section></div>`;
+      $('mk').onclick = createRoom; $('jn').onclick = joinRoom; $('cd').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+      const saved = localStorage.getItem('color-host-room');
+      if (saved) store.get(R(saved) + '/hostUid').then(u => {
+        if (u !== store.uid || curKey !== 'oHome' || !$('resume')) return;
+        $('resume').innerHTML = `<button id="rs">이어서 진행하기 (${esc(saved)})</button>`;
+        $('rs').onclick = () => { role = 'host'; attach(saved); };
+      });
+    }
+  };
+  async function createRoom() {
+    $('mk').disabled = true;
+    try {
+      for (let i = 0; i < 8; i++) {
+        const c = newCode();
+        if (await store.claim(R(c) + '/hostUid', store.uid)) {
+          await store.update(R(c), { game: GAME, createdAt: store.now(), phase: 'lobby', cfg: DEFAULT_CFG });
+          localStorage.setItem('color-host-room', c); Store.track(c); role = 'host'; attach(c); return;
+        }
+      }
+      $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';
+    } catch (e) { console.error(e); $('e1').textContent = '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; }
+    $('mk').disabled = false;
+  }
+  async function joinRoom() {
+    const name = clean($('nm').value, 8), c = $('cd').value.trim().toUpperCase(), err = t => { $('e2').textContent = t; };
+    if (!name) return err('이름을 써 주세요');
+    if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
+    $('jn').disabled = true;
+    try {
+      const [phase, game] = await Promise.all([store.get(R(c) + '/phase'), store.get(R(c) + '/game')]);
+      if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
+      if (game !== GAME) { err('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요'); $('jn').disabled = false; return; }
+      if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
+      const cur = (await store.get(R(c) + '/players')) || {};
+      let nm = name; for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n;
+      pid = 'p' + Math.random().toString(36).slice(2, 8);
+      await store.set(R(c) + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() });
+      sessionStorage.setItem('color-me', JSON.stringify({ code: c, pid })); role = 'player'; attach(c);
+    } catch (e) { console.error(e); err('참가하지 못했어요. 인터넷을 확인하세요'); $('jn').disabled = false; }
+  }
+
+  const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
+  const hostLobby = {
+    id: 'hostLobby',
+    build() {
+      const c = cfg(), local = { ...c };
+      app.innerHTML = `<div class="grid2"><section class="card"><h2>방 코드</h2><div class="code">${esc(code)}</div>
+        <p class="mute">학생들은 "참가하기"에서 이 코드를 입력해요.</p><h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
+        <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
+        <section class="card"><h2>게임 설정</h2>${optHtml('방식', 'mode')}<p class="plan" id="mt" style="margin:0 0 6px"></p>
+        ${optHtml('난이도 (판 크기)', 'level')}${optHtml('라운드 수', 'rounds')}${optHtml('라운드 시간', 'qSec')}<div id="tsec">${optHtml('차례 시간', 'tSec')}</div>
+        ${optHtml('카드 회전', 'rotate')}${optHtml('좌표 표시', 'coords')}${optHtml('무늬 표시', 'shapes')}
+        <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
+      const save = () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); this.refresh(); };
+      fillOpts(app, local, save);
+      $('start').onclick = () => start(local);
+      $('close').onclick = async () => { if (confirm('방을 닫을까요? 모두 나가게 돼요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
+      $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
+      this.local = local;
+    },
+    refresh() {
+      const ids = Object.keys(players()), c = this.local || cfg(), min = c.mode === 'team' ? 2 : 1;
+      $('cnt').textContent = `(${ids.length}명)`; $('chips').innerHTML = chips(ids, true) || '<span class="mute">아직 아무도 없어요</span>';
+      $('mt').textContent = MODE_TEXT[c.mode]; $('tsec').hidden = c.mode === 'race';
+      $('plan').textContent = ids.length < min ? `${min}명 이상 모여야 시작할 수 있어요` : `${ids.length}명 참가`;
+      $('start').disabled = ids.length < min;
+    }
+  };
+  const playerLobby = {
+    id: 'playerLobby',
+    build() { app.innerHTML = `<section class="card"><h2>방 ${esc(code)}</h2><p>선생님이 시작할 때까지 기다려 주세요.</p><h3>함께하는 친구들 <span id="cnt"></span></h3><div class="chips" id="chips"></div><p class="plan" id="sum"></p></section>`; },
+    refresh() {
+      const ids = Object.keys(players()), c = cfg();
+      $('cnt').textContent = `(${ids.length}명)`; $('chips').innerHTML = chips(ids);
+      $('sum').textContent = `${MODE_TEXT[c.mode]} · 라운드 시간 ${secText(c.qSec)}`;
+    }
+  };
+
+  // 선생님 화면이 판정한다 (저울 연산(함께)와 같은 방식)
+  const upd = o => store.update(R(code), o);
+  function newRound(extra) {
+    const c = cfg(), p = CC.gen(c.level, { rotate: !!c.rotate }), now = store.now();
+    return { p: JSON.stringify(p), banner: '', who: '', reveal: '', out: '[]', tries: 0, last: '', resumeAt: 0,
+      qDeadline: c.qSec ? now + c.qSec * 1000 : 0, tDeadline: c.mode !== 'race' && c.tSec ? now + c.tSec * 1000 : 0, ...extra };
+  }
+  async function start(c) {
+    const ids = Object.keys(players()); if (ids.length < (c.mode === 'team' ? 2 : 1)) return;
+    await store.set(R(code) + '/cfg', c); room.cfg = c;
+    const ord = ids.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    closed = -1; raceOut = []; processed = new Set();
+    await upd({ phase: 'play', order: JSON.stringify(ord), turn: 0, seq: 1, ri: 1, scores: JSON.stringify(c.mode === 'team' ? { team: 0 } : Object.fromEntries(ids.map(p => [p, 0]))), subs: null, ...newRound({}) });
+  }
+  function watchActs() {
+    if (room.seq == null || watchSeq === room.seq) return;
+    watchSeq = room.seq; raceOut = out(); processed = new Set();
+    if (unSubs) unSubs();
+    unSubs = store.on(R(code) + '/subs/' + room.seq, v => onAct(v, watchSeq));
+  }
+  const solved = (win) => {
+    const c = cfg(), sc = scores(), key = c.mode === 'team' ? 'team' : win; sc[key] = (sc[key] || 0) + 1;
+    return sc;
+  };
+  async function onAct(v, seq) {
+    if (role !== 'host' || room.phase !== 'play' || room.resumeAt || seq !== room.seq || closed === seq || !v) return;
+    const c = cfg(), p = json(room.p, null), n = order().length; if (!p) return;
+    const now = store.now(), ans = CC.answer(p), nextTurn = ((room.turn || 0) + 1) % n;
+    const win = (pidW, r, cc) => { closed = seq; const [rr, c2] = CC.clamp(p, r, cc); return upd({ scores: JSON.stringify(solved(pidW)), banner: 'ok', who: pidW, reveal: JSON.stringify([rr, c2]), resumeAt: now + 3500, turn: nextTurn, last: JSON.stringify({ by: nameOf(pidW), at: coord(rr, c2), ok: true }) }); };
+    const lose = () => { closed = seq; return upd({ banner: 'fail', reveal: JSON.stringify(ans), resumeAt: now + 4500, qDeadline: 0, tDeadline: 0, turn: nextTurn }); };
+    if (c.mode === 'race') {
+      const list = Object.entries(v).filter(([q]) => !processed.has(q) && !raceOut.includes(q) && players()[q]).map(([q, e]) => [q, json(e.d, null)]).filter(x => x[1]).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+      let changed = false;
+      for (const [q, g] of list) {
+        processed.add(q);
+        if (CC.isCorrect(p, g.r, g.c)) return win(q, g.r, g.c);
+        raceOut.push(q); changed = true;
+        await upd({ last: JSON.stringify({ by: nameOf(q), at: coord(...CC.clamp(p, g.r, g.c)), ok: false }) });
+      }
+      if (changed) { if (raceOut.length >= n) return lose(); await upd({ out: JSON.stringify(raceOut) }); }
+      return;
+    }
+    const who = curPid(), e = v[who], g = e && json(e.d, null); if (!g) return;
+    closed = seq;
+    if (CC.isCorrect(p, g.r, g.c)) { closed = -1; return win(who, g.r, g.c); }
+    const tries = (room.tries || 0) + 1, last = JSON.stringify({ by: nameOf(who), at: coord(...CC.clamp(p, g.r, g.c)), ok: false });
+    if (c.mode === 'team' && tries >= n) { await upd({ last }); closed = -1; return lose(); }
+    await upd({ tries, last, turn: nextTurn, seq: room.seq + 1, tDeadline: c.tSec ? now + c.tSec * 1000 : 0 });
+  }
+  async function passTurn() {
+    const c = cfg(), n = order().length, now = store.now(), tries = (room.tries || 0) + 1;
+    closed = room.seq;
+    if (c.mode === 'team' && tries >= n) { const p = json(room.p, null); return upd({ banner: 'fail', reveal: JSON.stringify(CC.answer(p)), resumeAt: now + 4500, qDeadline: 0, tDeadline: 0, tries, turn: ((room.turn || 0) + 1) % n, last: JSON.stringify({ by: nameOf(curPid()), pass: true }) }); }
+    await upd({ tries, turn: ((room.turn || 0) + 1) % n, seq: room.seq + 1, tDeadline: c.tSec ? now + c.tSec * 1000 : 0, last: JSON.stringify({ by: nameOf(curPid()), pass: true }) });
+  }
+  async function timeUp() {
+    const p = json(room.p, null); if (!p) return;
+    closed = room.seq;
+    await upd({ banner: 'fail', reveal: JSON.stringify(CC.answer(p)), resumeAt: store.now() + 4500, qDeadline: 0, tDeadline: 0, turn: ((room.turn || 0) + 1) % order().length });
+  }
+  async function nextOrEnd() {
+    const c = cfg();
+    if (c.rounds && room.ri >= c.rounds) return upd({ phase: 'end', resumeAt: 0, banner: '', qDeadline: 0, tDeadline: 0 });
+    closed = -1; raceOut = []; processed = new Set();
+    await upd(newRound({ ri: room.ri + 1, seq: room.seq + 1 }));
+  }
+  async function tick() {
+    if (!code || section !== 'online') return;
+    if (play) paintTimers();
+    if (role !== 'host' || room.phase !== 'play' || busy) return;
+    busy = true;
+    try {
+      const now = store.now();
+      if (room.resumeAt) { if (now >= room.resumeAt) await nextOrEnd(); }
+      else if (room.qDeadline && now >= room.qDeadline) await timeUp();
+      else if (room.tDeadline && now >= room.tDeadline) await passTurn();
+    } catch (e) { console.error(e); } finally { busy = false; }
+  }
+
+  function timerList() {
+    const c = cfg(), rq = rem(room.qDeadline), rt = rem(room.tDeadline), off = !!room.resumeAt, l = [];
+    if (c.qSec) l.push({ label: '라운드 시간', text: off || rq === null ? '-' : Math.max(0, rq) + '초', low: !off && rq !== null && rq <= 10 });
+    if (c.mode !== 'race' && c.tSec) l.push({ label: '차례 시간', text: off || rt === null ? '-' : Math.max(0, rt) + '초', low: !off && rt !== null && rt <= 5 });
+    return l;
+  }
+  const paintTimers = () => play && play.render(state());
+  function state() {
+    const c = cfg(), ord = order(), sc = scores(), me = role === 'player', off = !!room.resumeAt, my = me && ord.includes(pid);
+    const cur = curPid(), mine = my && !off && (c.mode === 'race' ? !out().includes(pid) : cur === pid);
+    let turn = { text: '' };
+    if (!off) {
+      if (c.mode === 'race') turn = { text: me ? (out().includes(pid) ? '이번 라운드는 쉬어요. 다른 친구를 기다려요' : '먼저 찾으면 점수! 찾으면 눌러요') : '모두 동시에 찾는 중이에요', me: me && mine };
+      else turn = { text: mine ? '내 차례예요! 카드가 있는 곳을 눌러요' : `${nameOf(cur)}${ga(nameOf(cur))} 할 차례예요`, me: mine };
+    }
+    const b = room.banner === 'ok' ? { text: c.mode === 'team' ? '우리 팀이 맞혔어요!' : `${nameOf(room.who)}${ga(nameOf(room.who))} 맞혔어요!`, cls: 'ok' } : room.banner === 'fail' ? { text: '아쉬워요! 정답은 여기예요', cls: 'bad' } : null;
+    const l = json(room.last, null);
+    let rows;
+    if (c.mode === 'team') rows = [{ name: '우리 팀', score: sc.team || 0 }];
+    else rows = ord.map(p => ({ name: nameOf(p), score: sc[p] || 0, now: !off && c.mode !== 'race' && p === cur }));
+    return { q: `${room.ri}${c.rounds ? ' / ' + c.rounds : ''} 라운드`, canAct: mine, timers: timerList(), turn, banner: b, scores: rows, scoreTitle: c.mode === 'team' ? '팀 점수' : '점수',
+      last: !l ? '' : l.pass ? `${l.by}: 시간이 지나 넘어갔어요` : l.ok ? '' : `${l.by}: ${l.at} → 오답`, reveal: room.reveal ? json(room.reveal, null) : null };
+  }
+
+  const oPlay = {
+    id: 'oPlay',
+    build() {
+      app.innerHTML = '<div id="play"></div>';
+      const host = role === 'host';
+      play = mountPlay($('play'), { noConfirm: host, onConfirm: async (r, c) => {
+        if (sentSeq === room.seq) return; sentSeq = room.seq;
+        try { await store.set(R(code) + `/subs/${room.seq}/${pid}`, { t: 'act', d: JSON.stringify({ r, c, ts: store.now() }) }); }
+        catch (e) { console.error(e); sentSeq = -1; toast('보내지 못했어요. 다시 눌러 보세요'); }
+      } });
+      if (host) {
+        const mk = (t, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.className = cls || ''; b.onclick = fn; play.ex.appendChild(b); };
+        mk('차례 넘기기', () => { if (!room.resumeAt && cfg().mode !== 'race') passTurn(); });
+        mk('게임 끝내기', () => { if (confirm('게임을 끝낼까요?')) upd({ phase: 'end', resumeAt: 0, banner: '' }); }, 'warn');
+        watchActs();
+      }
+    },
+    refresh() {
+      const p = json(room.p, null); if (!p) return;
+      const c = cfg();
+      const key = room.ri + JSON.stringify(p.card);
+      if (key !== puzKey) { puzKey = key; play.setPuzzle(p, { coords: !!c.coords, shapes: !!c.shapes }); }
+      play.render(state());
+    }
+  };
+  const oEnd = {
+    id: 'oEnd',
+    build() {
+      const c = cfg(), sc = scores(), ord = order();
+      const rows = c.mode === 'team' ? [['우리 팀', sc.team || 0]] : ord.map(p => [nameOf(p), sc[p] || 0]).sort((a, b) => b[1] - a[1]);
+      const top = rows.length && rows[0][1], tie = rows.filter(r => r[1] === top).length > 1;
+      app.innerHTML = `<section class="card"><h2>끝!</h2>${c.mode === 'team' ? `<p>우리 팀이 맞힌 카드 <span class="big-n">${sc.team || 0} / ${room.ri}</span></p>` : `<p>우승: <span class="big-n" style="font-size:36px">${esc(rows[0] ? rows[0][0] : '')}</span>${tie ? ' (공동 1등)' : ''}</p>` + rows.map(r => `<div class="sc-row"><span>${esc(r[0])}</span><b>${r[1]}점</b></div>`).join('')}
+        ${role === 'host' ? `<div class="ctl" style="justify-content:flex-start"><button class="go big" id="again">새 게임 (같은 참가자)</button><button class="warn" id="close">방 닫기</button></div>` : '<p class="mute">선생님이 다음 게임을 시작할 때까지 기다려 주세요.</p>'}</section>`;
+      if (role === 'host') {
+        $('again').onclick = () => upd({ phase: 'lobby', subs: null, p: null, order: null, scores: null, ri: null, turn: null, seq: null, out: null, tries: null, banner: null, who: null, reveal: null, last: null, resumeAt: 0, qDeadline: 0, tDeadline: 0 });
+        $('close').onclick = async () => { if (confirm('방을 닫을까요?')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
+      }
+    }
+  };
+
+  goMenu();
+})();
+</script>
+</body>
+</html>

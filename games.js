@@ -7,4 +7,5 @@ const GAMES = [
   { title: '그림 전화', desc: '그림을 보고 글로 맞히고, 글을 보고 다시 그려요. 태블릿으로 모둠·전체 대결.', path: 'games/picture-telephone/index.html', thumb: 'games/picture-telephone/thumb.svg' },
   { title: '저울 연산 (혼자)', desc: '추를 올려 양쪽 저울의 무게를 같게! 정해진 개수를 모두 써서 균형을 맞춰요.', path: 'games/scale-solo/index.html', thumb: 'games/scale-solo/thumb.svg' },
   { title: '저울 연산 (함께)', desc: '차례대로 추를 한 개씩 올리거나 빼서, 모두 함께 저울을 맞춰요. 방 코드 온라인.', path: 'games/scale-team/index.html', thumb: 'games/scale-team/thumb.svg' },
+  { title: '컬러 코드', desc: '카드 속 2×2 색 칸이 판의 어디에서 왔는지 찾아요. 혼자, 돌아가며, 온라인(차례제·경쟁·협업).', path: 'games/color-code/index.html', thumb: 'games/color-code/thumb.svg' },
 ];
