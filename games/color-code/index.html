@@ -67,6 +67,10 @@
   .sc-row { display: flex; justify-content: space-between; padding: 5px 8px; border-radius: 8px; }
   .sc-row.now { background: #3F4B52; } .sc-row b { color: var(--lichen); }
   .big-n { font: 800 48px var(--serif); color: var(--lichen); }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  table.prog { width: 100%; border-collapse: collapse; } table.prog th { color: var(--mute); font-weight: 400; }
+  table.prog td, table.prog th { padding: 6px 10px 6px 0; text-align: left; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   @media (max-width: 820px) { .cc-layout { grid-template-columns: 1fr; } .cc-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid2, .grid3 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
@@ -82,6 +86,8 @@
 
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
 <script src="../../shared/colorcode.js"></script>
 <script>
 (function () {
@@ -108,14 +114,15 @@
   const OPT = {
     level: [[1, '입문 4×5'], [2, '쉬움 5×7'], [3, '보통 6×9'], [4, '어려움 7×11']],
     rounds: [[5, '5라운드'], [10, '10라운드'], [20, '20라운드'], [30, '30라운드'], [0, '무한']],
+    roundsSolo: [[5, '5라운드'], [10, '10라운드'], [20, '20라운드'], [30, '30라운드']],
     qSec: [[0, '제한 없음'], [15, '15초'], [30, '30초'], [60, '60초'], [90, '90초']],
     tSec: [[0, '제한 없음'], [10, '10초'], [20, '20초'], [30, '30초']],
     onoff: [[1, '켜기'], [0, '끄기']],
     mode: [['turn', '차례제'], ['race', '동시 경쟁'], ['team', '협업']],
-    people: [[1, '혼자'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']]
+    people: [[2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']]
   };
   const optHtml = (title, k) => `<div class="opt"><b>${title}</b><div class="seg" data-k="${k}"></div></div>`;
-  const fillOpts = (root, cfg, onChange) => root.querySelectorAll('[data-k]').forEach(el => segs(el, el.dataset.k, el.dataset.k === 'rotate' || el.dataset.k === 'coords' || el.dataset.k === 'shapes' ? OPT.onoff : OPT[el.dataset.k], cfg, onChange));
+  const fillOpts = (root, cfg, onChange) => root.querySelectorAll('[data-k]').forEach(el => segs(el, el.dataset.k, el.dataset.list ? OPT[el.dataset.list] : el.dataset.k === 'rotate' || el.dataset.k === 'coords' || el.dataset.k === 'shapes' ? OPT.onoff : OPT[el.dataset.k], cfg, onChange));
 
   // ───────────── 판 ─────────────
   function mountBoard(host, onPick) {
@@ -211,10 +218,17 @@
   function goMenu() {
     cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
     app.innerHTML = `<h2>어떻게 할까요?</h2><div class="grid3">
-      <button class="card choice" id="m1"><b>혼자 하기</b><span>혼자서 카드가 어디서 왔는지 찾아요.</span></button>
-      <button class="card choice" id="m2"><b>한 화면에서 돌아가며</b><span>2~6명이 한 기기로 차례를 돌려요. 틀리면 다음 사람!</span></button>
-      <button class="card choice" id="m3"><b>온라인 (방 코드)</b><span>각자 기기로 모여요. 차례제, 동시 경쟁, 협업 중에서 골라요.</span></button></div>`;
-    $('m1').onclick = () => localSetup(1); $('m2').onclick = () => localSetup(2); $('m3').onclick = onlineStart;
+      <button class="card choice" id="m1"><b>학생 각자 혼자 풀기</b><span>학생이 QR로 들어와 각자 혼자 풀고, 선생님 화면에서 진행 상황을 봐요.</span></button>
+      <button class="card choice" id="m2"><b>학생 함께 풀기 (온라인)</b><span>QR로 모여 차례제, 동시 경쟁, 협업 중에서 골라요.</span></button>
+      <button class="card choice" id="m3"><b>한 화면에서 돌아가며</b><span>2~6명이 한 기기로 차례를 돌려요. 틀리면 다음 사람!</span></button></div>
+      <div class="row" id="rsbox" style="margin-top:4px"><button id="jn0">학생이에요 (방 코드로 참가)</button></div>`;
+    $('m1').onclick = () => enterOnline({ setup: 'solo' }); $('m2').onclick = () => enterOnline({ setup: 'online' }); $('m3').onclick = () => localSetup(2);
+    $('jn0').onclick = () => enterOnline({ join: '' });
+    const saved = localStorage.getItem('color-host-room');
+    if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+      if (u !== st.uid || !$('rsbox')) return;
+      const b = document.createElement('button'); b.textContent = `이어서 진행하기 (${saved})`; b.onclick = () => enterOnline({ resume: saved }); $('rsbox').prepend(b);
+    })).catch(() => {});
   }
 
   // ───────────── 혼자 / 한 화면에서 돌아가며 ─────────────
@@ -235,14 +249,16 @@
     };
   }
 
-  function localGame(cfg, names) {
-    cleanup(); setSection('local');
+  function localGame(cfg, names, hooks = {}) { // hooks: embedded(방 안에서 실행), report(진행 보고), back:false(설정으로 버튼 숨김)
+    if (!hooks.embedded) { cleanup(); setSection('local'); }
     app.innerHTML = '<div id="play"></div>';
     const sc = names.map(() => 0);
     let turn = 0, round = 0, p = null, state = 'play', t0 = 0, mistakes = 0, tick = 0, banner = null, rev;
     const solo = names.length === 1;
     const play = mountPlay($('play'), { onConfirm });
-    cleanup = () => clearInterval(tick);
+    if (hooks.embedded) stopLocal = () => clearInterval(tick); else cleanup = () => clearInterval(tick);
+    const t00 = Date.now();
+    const rep = done => hooks.report && hooks.report({ n: state === 'done' ? round : round - 1, right: sc[0], total: cfg.rounds, done, secs: Math.round((Date.now() - t00) / 1000) });
     const btn = (id, text, fn, cls) => { const b = document.createElement('button'); b.id = id; b.textContent = text; b.className = cls || ''; b.onclick = fn; play.ex.appendChild(b); return b; };
     const bNext = btn('b_next', '다음 카드', nextRound, 'go'), bShow = btn('b_show', '정답 보기', () => finish('show'));
     function view() {
@@ -259,7 +275,7 @@
     function nextRound() {
       if (cfg.rounds && round >= cfg.rounds && state === 'done') return end();
       if (state === 'play' && cfg.rounds && round >= cfg.rounds) { return finish('show'); }
-      round++; mistakes = 0; state = 'play'; banner = null; rev = null; t0 = Date.now();
+      round++; mistakes = 0; state = 'play'; banner = null; rev = null; t0 = Date.now(); rep(false);
       p = CC.gen(cfg.level, { rotate: !!cfg.rotate }); play.setPuzzle(p, { coords: !!cfg.coords, shapes: !!cfg.shapes });
       view();
     }
@@ -268,24 +284,24 @@
       if (how === 'time') banner = { text: '시간 끝! 정답은 여기예요', cls: 'bad' };
       if (how === 'show') banner = { text: '정답은 여기예요', cls: 'bad' };
       if (how !== 'ok') turn = (turn + 1) % names.length; // 맞히지 못한 라운드는 다음 사람부터
-      view();
+      view(); rep(false);
     }
     function onConfirm(r, c) {
       if (state !== 'play') return;
       if (CC.isCorrect(p, r, c)) {
         sc[turn]++; banner = { text: solo ? '정답!' : `${names[turn]}${ga(names[turn])} 맞혔어요!`, cls: 'ok' };
-        const w = turn; turn = (turn + 1) % names.length; state = 'done'; rev = CC.answer(p); view(); return w;
+        const w = turn; turn = (turn + 1) % names.length; state = 'done'; rev = CC.answer(p); view(); rep(false); return w;
       }
       mistakes++; banner = { text: `오답이에요 (${coord(...CC.clamp(p, r, c))})`, cls: 'bad' };
       if (!solo) turn = (turn + 1) % names.length;
       play.clearSel(); view();
     }
     function end() {
-      cleanup();
+      clearInterval(tick); rep(true);
       const rows = names.map((n, i) => [n, sc[i]]).sort((a, b) => b[1] - a[1]);
       app.innerHTML = `<section class="card"><h2>끝!</h2>${solo ? `<p>맞힌 카드 <span class="big-n">${sc[0]} / ${round}</span></p>` : `<p>우승: <span class="big-n" style="font-size:36px">${esc(rows[0][0])}</span>${rows.filter(r => r[1] === rows[0][1]).length > 1 ? ' (공동 1등)' : ''}</p>` + rows.map(r => `<div class="sc-row"><span>${esc(r[0])}</span><b>${r[1]}점</b></div>`).join('')}
-        <div class="ctl" style="justify-content:flex-start"><button class="go big" id="again">다시 하기</button><button id="back">설정으로</button></div></section>`;
-      $('again').onclick = () => localGame(cfg, names); $('back').onclick = () => localSetup(names.length);
+        <div class="ctl" style="justify-content:flex-start"><button class="go big" id="again">다시 하기</button>${hooks.back === false ? '' : '<button id="back">설정으로</button>'}</div></section>`;
+      $('again').onclick = () => localGame(cfg, names, hooks); if ($('back')) $('back').onclick = () => localSetup(names.length);
     }
     tick = setInterval(() => { if (state === 'play' && cfg.qSec && Date.now() - t0 >= cfg.qSec * 1000) finish('time'); else if (state === 'play' && cfg.qSec) view(); }, 500);
     nextRound();
@@ -293,14 +309,13 @@
 
   // ───────────── 온라인 (방 코드) ─────────────
   const GAME = 'color';
-  const DEFAULT_CFG = { mode: 'turn', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 60, tSec: 20 };
+  const SOLO_CFG = { kind: 'solo', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 0 };
+  const DEFAULT_CFG = { kind: 'online', mode: 'turn', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 60, tSec: 20 };
   const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'order', 'turn', 'seq', 'ri', 'p', 'scores', 'out', 'tries', 'banner', 'who', 'reveal', 'qDeadline', 'tDeadline', 'resumeAt', 'last'];
   const R = c => 'rooms/' + c;
-  const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const newCode = () => Array.from({ length: 5 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
   const MODE_TEXT = { turn: '차례제: 틀리면 다음 사람, 맞힌 사람이 점수', race: '동시 경쟁: 먼저 맞힌 사람이 점수 (한 번 틀리면 그 라운드는 쉬어요)', team: '협업: 팀 점수, 사람마다 한 번씩 시도해 팀이 함께 맞혀요' };
 
-  let store = null, code = null, role = null, pid = null, curKey = null, view = null, poll = 0, pend = 0, room = {}, seen = new Set(), unsubs = [], unSubs = null, watchSeq = null;
+  let store = null, storeP = null, pre = null, stopLocal = () => {}, code = null, role = null, pid = null, curKey = null, view = null, poll = 0, pend = 0, room = {}, seen = new Set(), unsubs = [], unSubs = null, watchSeq = null;
   let play = null, puzKey = null, sentSeq = -1, closed = -1, processed = new Set(), raceOut = [], busy = false;
 
   const players = () => room.players || {};
@@ -313,104 +328,104 @@
   const rem = d => (d ? Math.ceil((d - store.now()) / 1000) : null);
   const secText = s => (s ? s + '초' : '제한 없음');
 
-  async function onlineStart() {
+  const ensureStore = () => storeP || (storeP = Store.open().then(st => (store = st)));
+
+  // entry: {setup:'solo'|'online'} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function enterOnline(entry) {
     cleanup(); setSection('online');
     app.innerHTML = '<p class="mute">연결하는 중…</p>';
-    try { store = store || await Store.open(); }
-    catch (e) { console.error(e); app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    try { await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    if (section !== 'online') return;
     Store.sweep(store).catch(e => console.error(e));
     $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
-    cleanup = () => { detach(); code = role = pid = null; curKey = null; };
-    code = null; curKey = null; schedule();
-    try { // 새로고침 뒤 이어서 하기
-      const me = JSON.parse(sessionStorage.getItem('color-me') || 'null');
-      if (me && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
-    } catch (e) { /* 처음 화면 */ }
+    cleanup = () => { stopLocal(); stopLocal = () => {}; detach(); code = role = pid = null; curKey = null; play = null; };
+    code = null; curKey = null;
+    if (entry.setup) pre = setupView(entry.setup);
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try { // 새로고침 뒤 이어서 하기
+        const me = JSON.parse(sessionStorage.getItem('color-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 처음 화면 */ }
+    }
+    schedule();
   }
   function detach() { unsubs.forEach(f => f()); unsubs = []; if (unSubs) unSubs(); unSubs = null; watchSeq = null; clearInterval(poll); }
   function attach(c) {
     code = c; room = {}; seen = new Set(); curKey = null; detach();
     for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); if (k === 'seq' && role === 'host') watchActs(); schedule(); }));
+    if (role === 'host') unsubs.push(store.on(R(c) + '/subs/solo', v => { room.prog = v; schedule(); })); // 학생 혼자 풀기 진행 상황
     poll = setInterval(tick, 250);
   }
-  function leave(msg) { detach(); code = role = pid = null; curKey = null; play = null; sessionStorage.removeItem('color-me'); if (msg) toast(msg); schedule(); }
+  function leave(msg) { sessionStorage.removeItem('color-me'); goMenu(); if (msg) toast(msg); }
   const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; if (section === 'online') route(); }, 0); };
 
   function route() {
     let v;
-    if (!code) v = oHome;
+    if (!code) v = pre;
     else if (seen.size < LISTEN.length) return;
     else if (room.phase == null) return leave('방이 닫혔어요');
     else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+    else if (cfg().kind === 'solo') v = role === 'host' ? hostSolo : playerSolo;
     else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
     else if (room.phase === 'play') v = oPlay;
     else v = oEnd;
-    if (v.id !== curKey) { curKey = v.id; play = null; puzKey = null; app.innerHTML = ''; v.build(); }
+    if (!v) return;
+    if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; play = null; puzKey = null; app.innerHTML = ''; v.build(); }
     if (v.refresh) v.refresh();
+    $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join'); // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
   }
 
-  const oHome = {
-    id: 'oHome',
-    build() {
-      app.innerHTML = `<div class="grid2">
-        <section class="card"><h2>선생님</h2><p class="mute">방을 만들고 코드를 알려 주세요. 이 화면을 프로젝터로 보여 주세요.</p>
-          <button class="go big" id="mk">방 만들기</button><div id="resume" style="margin-top:14px"></div><p class="err" id="e1"></p></section>
-        <section class="card"><h2>학생</h2>
-          <div class="opt"><b>내 이름</b><input type="text" id="nm" maxlength="8" autocomplete="off"></div>
-          <div class="opt"><b>방 코드</b><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></div>
-          <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section></div>`;
-      $('mk').onclick = createRoom; $('jn').onclick = joinRoom; $('cd').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
-      const saved = localStorage.getItem('color-host-room');
-      if (saved) store.get(R(saved) + '/hostUid').then(u => {
-        if (u !== store.uid || curKey !== 'oHome' || !$('resume')) return;
-        $('resume').innerHTML = `<button id="rs">이어서 진행하기 (${esc(saved)})</button>`;
-        $('rs').onclick = () => { role = 'host'; attach(saved); };
-      });
-    }
-  };
-  async function createRoom() {
-    $('mk').disabled = true;
-    try {
-      for (let i = 0; i < 8; i++) {
-        const c = newCode();
-        if (await store.claim(R(c) + '/hostUid', store.uid)) {
-          await store.update(R(c), { game: GAME, createdAt: store.now(), phase: 'lobby', cfg: DEFAULT_CFG });
-          localStorage.setItem('color-host-room', c); Store.track(c); role = 'host'; attach(c); return;
-        }
-      }
-      $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';
-    } catch (e) { console.error(e); $('e1').textContent = '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; }
-    $('mk').disabled = false;
+  // ── 선생님: 방 설정 → 방 만들기 ──
+  const settingsHtml = kind => kind === 'solo'
+    ? optHtml('난이도 (판 크기)', 'level') + `<div class="opt"><b>문제 수</b><div class="seg" data-k="rounds" data-list="roundsSolo"></div></div>` + optHtml('문제당 시간', 'qSec') + optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate') + optHtml('좌표 표시 (A1, B3…)', 'coords') + optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes')
+    : optHtml('방식', 'mode') + '<p class="plan" id="mt" style="margin:0 0 6px"></p>' + optHtml('난이도 (판 크기)', 'level') + optHtml('라운드 수', 'rounds') + optHtml('라운드 시간', 'qSec') + `<div id="tsec">${optHtml('차례 시간', 'tSec')}</div>` + optHtml('카드 회전', 'rotate') + optHtml('좌표 표시', 'coords') + optHtml('무늬 표시', 'shapes');
+  function setupView(kind) {
+    return { id: 'setup', build() {
+      const local = { ...(kind === 'solo' ? SOLO_CFG : DEFAULT_CFG) };
+      app.innerHTML = `<section class="card"><h2>${kind === 'solo' ? '학생 각자 혼자 풀기' : '학생 함께 풀기'}: 방 설정</h2>${settingsHtml(kind)}
+        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
+        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
+      const sync = () => { const mt = $('mt'); if (mt) { mt.textContent = MODE_TEXT[local.mode]; $('tsec').hidden = local.mode === 'race'; } };
+      fillOpts(app, local, sync); sync();
+      $('mk').onclick = async () => {
+        $('mk').disabled = true;
+        try { const c = await Room.create(store, { game: GAME, hostKey: 'color-host-room', cfg: local }); role = 'host'; attach(c); }
+        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
+      };
+    } };
   }
-  async function joinRoom() {
-    const name = clean($('nm').value, 8), c = $('cd').value.trim().toUpperCase(), err = t => { $('e2').textContent = t; };
-    if (!name) return err('이름을 써 주세요');
-    if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
-    $('jn').disabled = true;
-    try {
-      const [phase, game] = await Promise.all([store.get(R(c) + '/phase'), store.get(R(c) + '/game')]);
-      if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
-      if (game !== GAME) { err('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요'); $('jn').disabled = false; return; }
-      if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
-      const cur = (await store.get(R(c) + '/players')) || {};
-      let nm = name; for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n;
-      pid = 'p' + Math.random().toString(36).slice(2, 8);
-      await store.set(R(c) + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() });
-      sessionStorage.setItem('color-me', JSON.stringify({ code: c, pid })); role = 'player'; attach(c);
-    } catch (e) { console.error(e); err('참가하지 못했어요. 인터넷을 확인하세요'); $('jn').disabled = false; }
+
+  // ── 학생: 이름 쓰고 참가 (QR로 오면 코드는 이미 알고 있다) ──
+  function joinView(c0) {
+    return { id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <div class="opt"><b>내 이름</b><input type="text" id="nm" maxlength="8" autocomplete="off"></div>
+        ${c0 ? '' : '<div class="opt"><b>방 코드</b><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></div>'}
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0 || $('cd').value, name: $('nm').value, meKey: 'color-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      if ($('cd')) $('cd').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } };
   }
 
   const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
+  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>`; };
   const hostLobby = {
     id: 'hostLobby',
     build() {
-      const c = cfg(), local = { ...c };
-      app.innerHTML = `<div class="grid2"><section class="card"><h2>방 코드</h2><div class="code">${esc(code)}</div>
-        <p class="mute">학생들은 "참가하기"에서 이 코드를 입력해요.</p><h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
+      const local = { ...cfg() };
+      app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
+        <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
         <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>게임 설정</h2>${optHtml('방식', 'mode')}<p class="plan" id="mt" style="margin:0 0 6px"></p>
-        ${optHtml('난이도 (판 크기)', 'level')}${optHtml('라운드 수', 'rounds')}${optHtml('라운드 시간', 'qSec')}<div id="tsec">${optHtml('차례 시간', 'tSec')}</div>
-        ${optHtml('카드 회전', 'rotate')}${optHtml('좌표 표시', 'coords')}${optHtml('무늬 표시', 'shapes')}
+        <section class="card"><h2>게임 설정</h2>${settingsHtml('online')}
         <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
       const save = () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); this.refresh(); };
       fillOpts(app, local, save);
@@ -425,6 +440,41 @@
       $('mt').textContent = MODE_TEXT[c.mode]; $('tsec').hidden = c.mode === 'race';
       $('plan').textContent = ids.length < min ? `${min}명 이상 모여야 시작할 수 있어요` : `${ids.length}명 참가`;
       $('start').disabled = ids.length < min;
+    }
+  };
+
+  // ── 학생 각자 혼자 풀기: 선생님 화면(진행표) / 학생 화면 ──
+  const hostSolo = {
+    id: 'hostSolo',
+    build() {
+      const local = { ...cfg() };
+      app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
+        <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
+        <section class="card"><h2>설정</h2>${settingsHtml('solo')}<p class="mute">학생이 시작하는 순간의 설정이 적용돼요.</p></section></div>
+        <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
+      fillOpts(app, local, () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); });
+      $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
+    },
+    refresh() {
+      const prog = room.prog || {}, tot = cfg().rounds, ids = Object.keys(players());
+      const rows = ids.map(p => { const e = prog[p], d = e && json(e.d, null); return { p, name: nameOf(p), d }; })
+        .sort((a, b) => (b.d ? b.d.right : -1) - (a.d ? a.d.right : -1) || (a.d && b.d ? a.d.secs - b.d.secs : 0));
+      $('cnt').textContent = `(${ids.length}명 입장)`;
+      $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th><th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.d ? Math.max(0, r.d.n) : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
+    }
+  };
+  const playerSolo = {
+    id: 'playerSolo',
+    build() {
+      const c = cfg(), L = CC.LEVELS[c.level];
+      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2>
+        <p>판 ${L.h}×${L.w} · ${c.rounds}라운드 · 라운드 시간 ${c.qSec ? c.qSec + '초' : '제한 없음'}</p>
+        <p class="mute">카드가 판의 어디에서 왔는지 찾아서 누르고 "여기예요!"를 눌러요. 선생님 화면에 내 진행 상황이 보여요.</p>
+        <button class="go big" id="go">시작</button></section>`;
+      $('go').onclick = () => {
+        const run = { ...cfg() };
+        localGame(run, ['나'], { embedded: true, back: false, report: o => store.set(R(code) + '/subs/solo/' + pid, { t: 'act', d: JSON.stringify({ ...o, ts: store.now() }) }).catch(e => console.error(e)) });
+      };
     }
   };
   const playerLobby = {
@@ -580,7 +630,7 @@
     }
   };
 
-  goMenu();
+  if (Room.paramCode()) enterOnline({ join: Room.paramCode() }); else goMenu();
 })();
 </script>
 </body>

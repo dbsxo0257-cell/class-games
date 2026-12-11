@@ -48,3 +48,18 @@ for (let level = 1; level <= 4; level++) for (const rotate of [true, false]) {
   assert(Date.now() - t0 < 4000, `level ${level} 너무 느림`);
 }
 console.log('OK');
+
+// ── 방 도우미 (shared/room.js) ──
+const Room = require('../../shared/room.js');
+assert.strictEqual(Room.paramCode('?room=abcde'), 'ABCDE', '소문자도 허용');
+assert.strictEqual(Room.paramCode('?x=1&room=TU6YW'), 'TU6YW');
+assert.strictEqual(Room.paramCode('?room=ABCDEF'), null, '6글자는 거절');
+assert.strictEqual(Room.paramCode('?room=ABCI0'), null, 'I,0 같은 헷갈리는 글자는 거절');
+assert.strictEqual(Room.paramCode(''), null);
+assert.strictEqual(Room.linkFor('ABCDE', 'https://x.io/class-games/games/color-code/index.html?room=OLD#h'), 'https://x.io/class-games/games/color-code/index.html?room=ABCDE');
+for (let i = 0; i < 200; i++) assert(Room.CODE_RE.test(Room.newCode()));
+assert.strictEqual(Room.qr('https://x'), '', 'QR 라이브러리가 없으면 빈 문자열');
+globalThis.qrcode = require('../../shared/qrcode.js');
+const svg = Room.qr('https://dbsxo0257-cell.github.io/class-games/games/color-code/index.html?room=ABCDE');
+assert(svg.startsWith('<svg') && svg.includes('viewBox') && !/width="\d+px"/.test(svg), 'QR은 크기가 자유로운 SVG');
+console.log('OK room');

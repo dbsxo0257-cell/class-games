@@ -19,7 +19,9 @@ games/<게임>/
 
 현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목), `picture-telephone`(그림 전화).
 그림 전화는 PeerJS가 아니라 Firebase를 쓴다 (`shared/store.js`, `shared/firebase-config.js`). 아래 "그림 전화" 절 참고.
-컬러 코드는 `color-code` 한 페이지에서 모드를 고른다(혼자 / 한 화면에서 돌아가며 / 온라인 Firebase: 차례제·동시 경쟁·협업). 규칙은 `shared/colorcode.js`, 테스트는 `games/color-code/test.js`. 온라인 방은 `game:'color'`, 저울 연산(함께)와 같은 방식(선생님 탭이 판정).
+컬러 코드는 `color-code` 한 페이지에서 모드를 고른다(학생 각자 혼자[QR] / 학생 함께 온라인[QR: 차례제·동시 경쟁·협업] / 한 화면에서 돌아가며).
+**수업 방식(진행 중인 전체 개편)**: 선생님이 게임·모드를 고르고 방 설정 → 방 만들기 → 큰 QR 표시 → 학생은 QR(`?room=코드`)로 들어와 이름만 쓰고 참가. 선생님은 참가하지 않는다. 공용 도우미는 `shared/room.js`(코드·링크·QR·방 만들기/참가), QR 그리기는 `shared/qrcode.js`(qrcode-generator 1.4.4, MIT, npm pack으로 받음). 지금은 컬러 코드에만 적용됨. 저울 연산·그림 전화는 아직 예전 방식(코드 입력), 모리스·오목은 PeerJS 1:1. 다음 계획: 저울·그림 전화에 같은 틀 적용 → 모리스·오목을 Firebase로 옮기고 짝짓기(섞기/리그전/토너먼트) 추가.
+혼자 풀기 방은 phase를 'lobby'로 둔 채(학생이 언제든 입장) 학생이 `subs/solo/<pid>`에 진행 상황을 써서 선생님 화면의 진행표에 보인다(보안 규칙 변경 없음). 규칙은 `shared/colorcode.js`, 테스트는 `games/color-code/test.js`. 온라인 방은 `game:'color'`, 저울 연산(함께)와 같은 방식(선생님 탭이 판정).
 저울 연산은 `games/scale` 한 페이지에서 혼자 / 함께(Firebase)를 고른다(예전 `scale-solo`, `scale-team`은 합치고 삭제). 규칙/문제 생성은 `shared/scale.js`, 저울 그림은 `shared/scale-view.js`. 테스트는 `games/scale/test.js`.
 
 ## 새 게임 추가 방법
