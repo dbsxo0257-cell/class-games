@@ -84,6 +84,7 @@
   let store;
   try { store = await Store.open(); }
   catch (e) { console.error(e); app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+  Store.sweep(store).catch(e => console.error(e)); // 하루 지난 내 방 정리
   $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
 
   let code = null, role = null, pid = null, curKey = null, timer = 0, view = null, viewQ = null;
@@ -160,7 +161,7 @@
         const c = newCode();
         if (await store.claim(R(c) + '/hostUid', store.uid)) {
           await store.update(R(c), { game: GAME, createdAt: store.now(), phase: 'lobby', cfg: DEFAULT_CFG });
-          localStorage.setItem('scale-host-room', c); role = 'host'; attach(c); return;
+          localStorage.setItem('scale-host-room', c); Store.track(c); role = 'host'; attach(c); return;
         }
       }
       $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';

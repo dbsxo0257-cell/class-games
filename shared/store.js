@@ -73,5 +73,20 @@
     return cfg && cfg.apiKey ? openFirebase(cfg) : openLocal(); // Firebase가 설정됐는데 실패하면 조용히 연습 모드로 넘어가지 않고 오류를 낸다
   }
 
-  root.Store = { open };
+  // 자동 정리: 선생님이 만든 방 코드를 이 브라우저에 기록해 두고, 하루가 지난 방은 다음에 게임 페이지를 열 때 지운다.
+  // shortcut: 서버 없이 하는 정리라서 방을 만든 브라우저에서만 동작한다(저장 기록을 지웠거나 다른 기기면 못 지움). 모든 방을 지우려면 Cloud Functions(유료)나 규칙 변경이 필요.
+  const TRACK = 'class-games-rooms', MAX_AGE = 24 * 3600 * 1000;
+  const tracked = () => { try { const a = JSON.parse(localStorage.getItem(TRACK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  function track(code) { localStorage.setItem(TRACK, JSON.stringify([...tracked().filter(r => r.c !== code), { c: code, t: Date.now() }])); }
+  async function sweep(store) {
+    const keep = [];
+    for (const r of tracked()) {
+      if (Date.now() - r.t < MAX_AGE) { keep.push(r); continue; }
+      try { await store.remove('rooms/' + r.c); }
+      catch (e) { if (!e || e.code !== 'PERMISSION_DENIED') keep.push(r); } // 내 방이 아니면 포기, 통신 오류면 다음에 다시
+    }
+    localStorage.setItem(TRACK, JSON.stringify(keep));
+  }
+
+  root.Store = { open, track, sweep };
 })(globalThis);
