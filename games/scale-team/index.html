@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>저울 연산 (함께)</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 900px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 900px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
+  h3 { margin: 16px 0 6px; font: 700 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 6.5em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
+  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .qno { font: 800 24px var(--serif); }
+  .turn { font: 800 30px var(--serif); text-align: center; margin: 6px 0 2px; }
+  .turn.me { color: var(--lichen); }
+  .timers { display: flex; gap: 22px; font: 800 30px var(--serif); color: var(--lichen); }
+  .timers small { display: block; font: 400 14px var(--sans); color: var(--mute); }
+  .timers .low { color: var(--warn); }
+  .banner { text-align: center; font: 800 28px var(--serif); margin: 6px 0; min-height: 1.4em; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  .last { text-align: center; color: var(--mute); min-height: 1.4em; margin: 0 0 8px; }
+  .big-n { font: 800 56px var(--serif); color: var(--lichen); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  table { border-collapse: collapse; margin: 8px 0 16px; }
+  td, th { padding: 4px 16px 4px 0; text-align: left; font-weight: 400; }
+  th { color: var(--mute); }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>저울 연산</h1><span class="mute">함께 풀기</span>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/scale.js"></script>
+<script src="../../shared/scale-view.js"></script>
+<script>
+(async function () {
+  const $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const R = c => 'rooms/' + c;
+  const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const newCode = () => Array.from({ length: 5 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+  const GAME = 'scale';
+  const DEFAULT_CFG = { count: 5, level: 1, qSec: 120, tSec: 30 };
+  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'order', 'turn', 'seq', 'qi', 'q', 'counts', 'score', 'results', 'qDeadline', 'tDeadline', 'resumeAt', 'banner', 'last'];
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const cleanText = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+
+  let store;
+  try { store = await Store.open(); }
+  catch (e) { console.error(e); app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+  $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+  let code = null, role = null, pid = null, curKey = null, timer = 0, view = null, viewQ = null;
+  let room = {}, seen = new Set(), unsubs = [], unSubs = null, watchSeq = null;
+  let sol = null, handled = -1, sentSeq = -1, solFor = null; // 선생님 화면에서만 쓰는 값
+
+  const players = () => room.players || {};
+  const nameOf = p => (players()[p] && players()[p].name) || '?';
+  const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
+  const order = () => json(room.order, []);
+  const curPid = () => order()[room.turn || 0];
+  const q = () => json(room.q, null);
+  const counts = () => json(room.counts, []);
+  const rem = d => (d ? Math.ceil((d - store.now()) / 1000) : null);
+  const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+
+  // ── 방 연결 ──
+  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unSubs) unSubs(); unSubs = null; watchSeq = null; clearInterval(timer); }
+  function attach(c) {
+    code = c; room = {}; seen = new Set(); curKey = null; detach();
+    for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); if (k === 'seq' && role === 'host') watchActs(); schedule(); }));
+    timer = setInterval(tick, 250);
+  }
+  function leave(msg) {
+    detach(); code = role = pid = null; curKey = null; view = null; sessionStorage.removeItem('scale-me');
+    if (msg) toast(msg);
+    schedule();
+  }
+  let pend = 0;
+  const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+
+  function route() {
+    $('home').hidden = !code;
+    let v;
+    if (!code) v = home;
+    else if (seen.size < LISTEN.length) return;
+    else if (room.phase == null) return leave('방이 닫혔어요');
+    else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+    else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
+    else if (room.phase === 'play') v = play;
+    else v = end;
+    if (v.id !== curKey) { curKey = v.id; view = null; app.innerHTML = ''; v.build(); }
+    if (v.refresh) v.refresh();
+  }
+  $('home').onclick = e => { e.preventDefault(); if (role === 'player' && room.phase === 'lobby') store.remove(R(code) + '/players/' + pid); leave(); };
+
+  // ───────────── 처음 화면 ─────────────
+  const home = {
+    id: 'home',
+    build() {
+      app.innerHTML = `<div class="grid2">
+        <section class="card"><h2>선생님</h2><p class="mute">방을 만들고 코드를 학생들에게 알려 주세요. 이 화면을 프로젝터로 보여 주세요.</p>
+          <button class="go big" id="mk">방 만들기</button><div id="resume" style="margin-top:14px"></div><p class="err" id="e1"></p></section>
+        <section class="card"><h2>학생</h2>
+          <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+          <label><span>방 코드</span><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>
+          <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section></div>`;
+      $('mk').onclick = createRoom; $('jn').onclick = joinRoom;
+      $('cd').onkeydown = e => { if (e.key === 'Enter') joinRoom(); };
+      const saved = localStorage.getItem('scale-host-room');
+      if (saved) store.get(R(saved) + '/hostUid').then(u => {
+        if (u !== store.uid || curKey !== 'home' || !$('resume')) return;
+        $('resume').innerHTML = `<button id="rs">이어서 진행하기 (${esc(saved)})</button>`;
+        $('rs').onclick = () => { role = 'host'; attach(saved); };
+      });
+    }
+  };
+
+  async function createRoom() {
+    $('mk').disabled = true;
+    try {
+      for (let i = 0; i < 8; i++) {
+        const c = newCode();
+        if (await store.claim(R(c) + '/hostUid', store.uid)) {
+          await store.update(R(c), { game: GAME, createdAt: store.now(), phase: 'lobby', cfg: DEFAULT_CFG });
+          localStorage.setItem('scale-host-room', c); role = 'host'; attach(c); return;
+        }
+      }
+      $('e1').textContent = '방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.';
+    } catch (e) { console.error(e); $('e1').textContent = '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; }
+    $('mk').disabled = false;
+  }
+
+  async function joinRoom() {
+    const name = cleanText($('nm').value, 8), c = $('cd').value.trim().toUpperCase(), err = t => { $('e2').textContent = t; };
+    if (!name) return err('이름을 써 주세요');
+    if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
+    $('jn').disabled = true;
+    try {
+      const [phase, game] = await Promise.all([store.get(R(c) + '/phase'), store.get(R(c) + '/game')]);
+      if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
+      if (game !== GAME) { err('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요'); $('jn').disabled = false; return; }
+      if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
+      const cur = (await store.get(R(c) + '/players')) || {};
+      let nm = name;
+      for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n;
+      pid = 'p' + Math.random().toString(36).slice(2, 8);
+      await store.set(R(c) + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() });
+      sessionStorage.setItem('scale-me', JSON.stringify({ code: c, pid }));
+      role = 'player'; attach(c);
+    } catch (e) { console.error(e); err('참가하지 못했어요. 인터넷을 확인하세요'); $('jn').disabled = false; }
+  }
+
+  // ───────────── 로비 ─────────────
+  const OPT = {
+    count: [[5, '5문제'], [10, '10문제'], [20, '20문제'], [0, '무한 (선생님이 끝낼 때까지)']],
+    level: [[1, '쉬움 · 추 2종류'], [2, '보통 · 3~4종류'], [3, '어려움 · 5~6종류'], [4, '도전 · 7~8종류']],
+    qSec: [[0, '제한 없음'], [60, '60초'], [120, '120초'], [180, '180초'], [300, '300초']],
+    tSec: [[0, '제한 없음'], [10, '10초'], [20, '20초'], [30, '30초'], [60, '60초']]
+  };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
+  const secText = s => (s ? s + '초' : '제한 없음');
+  const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
+
+  const hostLobby = {
+    id: 'hostLobby',
+    build() {
+      const c = cfg();
+      app.innerHTML = `<div class="grid2">
+        <section class="card"><h2>방 코드</h2><div class="code">${esc(code)}</div>
+          <p class="mute">학생들은 "참가하기"에서 이 코드를 입력해요.</p>
+          <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
+          <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
+        <section class="card"><h2>게임 설정</h2>
+          <p class="mute" style="margin:0 0 6px">한 팀이 같은 저울을 풀어요. 차례가 오면 추를 <b>한 개 올리거나 빼요</b>.</p>
+          <label><span>문제 수</span><select id="cCount">${opts(OPT.count, c.count)}</select></label>
+          <label><span>난이도</span><select id="cLevel">${opts(OPT.level, c.level)}</select></label>
+          <label><span>문제 시간</span><select id="cQ">${opts(OPT.qSec, c.qSec)}</select></label>
+          <label><span>차례 시간</span><select id="cT">${opts(OPT.tSec, c.tSec)}</select></label>
+          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
+      const save = () => store.set(R(code) + '/cfg', readCfg());
+      for (const id of ['cCount', 'cLevel', 'cQ', 'cT']) $(id).onchange = save;
+      $('start').onclick = start;
+      $('close').onclick = async () => { if (confirm('방을 닫을까요? 모두 나가게 돼요.')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
+      $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
+    },
+    refresh() {
+      const ids = Object.keys(players());
+      $('cnt').textContent = `(${ids.length}명)`;
+      $('chips').innerHTML = chips(ids, true) || '<span class="mute">아직 아무도 없어요</span>';
+      $('plan').textContent = ids.length < 2 ? '2명 이상 모여야 시작할 수 있어요' : `${ids.length}명이 돌아가며 한 번씩 · 차례 ${secText(+$('cT').value)}`;
+      $('start').disabled = ids.length < 2;
+    }
+  };
+  const readCfg = () => ({ count: +$('cCount').value, level: +$('cLevel').value, qSec: +$('cQ').value, tSec: +$('cT').value });
+
+  const playerLobby = {
+    id: 'playerLobby',
+    build() { app.innerHTML = `<section class="card"><h2>방 ${esc(code)}</h2><p>선생님이 시작할 때까지 기다려 주세요.</p><h3>함께하는 친구들 <span id="cnt"></span></h3><div class="chips" id="chips"></div><p class="plan" id="sum"></p></section>`; },
+    refresh() {
+      const ids = Object.keys(players()), c = cfg();
+      $('cnt').textContent = `(${ids.length}명)`; $('chips').innerHTML = chips(ids);
+      $('sum').textContent = `${OPT.level.find(l => l[0] === c.level)[1]} · 문제 시간 ${secText(c.qSec)} · 차례 시간 ${secText(c.tSec)}`;
+    }
+  };
+
+  // ───────────── 진행 규칙 (선생님 화면이 판정) ─────────────
+  const upd = o => store.update(R(code), o);
+  function newQuestion(extra) {
+    const g = Scale.gen(cfg().level);
+    sol = g.sol; solFor = JSON.stringify(g.p);
+    const c = cfg(), now = store.now();
+    return { q: JSON.stringify(g.p), counts: JSON.stringify(g.p.kinds.map(() => 0)), banner: '', resumeAt: 0, last: '',
+      qDeadline: c.qSec ? now + c.qSec * 1000 : 0, tDeadline: c.tSec ? now + c.tSec * 1000 : 0, ...extra };
+  }
+  async function start() {
+    const c = readCfg(), ids = Object.keys(players());
+    if (ids.length < 2) return;
+    await store.set(R(code) + '/cfg', c);
+    room.cfg = c;
+    const ord = ids.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    handled = -1;
+    await upd({ phase: 'play', order: JSON.stringify(ord), turn: 0, seq: 1, qi: 1, score: 0, results: '[]', subs: null, ...newQuestion({}) });
+  }
+
+  // 현재 차례 사람이 낸 동작을 받아 적용한다
+  function watchActs() {
+    if (room.seq == null || watchSeq === room.seq) return;
+    watchSeq = room.seq;
+    if (unSubs) unSubs();
+    unSubs = store.on(R(code) + '/subs/' + room.seq, v => onAct(v, watchSeq));
+  }
+  async function onAct(v, seq) {
+    if (role !== 'host' || room.phase !== 'play' || room.resumeAt || seq !== room.seq || handled === seq) return;
+    const e = v && v[curPid()];
+    if (!e) return;
+    const a = json(e.d, null), p = q(), nc = a && p && Scale.step(p, counts(), a.i, a.d);
+    if (!nc) return; // 안 되는 동작은 무시 (다시 낼 수 있음)
+    handled = seq;
+    const n = order().length, last = JSON.stringify({ by: nameOf(curPid()), w: p.kinds[a.i].w, d: a.d });
+    if (Scale.solved(p, nc)) {
+      await upd({ counts: JSON.stringify(nc), last, banner: 'solved', score: (room.score || 0) + 1, results: JSON.stringify([...json(room.results, []), true]), resumeAt: store.now() + 3500, turn: ((room.turn || 0) + 1) % n });
+    } else await upd({ counts: JSON.stringify(nc), last, turn: ((room.turn || 0) + 1) % n, seq: room.seq + 1, tDeadline: cfg().tSec ? store.now() + cfg().tSec * 1000 : 0 });
+  }
+  async function passTurn() {
+    const n = order().length;
+    handled = room.seq;
+    await upd({ turn: ((room.turn || 0) + 1) % n, seq: room.seq + 1, tDeadline: cfg().tSec ? store.now() + cfg().tSec * 1000 : 0, last: JSON.stringify({ by: nameOf(curPid()), pass: true }) });
+  }
+  async function timeUp() {
+    const p = q(); if (!p) return;
+    if (solFor !== JSON.stringify(p) || !sol) sol = Scale.solve(p);
+    await upd({ counts: JSON.stringify(sol || counts()), banner: 'timeout', results: JSON.stringify([...json(room.results, []), false]), resumeAt: store.now() + 5000, qDeadline: 0, tDeadline: 0, last: '' });
+  }
+  async function nextOrEnd() {
+    const c = cfg();
+    if (c.count && room.qi >= c.count) return upd({ phase: 'end', resumeAt: 0, banner: '', qDeadline: 0, tDeadline: 0 });
+    handled = -1;
+    await upd(newQuestion({ qi: room.qi + 1, seq: room.seq + 1 }));
+  }
+
+  let busy = false;
+  async function tick() {
+    if (!code) return;
+    paintTimers();
+    if (role !== 'host' || room.phase !== 'play' || busy) return;
+    busy = true;
+    try {
+      const now = store.now();
+      if (room.resumeAt) { if (now >= room.resumeAt) await nextOrEnd(); }
+      else if (room.qDeadline && now >= room.qDeadline) await timeUp();
+      else if (room.tDeadline && now >= room.tDeadline) await passTurn();
+    } catch (e) { console.error(e); } finally { busy = false; }
+  }
+  function paintTimers() {
+    const a = $('tq'), b = $('tt'); if (!a || !b) return;
+    const rq = rem(room.qDeadline), rt = rem(room.tDeadline);
+    a.textContent = rq === null || room.resumeAt ? '-' : Math.max(0, rq) + '초'; a.classList.toggle('low', rq !== null && rq <= 10);
+    b.textContent = rt === null || room.resumeAt ? '-' : Math.max(0, rt) + '초'; b.classList.toggle('low', rt !== null && rt <= 5);
+  }
+
+  // ───────────── 진행 화면 (선생님/학생 공통) ─────────────
+  const play = {
+    id: 'play',
+    build() {
+      const host = role === 'host';
+      app.innerHTML = `<div class="top"><span class="qno" id="qno"></span><div class="timers"><div><small>문제 시간</small><span id="tq">-</span></div><div><small>내 차례 시간</small><span id="tt">-</span></div></div></div>
+        <div class="turn" id="turn"></div><div class="chips" id="order" style="justify-content:center;margin-bottom:10px"></div>
+        <div id="scale"></div><div class="banner" id="banner" role="status"></div><p class="last" id="last"></p>
+        ${host ? `<div class="row" style="justify-content:center"><button id="pass">차례 넘기기</button><button class="warn" id="stop">게임 끝내기</button></div>` : ''}`;
+      view = ScaleView.mount($('scale'), { onStep: async (i, d) => {
+        if (role !== 'player' || curPid() !== pid || room.resumeAt || sentSeq === room.seq) return;
+        sentSeq = room.seq; // 같은 차례에 두 번 보내지 않는다
+        try { await store.set(R(code) + `/subs/${room.seq}/${pid}`, { t: 'act', d: JSON.stringify({ i, d }) }); }
+        catch (e) { console.error(e); sentSeq = -1; toast('보내지 못했어요. 다시 눌러 보세요'); }
+      } });
+      viewQ = null;
+      if (host) {
+        $('pass').onclick = () => { if (!room.resumeAt) passTurn(); };
+        $('stop').onclick = () => { if (confirm('게임을 끝낼까요?')) upd({ phase: 'end', resumeAt: 0, banner: '' }); };
+        watchActs();
+      }
+    },
+    refresh() {
+      const p = q(), c = counts(), cc = cfg(), ord = order(), mine = role === 'player' && curPid() === pid && !room.resumeAt;
+      if (!p || c.length !== p.kinds.length) return; // 문제와 개수가 함께 도착할 때까지 기다린다
+      $('qno').textContent = (cc.count ? `${room.qi} / ${cc.count} 문제` : `${room.qi}번째 문제`) + ` · 맞힌 문제 ${room.score || 0}`;
+      const t = $('turn');
+      t.textContent = room.resumeAt ? '' : mine ? '내 차례예요! 추를 한 개 올리거나 빼세요' : `${nameOf(curPid())}${ga(nameOf(curPid()))} 할 차례예요`;
+      t.classList.toggle('me', mine);
+      $('order').innerHTML = chips(ord, false, room.resumeAt ? null : curPid());
+      if (JSON.stringify(p) !== viewQ) { viewQ = JSON.stringify(p); view.setProblem(p); }
+      const mark = room.banner === 'solved' ? 'ok' : room.banner === 'timeout' ? 'bad' : '';
+      view.update(c, { canAct: mine, mark });
+      const b = $('banner');
+      b.textContent = room.banner === 'solved' ? '정답! 모두 함께 해냈어요' : room.banner === 'timeout' ? '시간 끝! 정답은 이렇게 올리는 거예요' : '';
+      b.className = 'banner ' + (mark || '');
+      const l = json(room.last, null);
+      $('last').textContent = !l ? '' : l.pass ? `${l.by}: 시간이 지나 차례를 넘겼어요` : `${l.by}: ${l.w} 추를 ${l.d > 0 ? '올렸어요' : '뺐어요'}`;
+      paintTimers();
+    }
+  };
+
+  // ───────────── 결과 ─────────────
+  const end = {
+    id: 'end',
+    build() {
+      const res = json(room.results, []);
+      app.innerHTML = `<section class="card"><h2>끝!</h2><p>우리 팀이 맞힌 문제 <span class="big-n">${room.score || 0} / ${res.length}</span></p>
+        <table><tr><th>문제</th><th>결과</th></tr>${res.map((r, i) => `<tr><td>${i + 1}번</td><td>${r ? '맞힘' : '못 맞힘'}</td></tr>`).join('')}</table>
+        ${role === 'host' ? `<div class="row"><button class="go big" id="again">새 게임 (같은 참가자)</button><button class="warn" id="close">방 닫기</button></div>` : '<p class="mute">선생님이 다음 게임을 시작할 때까지 기다려 주세요.</p>'}</section>`;
+      if (role === 'host') {
+        $('again').onclick = () => upd({ phase: 'lobby', subs: null, q: null, counts: null, order: null, results: null, qi: null, turn: null, seq: null, banner: null, last: null, resumeAt: 0, qDeadline: 0, tDeadline: 0 });
+        $('close').onclick = async () => { if (confirm('방을 닫을까요?')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
+      }
+    }
+  };
+
+  // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+  try {
+    const me = JSON.parse(sessionStorage.getItem('scale-me') || 'null');
+    if (me && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }
+  } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+  route();
+})();
+</script>
+</body>
+</html>

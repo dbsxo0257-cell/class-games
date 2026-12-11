@@ -5,4 +5,6 @@ const GAMES = [
   { title: '나인 멘즈 모리스', desc: '말 3개를 한 줄로 만들어 상대 말을 없애요. 2명, 컴퓨터, 방 코드 온라인 대결.', path: 'games/nine-mens-morris/index.html', thumb: 'games/nine-mens-morris/thumb.svg' },
   { title: '블라인드 오목', desc: '돌이 전부 같은 색! 내 돌이 어느 것인지 기억해서 5개를 이어 보세요.', path: 'games/blind-gomoku/index.html', thumb: 'games/blind-gomoku/thumb.svg' },
   { title: '그림 전화', desc: '그림을 보고 글로 맞히고, 글을 보고 다시 그려요. 태블릿으로 모둠·전체 대결.', path: 'games/picture-telephone/index.html', thumb: 'games/picture-telephone/thumb.svg' },
+  { title: '저울 연산 (혼자)', desc: '추를 올려 양쪽 저울의 무게를 같게! 정해진 개수를 모두 써서 균형을 맞춰요.', path: 'games/scale-solo/index.html', thumb: 'games/scale-solo/thumb.svg' },
+  { title: '저울 연산 (함께)', desc: '차례대로 추를 한 개씩 올리거나 빼서, 모두 함께 저울을 맞춰요. 방 코드 온라인.', path: 'games/scale-team/index.html', thumb: 'games/scale-team/thumb.svg' },
 ];

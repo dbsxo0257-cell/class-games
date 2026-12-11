@@ -189,7 +189,7 @@
       for (let i = 0; i < 8; i++) {
         const c = E.newCode();
         if (await store.claim(R(c) + '/hostUid', store.uid)) {
-          await store.update(R(c), { createdAt: store.now(), phase: 'lobby', round: 0, deadline: 0, cfg: DEFAULT_CFG });
+          await store.update(R(c), { game: 'tele', createdAt: store.now(), phase: 'lobby', round: 0, deadline: 0, cfg: DEFAULT_CFG });
           localStorage.setItem('tele-host-room', c);
           role = 'host'; attach(c); return;
         }
@@ -205,8 +205,9 @@
     if (!/^[A-HJKMNP-Z2-9]{5}$/.test(c)) return err('방 코드는 5글자예요');
     $('jn').disabled = true;
     try {
-      const phase = await store.get(R(c) + '/phase');
+      const [phase, game] = await Promise.all([store.get(R(c) + '/phase'), store.get(R(c) + '/game')]);
       if (phase == null) { err('방을 찾을 수 없어요. 코드를 다시 확인하세요'); $('jn').disabled = false; return; }
+      if (game !== 'tele') { err('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요'); $('jn').disabled = false; return; }
       if (phase !== 'lobby') { err('이미 시작된 게임이에요'); $('jn').disabled = false; return; }
       const cur = (await store.get(R(c) + '/players')) || {};
       let nm = name;
