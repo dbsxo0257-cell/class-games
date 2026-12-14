@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오델로</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: center; min-height: 100vh; }
+  #board { width: 100%; max-height: calc(100vh - 48px); display: block; touch-action: manipulation; }
+  a { color: var(--mute); font-size: 16px; }
+  h1 { margin: 6px 0 18px; font: 400 34px/1.2 var(--serif); letter-spacing: .02em; }
+  #status { margin: 0; font: 400 30px/1.2 var(--serif); display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  #status i { flex: none; width: 0; height: 0; border-left: 16px solid var(--lichen); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  #hint { margin: 4px 0 6px 26px; font-size: 19px; color: var(--mute); min-height: 28px; }
+  #count { margin: 0 0 8px 26px; font-size: 16px; color: var(--mute); }
+  #score { display: flex; gap: 14px; margin: 0 0 14px 26px; font: 400 26px var(--serif); align-items: center; }
+  #score span { display: inline-flex; align-items: center; gap: 8px; }
+  #score svg { width: 30px; height: 30px; }
+  .legend { margin: 12px 0; display: grid; gap: 2px; font-size: 16px; }
+  .legend div { display: flex; align-items: center; gap: 8px; }
+  .legend svg { width: 40px; height: 40px; }
+  .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .opt { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 16px; margin-top: 8px; }
+  .opt label { display: flex; gap: 6px; align-items: center; }
+  select, button { font: inherit; font-size: 16px; padding: 7px 12px; cursor: pointer; }
+  button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--lichen); }
+  [hidden] { display: none !important; }
+  body.stu #mode, body.stu #level, body.stu #mySide, body.stu #restart, body.stu #opts { display: none; }
+  body.stu #toStart, body.stu #prQr, body.stu #prac, body.prac #mode, body.prac #level, body.prac #mySide, body.prac #toStart, body.prac #prQr, body.prac #prac, body.prac #opts { display: none; }
+  #start { max-width: 760px; margin: 0 auto; padding: 24px 28px; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  .hit { fill: transparent; cursor: pointer; outline: none; }
+  .hit:focus-visible { stroke: var(--lichen); stroke-width: .06; }
+  .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
+  .flip { animation: flip .32s ease-in-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes drop { from { transform: scale(1.25); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+  @keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.08); } 100% { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .drop, .flip { animation: none; } }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
+</style>
+<link rel="stylesheet" href="../../shared/tourney.css">
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body style="--c:#18C5B2">
+<div id="start" hidden><a href="../../index.html">← 게임 목록</a><h1>오델로</h1><div id="stBox"></div></div>
+<div id="tour" hidden><a class="tback" href="#" id="tBack">← 처음으로</a><div id="tBody"></div></div>
+<main>
+  <svg id="board" viewBox="-.35 -.35 8.7 8.7" role="group" aria-label="오델로 판"></svg>
+  <aside>
+    <a href="../../index.html">← 게임 목록</a> <a href="#" id="toStart" style="margin-left:14px">← 처음으로</a>
+    <h1>오델로</h1>
+    <p id="status" aria-live="polite"></p>
+    <p id="hint"></p>
+    <div id="score"></div>
+    <p id="count"></p>
+    <div id="tp" hidden></div>
+    <div class="legend" id="legend"></div>
+    <div class="ctl">
+      <select id="mode" aria-label="모드"><option value="ai">컴퓨터와 대결</option><option value="local">같은 화면에서 2명</option><option value="online" hidden>학생 대회</option></select>
+      <select id="level" aria-label="난이도"><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select>
+      <select id="mySide" aria-label="내 순서"><option value="1">흑 (선공)</option><option value="2">백 (후공)</option></select>
+    </div>
+    <div class="opt" id="opts">
+      <label><input type="checkbox" id="optShow" checked> 둘 수 있는 곳 표시 (점)</label>
+    </div>
+    <div class="ctl">
+      <button id="rules">규칙</button>
+      <button class="go" id="restart">새 게임</button>
+    </div>
+  </aside>
+</main>
+
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>
+  // 첫 화면(테스트/방 만들기 선택)과 게임 화면 두 곳에 "게임 방법"을 단다
+  Howto.install(HOW, { into: document.getElementById("start"), before: document.getElementById("stBox"), hostBefore: document.getElementById("stBox") });
+  Howto.install(HOW, { into: document.querySelector("#rules").parentNode, before: document.getElementById("rules"), hostBefore: document.querySelector("aside h1") });
+</script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/start.js"></script>
+<script src="../../shared/tourney.js"></script>
+<script>
+(function () {
+  const G = Othello, N = G.N;
+  const $ = id => document.getElementById(id);
+  const SPOT = ['', '흑', '백'];
+  let s, busy, dropAt, prevB = null, cursor = 19, gameId = 0;
+  let cfg = { show: true }; // show: 내 차례에 둘 수 있는 곳을 점으로 보여 준다
+  const online = { side: 0, connected: false, note: '' }; // 학생 대회에서 내 판의 정보. side: 1 선공 / 2 후공
+
+  const DEFS = `<defs>
+    <radialGradient id="gW" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFF"/><stop offset=".6" stop-color="#E9E6DC"/><stop offset="1" stop-color="#B9B5A8"/></radialGradient>
+    <radialGradient id="gK" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#6A747A"/><stop offset=".55" stop-color="#2B3236"/><stop offset="1" stop-color="#0E1113"/></radialGradient>
+  </defs>`;
+  const disc = (cx, cy, p, cls) => `<g class="${cls || ''}"><ellipse cx="${cx}" cy="${cy + .035}" rx=".4" ry=".37" fill="rgba(0,0,0,.4)"/><circle cx="${cx}" cy="${cy}" r=".4" fill="url(#${p === 1 ? 'gK' : 'gW'})"/></g>`;
+  const mini = g => `<svg viewBox="-.6 -.6 1.2 1.2">${DEFS}${g}</svg>`;
+  $('legend').innerHTML =
+    `<div>${mini(disc(0, 0, 1) + `<circle r=".08" fill="var(--warn)" cy="0"/>`)}마지막에 둔 돌</div>` +
+    `<div>${mini(`<circle r=".13" fill="#BFF5D8" opacity=".9"/>`)}지금 둘 수 있는 곳</div>`;
+
+  // ── 모드·설정 ──
+  const mode = () => $('mode').value;
+  const isOnline = () => mode() === 'online';
+  const mine = () => (mode() === 'ai' ? +$('mySide').value : isOnline() ? online.side : 0); // 0: 같은 화면
+  const canAct = () => !s.w && !busy && (mode() === 'local' || (isOnline() ? online.connected && !tour.pending && s.t === online.side : s.t === mine()));
+  const who = p => (mode() === 'local' ? SPOT[p] : p === mine() ? '나' : mode() === 'ai' ? '컴퓨터' : '상대');
+  const cfgText = c => (c.show ? '둘 수 있는 곳 표시' : '둘 수 있는 곳 표시 없음');
+  const readCfg = () => ({ show: $('optShow').checked });
+
+  function newGame() {
+    gameId++;
+    if (tour.role !== 'student') cfg = readCfg(); // 학생 대회에서는 선생님이 정한 설정을 따른다
+    s = G.newGame(); busy = false; dropAt = null; prevB = null; online.note = ''; cursor = 19;
+    $('level').hidden = $('mySide').hidden = mode() !== 'ai';
+    render();
+    maybeAI();
+  }
+
+  function texts() {
+    if (tour.role === 'student' && !online.connected) return [tour.title, tour.sub];
+    const [st, hi] = baseTexts();
+    return [st, tour.role === 'student' && s.w && Tourney.WHY[tour.why] || hi];
+  }
+  function baseTexts() {
+    const [k, q] = G.count(s.b);
+    if (s.w === 3) return ['무승부', `${k} 대 ${q}, 돌 수가 같아요`];
+    if (s.w) {
+      const win = s.w, a = win === 1 ? k : q, b = win === 1 ? q : k;
+      if (mode() === 'local') return [`${SPOT[win]} 승리`, `${a} 대 ${b}`];
+      return win === mine() ? ['내가 이겼어요', `${a} 대 ${b}`] : [`${who(win)}가 이겼어요`, `${a} 대 ${b}`];
+    }
+    if (isOnline() && !online.connected) return ['온라인 대결', online.note || '방을 만들거나 코드를 입력하세요'];
+    const pass = s.ps ? `${mode() === 'local' ? SPOT[s.ps] : s.ps === mine() ? '나는' : who(s.ps) + '는'} 둘 곳이 없어서 넘어갔어요` : '';
+    if (online.note) return [mode() === 'local' ? `${SPOT[s.t]} 차례` : s.t === mine() ? '내 차례' : `${who(s.t)} 차례`, online.note];
+    if (mode() === 'local') return [`${SPOT[s.t]} 차례`, pass || '점이 있는 곳에 돌을 놓으세요'];
+    if (s.t === mine()) return ['내 차례', pass || '점이 있는 곳에 돌을 놓으세요'];
+    return [`${who(s.t)} 차례`, pass || (mode() === 'ai' ? '생각 중…' : '상대가 두는 중…')];
+  }
+
+  function render() {
+    const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : undefined;
+    const show = cfg.show && !s.w && !busy && (mode() === 'local' || (isOnline() ? online.connected && s.t === online.side : s.t === mine()));
+    const ok = show ? new Set(G.legal(s)) : new Set();
+    let h = DEFS + `<rect x="-.35" y="-.35" width="8.7" height="8.7" rx=".25" fill="#0F4D32"/><rect x="0" y="0" width="8" height="8" fill="#1B7A4C"/>`;
+    let g = '';
+    for (let k = 0; k <= N; k++) g += `<path d="M0 ${k}H${N}M${k} 0V${N}"/>`;
+    h += `<g stroke="#0D3D27" stroke-width=".05" stroke-linecap="round">${g}</g>`;
+    for (const [x, y] of [[2, 2], [2, 6], [6, 2], [6, 6]]) h += `<circle cx="${x}" cy="${y}" r=".07" fill="#0D3D27"/>`;
+    for (let i = 0; i < N * N; i++) {
+      const x = i % N, y = (i / N) | 0, v = s.b[i], cx = x + .5, cy = y + .5;
+      const flipped = v && prevB && prevB[i] && prevB[i] !== v;
+      if (v) h += disc(cx, cy, v, i === dropAt ? 'drop' : flipped ? 'flip' : '');
+      if (v && i === s.last && !s.w) h += `<circle cx="${cx}" cy="${cy}" r=".08" fill="var(--warn)"/>`;
+      if (ok.has(i)) h += `<circle cx="${cx}" cy="${cy}" r=".11" fill="#BFF5D8" opacity=".9"/>`;
+      h += `<rect class="hit" data-i="${i}" x="${x}" y="${y}" width="1" height="1" tabindex="${i === cursor ? 0 : -1}" role="button" aria-label="${x + 1}열 ${y + 1}행 ${v ? SPOT[v] + ' 돌' : ok.has(i) ? '둘 수 있는 곳' : '빈 자리'}"/>`;
+    }
+    const $b = $('board');
+    $b.innerHTML = h;
+    if (focused !== undefined) { const f = $b.querySelector(`[data-i="${cursor}"]`); if (f) f.focus(); }
+    prevB = s.b; dropAt = null;
+
+    const [st, hi] = texts();
+    $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
+    $('hint').textContent = hi;
+    const [k, q] = G.count(s.b);
+    $('score').innerHTML = `<span>${mini(disc(0, 0, 1))}${k}</span><span>${mini(disc(0, 0, 2))}${q}</span>`;
+    $('count').textContent = `${s.n}번째 수` + (mode() === 'local' ? '' : mine() ? ` · 나는 ${SPOT[mine()]}` : '') + ` · ${cfgText(cfg)}`;
+  }
+
+  function play(i) {
+    const n = G.act(s, i);
+    if (!n) return false;
+    s = n; dropAt = i; online.note = ''; cursor = i;
+    render();
+    return true;
+  }
+
+  function choose(i) {
+    if (!canAct()) return;
+    if (!G.act(s, i)) { if (!s.b[i]) { online.note = '여기에는 둘 수 없어요 (상대 돌을 끼울 수 있는 곳에만 둬요)'; render(); } return; }
+    if (isOnline()) return sendMove(i); // 학생 대회: 내 화면에 먼저 두지 않고 선생님 판정이 돌아오면 반영
+    if (play(i)) maybeAI();
+  }
+  $('board').addEventListener('click', e => { if (e.target.dataset.i !== undefined) choose(+e.target.dataset.i); });
+  $('board').addEventListener('keydown', e => {
+    if (e.target.dataset.i === undefined) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return choose(+e.target.dataset.i); }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const x = Math.min(N - 1, Math.max(0, (cursor % N) + d[0])), y = Math.min(N - 1, Math.max(0, ((cursor / N) | 0) + d[1]));
+    cursor = y * N + x;
+    $('board').querySelector(`[data-i="${cursor}"]`).focus(); // 다시 그리지 않고 포커스만 옮긴다
+    $('board').querySelectorAll('.hit').forEach(c => c.setAttribute('tabindex', +c.dataset.i === cursor ? '0' : '-1'));
+  });
+
+  function maybeAI() {
+    if (mode() !== 'ai' || s.w || s.t === mine()) return;
+    busy = true; render();
+    const id = gameId;
+    setTimeout(() => {
+      if (id !== gameId) return;
+      const i = OthelloAI.choose(s, $('level').value);
+      busy = false;
+      if (!play(i)) render();
+      maybeAI(); // 사람이 둘 곳이 없어 넘어가면 컴퓨터가 이어서 둔다
+    }, 700);
+  }
+
+  // ── 학생 대회 (선생님 화면이 판정, Firebase) ──
+  const TG = Tourney, body = $('tBody');
+  const adapter = { newState: G.newGame, act: (st, i) => G.act(st, i) };
+  var tour = { store: null, ctl: null, role: '', v: null, key: '', mv: -1, pending: false, why: '', timer: 0, title: '', sub: '' };
+  let studentSide = false; // 학생이면 선생님 첫 화면으로 가는 길을 숨긴다
+  const show = w => { document.querySelector('main').hidden = w !== 'game'; $('tour').hidden = w !== 'tour'; $('start').hidden = w !== 'start'; $('tBack').hidden = studentSide; };
+  const showTour = on => show(on ? 'tour' : 'game');
+  async function openStore() { if (!tour.store) { tour.store = await Store.open(); Store.sweep(tour.store).catch(() => {}); } return tour.store; }
+  function leaveTour() {
+    if (tour.ctl) tour.ctl.stop();
+    clearInterval(tour.timer);
+    Object.assign(tour, { ctl: null, role: '', v: null, key: '', mv: -1, pending: false, why: '' });
+    Object.assign(online, { side: 0, connected: false, note: '' });
+    document.body.classList.remove('stu'); $('tp').hidden = true; showTour(false);
+  }
+  async function connect() {
+    body.textContent = '연결하는 중…';
+    try { return await openStore(); } catch (e) { console.error(e); body.textContent = '연결하지 못했어요. 인터넷을 확인하세요.'; return null; }
+  }
+  const extra = {
+    html: `<label><span>둘 수 있는 곳 표시 (점)</span><input type="checkbox" id="tShow" checked></label>`,
+    read: () => ({ show: $('tShow').checked })
+  };
+  const cleanCfg = c => ({ show: c.show !== false });
+  async function tourSetup() { // 선생님: 방 설정
+    studentSide = false; leaveTour(); showTour(true); $('mode').value = 'online';
+    const st = await connect(); if (!st) return;
+    let saved = localStorage.getItem('othello-host-room');
+    try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
+    TG.setup(body, {
+      title: '개인전: 방 설정',
+      extra, resume: saved, onResume: runHost,
+      create: async c => runHost(await Room.create(st, { game: 'othello', hostKey: 'othello-host-room', cfg: c }))
+    });
+  }
+  function runHost(code) {
+    tour.role = 'host';
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'othello-host-room', onClose: tourSetup, cfgText: c => cfgText(cleanCfg(c)) });
+  }
+  async function tourJoin(code) { // 학생: 이름 쓰고 참가
+    studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';
+    const st = await connect(); if (!st) return;
+    TG.joinForm(body, { code, go: async (name, c) => { const r = await Room.join(st, { game: 'othello', code: c, name, meKey: 'othello-me' }); runStudent(r.code, r.pid); } });
+  }
+  function runStudent(code, pid) {
+    studentSide = true; leaveTour(); $('mode').value = 'online';
+    tour.role = 'student'; document.body.classList.add('stu'); $('tp').hidden = false;
+    s = G.newGame(); cfg = { show: true };
+    tour.ctl = TG.student(tour.store, code, pid, { update: onUpd, closed: () => {
+      sessionStorage.removeItem('othello-me'); leaveTour(); showTour(true);
+      body.innerHTML = '<section class="tcard"><h2>방이 닫혔어요</h2><p class="tmute">선생님이 방을 닫았어요. 새 QR을 찍으면 다시 들어올 수 있어요.</p></section>';
+    } });
+    tour.timer = setInterval(clock, 500);
+  }
+  function sendMove(i) { tour.pending = true; tour.ctl.submit(i, tour.v).catch(e => { console.error(e); tour.pending = false; online.note = '수를 보내지 못했어요. 다시 눌러 보세요'; render(); }); }
+
+  function onUpd(v) {
+    tour.v = v;
+    cfg = cleanCfg(v.raw || {}); // 선생님이 정한 설정
+    const m = v.match;
+    online.connected = !!m; online.side = m ? m.side : 0;
+    if (m) {
+      const k = m.key + ':' + m.m.g;
+      if (k !== tour.key) { tour.key = k; tour.mv = -1; prevB = null; }
+      s = Object.assign({}, m.state, m.m.w && !m.state.w ? { w: m.m.w } : {}); // 시간 초과 등으로 끝난 판도 끝난 것으로 보인다
+      tour.why = m.m.w ? m.m.why : '';
+      if (m.m.mv !== tour.mv) {
+        tour.mv = m.m.mv; tour.pending = false; online.note = '';
+        let a = null; try { a = m.m.la && JSON.parse(m.m.la); } catch (e) { /* 표시만 빠진다 */ }
+        if (Number.isInteger(a)) { dropAt = a; cursor = a; }
+      }
+    } else {
+      if (tour.key) { tour.key = ''; tour.mv = -1; s = G.newGame(); prevB = null; }
+      tour.why = ''; tour.pending = false;
+      [tour.title, tour.sub] = TG.waitText(v);
+    }
+    render(); paintTp();
+  }
+  const paintTp = () => TG.paintTp($('tp'), tour.v, p => SPOT[p], tour.ctl), clock = () => TG.clock($('tp'), tour.ctl);
+  $('tBack').onclick = e => { e.preventDefault(); goStart(); };
+  $('toStart').onclick = e => { e.preventDefault(); goStart(); };
+
+  // ── 첫 화면 (테스트 / 방 만들기 / 학생 연습 QR) ──
+  function goStart() {
+    studentSide = false; leaveTour(); document.body.classList.remove('prac');
+    show('start');
+    Start.first($('stBox'), { onTest: goTest, onRoom: tourSetup, onQr: goQr });
+  }
+  function goQr() { // 학생 연습 QR: 컴퓨터 대결 설정을 고르면 QR이 나온다
+    studentSide = false; leaveTour(); document.body.classList.remove('prac'); show('start');
+    const of = id => [...$(id).options].map(o => [o.value, o.textContent]);
+    Start.qrScreen($('stBox'), {
+      desc: '학생이 QR을 찍으면 컴퓨터와 혼자 대결해요. 기록은 남지 않아요.',
+      fields: [{ k: 'level', label: '컴퓨터 난이도', v: 'medium', opts: of('level') }, { k: 'side', label: '학생 순서', v: '1', opts: of('mySide') }, { k: 'show', label: '둘 수 있는 곳 표시', v: '1', opts: [['1', '표시'], ['0', '표시 안 함']] }],
+      make: v => ({ p: 1, level: v.level, side: +v.side, show: v.show === '1' }), onBack: goStart
+    });
+  }
+  function goTest() { // 선생님 혼자 해 보는 모드 (컴퓨터 대결, 같은 화면). 컴퓨터 대결은 학생 연습용 QR도 있다
+    studentSide = false; leaveTour(); document.body.classList.remove('prac');
+    if ($('mode').value === 'online') $('mode').value = 'ai';
+    newGame();
+  }
+  function practice(o) { // 학생이 연습용 QR(?test=...)로 들어왔을 때: 컴퓨터 대결, 설정은 주소에서
+    $('mode').value = 'ai'; $('level').value = ['easy', 'medium', 'hard'].includes(o.level) ? o.level : 'medium'; $('mySide').value = o.side === 2 ? '2' : '1';
+    $('optShow').checked = o.show !== false;
+    document.body.classList.add('prac'); newGame(); show('game');
+  }
+  async function tourBoot() { // QR 링크(?room=)나 새로고침 뒤에 학생 화면으로 돌아온다
+    const code = Room.paramCode();
+    let me = null; try { me = JSON.parse(sessionStorage.getItem('othello-me') || 'null'); } catch (e) { /* 없는 것으로 */ }
+    if (!code && !me) return goStart();
+    studentSide = true; show('tour'); body.textContent = '연결하는 중…';
+    if (me && (!code || me.code === code)) {
+      try { const st = await openStore(); if (await st.get('rooms/' + me.code + '/players/' + me.pid)) return runStudent(me.code, me.pid); } catch (e) { console.error(e); }
+    }
+    if (code) return tourJoin(code);
+    goStart();
+  }
+
+  $('restart').onclick = newGame;
+  $('mode').onchange = () => { leaveTour(); newGame(); };
+  $('level').onchange = $('mySide').onchange = $('optShow').onchange = newGame;
+  $('rules').onclick = () => alert(
+    '■ 8×8 판에서 흑과 백이 번갈아 한 개씩 놓아요. 흑이 먼저예요.\n' +
+    '■ 상대 돌을 내 돌 사이에 끼울 수 있는 곳에만 둘 수 있어요. (가로, 세로, 대각선)\n' +
+    '■ 끼운 상대 돌은 모두 내 돌로 뒤집혀요.\n' +
+    '■ 둘 곳이 없으면 차례가 자동으로 넘어가요.\n' +
+    '■ 두 사람 모두 둘 곳이 없거나 판이 가득 차면 끝나요. 돌이 더 많은 쪽이 이겨요. 같으면 무승부예요.\n' +
+    '■ 모서리 돌은 절대 뒤집히지 않아요.');
+  newGame();
+  const tp = Start.readTest(); if (tp) practice(tp); else tourBoot();
+})();
+</script>
+</body>
+</html>
