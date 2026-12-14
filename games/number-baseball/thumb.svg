@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="#FFE9B0"/>
+<g font-family="Malgun Gothic,sans-serif" font-weight="800" text-anchor="middle">
+<g stroke="#5A3A1A" stroke-width="3">
+<rect x="30" y="34" width="62" height="78" rx="10" fill="#fff"/><rect x="119" y="34" width="62" height="78" rx="10" fill="#fff"/><rect x="208" y="34" width="62" height="78" rx="10" fill="#fff"/>
+<rect x="30" y="140" width="112" height="44" rx="22" fill="#2E9E5B"/><rect x="158" y="140" width="112" height="44" rx="22" fill="#E8710A"/>
+<rect x="30" y="206" width="240" height="60" rx="14" fill="#FFF3D1"/></g>
+<g font-size="52" fill="#4A3012"><text x="61" y="92">3</text><text x="150" y="92">0</text><text x="239" y="92">7</text></g>
+<g font-size="26" fill="#fff"><text x="86" y="170">1 스트라이크</text><text x="214" y="170">2 볼</text></g>
+<text x="150" y="246" font-size="30" fill="#4A3012">4 · 1 · 9  아웃</text></g></svg>

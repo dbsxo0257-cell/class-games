@@ -10,4 +10,5 @@ const GAMES = [
   { title: '컬러 코드', desc: '카드 속 2×2 색 칸이 판의 어디에서 왔는지 찾아요. 학생이 QR로 각자 풀기·동시 경쟁(개인전), 모둠 평균 순위(모둠전).', path: 'games/color-code/index.html', thumb: 'games/color-code/thumb.svg' },
   { title: '충신과 역적', desc: '숫자 카드로 거짓말도 섞어 수를 등록하고, 역적을 찾아내요. 학생 QR 입장 단체 게임(감옥 투표·마지막 지목). 테스트는 숫자 만들기 연습.', path: 'games/loyal-traitor/index.html', thumb: 'games/loyal-traitor/thumb.svg' },
   { title: '포인트 경매', desc: '비밀로 포인트를 써서 땅을 얻어요. 한 줄 빙고나 가장 많은 땅이 승리! 학생 QR 입장 모둠전. 테스트는 컴퓨터 팀과 연습.', path: 'games/point-auction/index.html', thumb: 'games/point-auction/thumb.svg' },
+  { title: '숫자야구', desc: '서로 다른 숫자 3개(4개도 가능)를 스트라이크·볼로 추리해요. 테스트(혼자 풀기·컴퓨터 대결), 학생 대결전(1대1 대회)·개인전·모둠전(QR).', path: 'games/number-baseball/index.html', thumb: 'games/number-baseball/thumb.svg' },
 ];

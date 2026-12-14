@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>숫자야구</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 700 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 7em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
+  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip.jail { background: #6b3a35; }
+  .chip.out { opacity: .55; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .turn { font: 800 28px var(--serif); }
+  .timer { font: 800 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 800 30px var(--serif); text-align: center; margin: 8px 0; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
+  table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
+  details { margin: 10px 0; } summary { cursor: pointer; color: var(--mute); }
+
+  /* 숫자야구 */
+  .slots { display: flex; gap: 10px; justify-content: center; margin: 12px 0 4px; }
+  .slot { width: 66px; height: 82px; border-radius: 12px; border: 3px solid var(--slab); display: flex; align-items: center; justify-content: center; font: 800 46px var(--serif); background: rgba(255,255,255,.6); }
+  .slot.on { outline: 4px solid var(--lichen); outline-offset: 2px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 340px; margin: 8px auto 0; }
+  .keys button { font: 800 28px var(--serif); padding: 14px 0; }
+  .keys button.go { font-size: 22px; }
+  .padmsg { min-height: 1.5em; text-align: center; color: var(--warn); margin: 4px 0 0; }
+  .hist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+  .hrow { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.55); border: 2px solid var(--slab); border-radius: 10px; padding: 6px 14px; }
+  .hrow .hn { color: var(--mute); min-width: 1.6em; }
+  .hrow b { font: 800 30px var(--serif); letter-spacing: .12em; }
+  .hrow .who { color: var(--mute); font-size: 15px; margin-left: auto; }
+  .hrow em { font-style: normal; font-weight: 800; border-radius: 999px; padding: 2px 12px; color: #fff; }
+  .hrow em.st { background: #2E9E5B; } .hrow em.bl { background: #E8710A; } .hrow em.out { background: #8a8f93; }
+  .hrow.win { outline: 3px solid var(--lichen); }
+  .big-n { font: 800 40px var(--serif); color: var(--lichen); }
+  .ans { font: 800 28px var(--serif); letter-spacing: .15em; }
+  td.num, th.num { text-align: right; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .slot { width: 54px; height: 70px; font-size: 38px; } }
+</style>
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/tourney.css">
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>숫자야구</h1><span class="mute" id="sub"></span>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/start.js"></script>
+<script src="../../shared/tourney.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $('app'), B = Baseball;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+  const R = c => 'rooms/' + c;
+  let current = null, cleanup = () => {}, storeP = null;
+  const ensureStore = () => storeP || (storeP = Store.open());
+  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
+    <li>서로 다른 숫자로 된 비밀 수를 맞혀요. 숫자는 0~9이고, 맨 앞자리는 0이 될 수 없어요.</li>
+    <li><b>스트라이크</b>는 숫자와 자리가 모두 맞은 것, <b>볼</b>은 숫자는 맞지만 자리가 다른 것, 하나도 없으면 <b>아웃</b>이에요.</li>
+    <li>스트라이크가 자릿수만큼 나오면 맞힌 거예요. 적게, 빨리 맞힐수록 좋아요.</li></ul></details>`;
+  const SEL = {
+    n: [[3, '3자리 (기본)'], [4, '4자리']],
+    max: [[0, '제한 없음'], [10, '10번까지'], [15, '15번까지']],
+    rounds: [[1, '1판'], [3, '3판'], [5, '5판']],
+    lv: [[1, '쉬움'], [2, '보통'], [3, '어려움']],
+    first: [['me', '내가 먼저'], ['cpu', '컴퓨터가 먼저']]
+  };
+  const DEF = { n: 3, max: 0, rounds: 3, gsize: 4 };
+  const norm = c => ({ n: +c.n === 4 ? 4 : 3, max: [10, 15].includes(+c.max) ? +c.max : 0, rounds: [1, 3, 5].includes(+c.rounds) ? +c.rounds : 3, gsize: [3, 4, 5, 6].includes(+c.gsize) ? +c.gsize : 4 });
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
+  const fmtSec = s => s >= 60 ? `${Math.floor(s / 60)}분 ${Math.round(s % 60)}초` : `${Math.round(s)}초`;
+
+  // ── 판정 표시 / 기록 목록 ──
+  const sb = x => x.s === 0 && x.b === 0 ? '<em class="out">아웃</em>' : `${x.s ? `<em class="st">스트라이크 ${x.s}</em>` : ''}${x.b ? `<em class="bl">볼 ${x.b}</em>` : ''}`;
+  const hist = (list, n, names, none) => list.length ? `<ol class="hist">${list.map((x, i) => `<li class="hrow${x.s === n ? ' win' : ''}"><span class="hn">${i + 1}</span><b>${esc(x.g)}</b>${sb(x)}${names && x.by ? `<span class="who">${esc(names(x.by))}</span>` : ''}</li>`).reverse().join('')}</ol>` : `<p class="mute">${none || '아직 해 본 수가 없어요. 아래에서 수를 눌러 보세요.'}</p>`;
+
+  // ── 수 입력판: 숫자 n개를 누르고 확인. submit(수)이 글자를 돌려주면 안내로 보여 주고 입력을 남긴다. ──
+  // o: {n, submit(g) → ''|안내, label}. 돌려주는 값: {lock(bool), clear()}
+  function pad(el, o) {
+    let cur = '', msg = '', locked = false;
+    function paint() {
+      const dis = d => locked || cur.length >= o.n || cur.includes(d) || (!cur.length && d === '0');
+      el.innerHTML = `<div class="slots" role="img" aria-label="${esc(o.label || '내가 고른 수')}">${Array.from({ length: o.n }, (_, i) => `<span class="slot${i === cur.length && !locked ? ' on' : ''}">${esc(cur[i] || '')}</span>`).join('')}</div>
+        <p class="padmsg" role="status">${esc(msg)}</p>
+        <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => `<button data-k="${d}"${dis(d) ? ' disabled' : ''}>${d}</button>`).join('')}
+        <button data-k="back"${locked || !cur.length ? ' disabled' : ''} aria-label="지우기">⌫</button><button data-k="0"${dis('0') ? ' disabled' : ''}>0</button><button class="go" data-k="ok"${locked || cur.length < o.n ? ' disabled' : ''}>확인</button></div>`;
+    }
+    function press(k) {
+      if (locked) return;
+      if (k === 'back') cur = cur.slice(0, -1);
+      else if (k === 'ok') { if (cur.length < o.n) return; const w = B.why(cur, o.n); if (w) { msg = w; paint(); return; } const e = o.submit(cur); if (e) { msg = e; } else { cur = ''; msg = ''; } }
+      else if (/^\d$/.test(k) && cur.length < o.n && !cur.includes(k) && !(k === '0' && !cur.length)) { cur += k; msg = ''; }
+      paint();
+    }
+    el.onclick = e => { const b = e.target.closest('button[data-k]'); if (b && !b.disabled) press(b.dataset.k); };
+    const onKey = e => {
+      if (!el.isConnected) { document.removeEventListener('keydown', onKey); return; }
+      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('back'); else if (e.key === 'Enter') press('ok');
+    };
+    document.addEventListener('keydown', onKey);
+    paint();
+    return { lock(b) { locked = !!b; paint(); }, clear() { cur = ''; msg = ''; paint(); } };
+  }
+
+  // ───────────── 첫 화면 ─────────────
+  function goMenu() {
+    cleanup(); cleanup = () => {}; current = null;
+    $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
+    const add = Start.first(app, { onTest: testView, onRoom: roomPick });
+    for (const [key, label, go] of [['baseball-host-room', '', c => enter({ resume: c })], ['baseball-duel-host-room', '대결전 ', c => duelResume(c)]]) {
+      const saved = localStorage.getItem(key);
+      if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+        if (u !== st.uid || !$('stRow')) return;
+        add(`이어서 진행하기 (${label}${saved})`, () => go(saved));
+      })).catch(() => {});
+    }
+  }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function enter(entry) { cleanup(); cleanup = () => {}; current = 'room'; $('home').hidden = false; $('sub').textContent = ''; roomMode(entry); }
+  function testView() {
+    cleanup(); cleanup = () => {}; $('home').hidden = false;
+    Start.pick(app, { title: '테스트', desc: '선생님 혼자 해 보는 모드예요.', onPick: id => { current = 'test'; if (id === 'solo') soloPractice(true, {}); else duelPractice(); }, items: [
+      { id: 'solo', title: '혼자 풀기', desc: '컴퓨터가 정한 수를 맞혀요. 학생이 연습할 수 있는 QR도 만들 수 있어요.' },
+      { id: 'duel', title: '컴퓨터와 대결', desc: '내 수를 정하고, 서로 상대의 수를 번갈아 맞혀요. 컴퓨터는 3단계예요.' }] });
+  }
+  function roomPick() {
+    cleanup(); cleanup = () => {}; $('home').hidden = false;
+    Start.pick(app, { title: '방 만들기', desc: '어떤 방식으로 할까요?', onPick: id => (id === 'duel' ? duelSetup() : enter({ setup: id })), items: [
+      { id: 'duel', title: '대결전', desc: '학생끼리 1대1로 서로의 수를 맞혀요. 짝짓기·리그전·토너먼트로 진행해요.' },
+      { id: 'solo', title: '개인전', desc: '학생 모두가 같은 수를 각자 맞혀요. 적게, 빨리 맞힌 순서로 순위를 내요.' },
+      { id: 'group', title: '모둠전', desc: '모둠이 함께 의논해서 같은 수를 맞혀요.' },
+      { id: 'chal', title: '도전모드', desc: '곧 열려요.', soon: true }] });
+  }
+
+  // ───────────── 테스트 / 학생 연습: 혼자 풀기 ─────────────
+  function soloPractice(withQr, c0) {
+    current = 'test'; $('home').hidden = !withQr;
+    const c = norm(c0 || {});
+    let G = null;
+    const start = () => { G = { r: 0, secret: B.randomSecret(c.n), list: [], res: [], over: null }; };
+    function paint() {
+      const done = G.res.length >= c.rounds && !G.over, list = G.list;
+      app.innerHTML = `<section class="card"><h2>혼자 풀기 연습</h2><p class="mute">컴퓨터가 정한 ${c.n}자리 수를 맞혀요. 기록은 남지 않아요.</p>
+        ${withQr ? `<label><span>자릿수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label><span>횟수 제한</span><select id="cM">${opts(SEL.max, c.max)}</select></label><label><span>판 수</span><select id="cR">${opts(SEL.rounds, c.rounds)}</select></label>` : ''}
+        <div class="row"><button id="rs">새로 시작</button></div></section>
+        <div class="grid2"><section class="card" id="play"></section><section class="card"><h3>내가 해 본 수</h3>${hist(list, c.n)}</section></div>${withQr ? '<div id="prac"></div>' : ''}${RULES}`;
+      const play = $('play');
+      if (done) {
+        const won = G.res.filter(x => x.ok);
+        play.innerHTML = `<h2>끝!</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${G.res.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.n}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${x.secret})`}</li>`).join('')}</ul><button class="go big" id="again">다시 하기</button>`;
+        $('again').onclick = () => { start(); paint(); };
+      } else if (G.over) {
+        play.innerHTML = `<div class="banner ${G.over.ok ? 'ok' : 'bad'}">${G.over.ok ? `맞혔어요! ${G.over.n}번 만에!` : `아쉬워요. 정답은 ${esc(G.over.secret)}`}</div><button class="go big" id="nx">${G.res.length >= c.rounds ? '결과 보기' : '다음 판'}</button>`;
+        $('nx').onclick = () => { G.r = G.res.length; G.secret = B.randomSecret(c.n); G.list = []; G.over = null; paint(); };
+      } else {
+        play.innerHTML = `<h3>${G.r + 1} / ${c.rounds}판 · ${list.length + 1}번째 추측${c.max ? ` (${c.max}번까지)` : ''}</h3><div id="pd"></div>`;
+        pad($('pd'), { n: c.n, submit: g => {
+          if (list.some(x => x.g === g)) return '이미 해 본 수예요';
+          const r = B.judge(G.secret, g); list.push({ g, s: r.s, b: r.b });
+          if (r.s === c.n || (c.max && list.length >= c.max)) { const o = { ok: r.s === c.n, n: list.length, secret: G.secret }; G.res.push(o); G.over = o; }
+          setTimeout(paint, 0); return '';
+        } });
+      }
+      $('rs').onclick = () => { start(); paint(); };
+      if (withQr) {
+        const upd = () => { c.n = +$('cN').value; c.max = +$('cM').value; c.rounds = +$('cR').value; start(); paint(); };
+        ['cN', 'cM', 'cR'].forEach(id => { $(id).onchange = upd; });
+        Start.practiceBox($('prac'), { p: 'solo', n: c.n, max: c.max, rounds: c.rounds });
+      }
+    }
+    start(); paint();
+  }
+
+  // ───────────── 테스트: 컴퓨터와 대결 ─────────────
+  function duelPractice() {
+    current = 'test'; $('home').hidden = false;
+    const c = { n: 3, lv: 2, max: 0, first: 'me' };
+    let D = null, mine = '', cpuSecret = '', me = 'A', cpu = 'B', timer = 0, hc = [];
+    const setup = () => {
+      clearTimeout(timer); D = null;
+      app.innerHTML = `<section class="card"><h2>컴퓨터와 대결</h2><p class="mute">내 비밀 수를 정하면, 서로 상대의 수를 번갈아 맞혀요. 먼저 맞히는 쪽이 이겨요. 선공이 먼저 맞혀도 후공이 같은 횟수까지 해 볼 수 있어요.</p>
+        <label><span>자릿수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label><span>컴퓨터</span><select id="cL">${opts(SEL.lv, c.lv)}</select></label>
+        <label><span>횟수 제한</span><select id="cM">${opts(SEL.max, c.max)}</select></label><label><span>선공</span><select id="cF">${opts(SEL.first, c.first)}</select></label></section>
+        <section class="card"><h3>내 비밀 수를 정해요 (컴퓨터에게는 비밀!)</h3><div id="pd"></div><div class="row"><button id="rnd">아무 수나 정하기</button></div></section>${RULES}`;
+      const rd = () => { c.n = +$('cN').value; c.lv = +$('cL').value; c.max = +$('cM').value; c.first = $('cF').value; };
+      ['cN', 'cL', 'cM', 'cF'].forEach(id => { $(id).onchange = () => { rd(); setup(); }; });
+      const go = s => { mine = s; begin(); };
+      pad($('pd'), { n: c.n, label: '내 비밀 수', submit: g => { setTimeout(() => go(g), 0); return ''; } });
+      $('rnd').onclick = () => go(B.randomSecret(c.n));
+    };
+    const begin = () => {
+      cpuSecret = B.randomSecret(c.n); me = c.first === 'me' ? 'A' : 'B'; cpu = me === 'A' ? 'B' : 'A'; hc = [];
+      D = B.duelNew({ [me]: mine, [cpu]: cpuSecret }, { n: c.n, max: c.max });
+      paint(); if (D.turn === cpu) cpuMove();
+    };
+    function cpuMove() {
+      timer = setTimeout(() => {
+        if (!D || D.over || D.turn !== cpu) return;
+        let g, k = 0; do { g = B.cpuGuess(c.n, hc, c.lv); } while (D.g[cpu].some(x => x.g === g) && ++k < 60);
+        const r = B.duelGuess(D, cpu, g); if (r.err) { console.error(r.err); return; }
+        hc.push({ g, s: r.r.s, b: r.r.b }); D = r.st; paint();
+      }, 700);
+    }
+    function paint() {
+      const my = D.g[me], cp = D.g[cpu];
+      const banner = D.over ? (D.winner === 'draw' ? '<div class="banner">무승부!</div>' : D.winner === me ? '<div class="banner ok">내가 이겼어요!</div>' : '<div class="banner bad">컴퓨터가 이겼어요</div>')
+        : `<div class="banner">${D.turn === me ? '내 차례예요' : '컴퓨터가 생각하는 중…'}</div>`;
+      app.innerHTML = `${banner}<div class="grid2"><section class="card"><h3>내가 맞히는 중 (컴퓨터의 수${D.over ? ': <span class="ans">' + esc(cpuSecret) + '</span>' : ''})</h3>${hist(my, c.n)}<div id="pd"></div></section>
+        <section class="card"><h3>컴퓨터의 추측 (내 수: <span class="ans">${esc(mine)}</span>)</h3>${hist(cp, c.n)}${D.over ? '<div class="row"><button class="go big" id="again">다시 하기</button></div>' : ''}</section></div>${RULES}`;
+      if (D.over) { $('again').onclick = setup; return; }
+      const p = pad($('pd'), { n: c.n, submit: g => {
+        if (my.some(x => x.g === g)) return '이미 해 본 수예요';
+        const r = B.duelGuess(D, me, g); if (r.err) return r.err; D = r.st; setTimeout(() => { paint(); if (!D.over) cpuMove(); }, 0); return '';
+      } });
+      if (D.turn !== me) p.lock(true);
+    }
+    cleanup = () => clearTimeout(timer);
+    setup();
+  }
+
+  // ───────────── 대결전: 학생 1대1 (shared/tourney.js 틀: 선생님 탭이 판정) ─────────────
+  const TG = Tourney, DUEL_KEY = 'baseball-duel-host-room';
+  let duelCtl = null, duelTimer = 0;
+  const stopDuel = () => { if (duelCtl) duelCtl.stop(); duelCtl = null; clearInterval(duelTimer); };
+  const duelBody = () => { app.innerHTML = '<div id="tour"><div id="tBody"></div></div>'; return $('tBody'); };
+  const duelCfg = c => ({ n: c && +c.n === 4 ? 4 : 3, max: c && [10, 15].includes(+c.max) ? +c.max : 0 });
+  async function duelOpen(body) {
+    try { return await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; body.innerHTML = '<section class="tcard"><h2>연결하지 못했어요</h2><p class="tmute">인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></section>'; return null; }
+  }
+  const duelExtra = {
+    html: `<label><span>자릿수</span><select id="dN">${opts(SEL.n, 3)}</select></label><label><span>한 사람이 낼 수 있는 횟수</span><select id="dM">${opts(SEL.max, 0)}</select></label>`,
+    read: () => ({ kind: 'duel', n: +$('dN').value, max: +$('dM').value })
+  };
+  async function duelSetup() { // 선생님: 방 설정
+    cleanup(); stopDuel(); cleanup = stopDuel; current = 'duel'; $('home').hidden = false; $('sub').textContent = '';
+    const body = duelBody(); body.textContent = '연결하는 중…';
+    const st = await duelOpen(body); if (!st || current !== 'duel') return;
+    Store.sweep(st).catch(e => console.error(e));
+    let saved = localStorage.getItem(DUEL_KEY);
+    try { if (saved && (await st.get(R(saved) + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
+    TG.setup(body, { title: '대결전: 방 설정', extra: duelExtra, resume: saved, onResume: runDuelHost,
+      create: async c => runDuelHost(await Room.create(st, { game: 'baseball', hostKey: DUEL_KEY, cfg: c })) });
+  }
+  async function duelResume(code) { cleanup(); stopDuel(); cleanup = stopDuel; current = 'duel'; $('home').hidden = false; duelBody(); return runDuelHost(code); }
+  async function runDuelHost(code) {
+    const st = await ensureStore(), c = duelCfg(await st.get(R(code) + '/cfg'));
+    stopDuel();
+    duelCtl = TG.host(st, code, B.tourAdapter(c.n, c.max), $('tBody'), { hostKey: DUEL_KEY, onClose: goMenu, cfgText: raw => { const d = duelCfg(raw); return `${d.n}자리${d.max ? ' · 한 사람 ' + d.max + '번까지' : ''}`; } });
+  }
+  async function duelStudent(code) { // 학생: 이름 쓰고 참가 (새로고침하면 이어서)
+    cleanup(); stopDuel(); cleanup = stopDuel; current = 'duel'; $('home').hidden = true;
+    const body = duelBody(); body.textContent = '연결하는 중…';
+    const st = await duelOpen(body); if (!st || current !== 'duel') return;
+    let me = null; try { me = JSON.parse(sessionStorage.getItem('baseball-me') || 'null'); } catch (e) { /* 없는 것으로 */ }
+    try { if (me && me.code === code && await st.get(R(code) + '/players/' + me.pid)) return duelRun(st, code, me.pid, body); } catch (e) { console.error(e); }
+    TG.joinForm(body, { code, go: async (name, c) => { const r = await Room.join(st, { game: 'baseball', code: c, name, meKey: 'baseball-me' }); duelRun(st, r.code, r.pid, body); } });
+  }
+  function duelRun(st, code, pid, body) {
+    body.innerHTML = '<div id="tp"></div><div id="duel"></div>';
+    let V = null, sig = '', pending = false, lastMv = -1, lastKey = '';
+    const send = a => { pending = true; sig = ''; paint(); duelCtl.submit(a, V).catch(e => { console.error(e); pending = false; sig = ''; toast('보내지 못했어요. 다시 해 보세요'); paint(); }); };
+    function paint() {
+      const v = V; if (!v) return;
+      const m = v.match, key = m ? m.key + ':' + m.m.g : '';
+      if (key !== lastKey) { lastKey = key; lastMv = -1; pending = false; }
+      if (m && m.m.mv !== lastMv) { lastMv = m.m.mv; pending = false; }
+      TG.paintTp($('tp'), v, side => (side === 1 ? '선공' : '후공'), duelCtl);
+      const sg = [key, m && m.m.mv, m && m.m.w, pending, v.phase, v.T && v.T.rs, v.T && v.T.round, v.bye, v.nextOpp, JSON.stringify(v.record)].join('|');
+      if (sg === sig) return; sig = sg;
+      const el = $('duel');
+      if (!m) { const [t, d] = TG.waitText(v); el.innerHTML = `<section class="tcard"><h2>${esc(t)}</h2><p class="tmute">${esc(d)}</p></section>`; return; }
+      const s = m.state, n = s.n, side = m.side, me = side === 1 ? 'A' : 'B', op = me === 'A' ? 'B' : 'A', over = m.m.w, myTurn = !over && s.t === side && !pending;
+      const boards = s.stage === 'set' && !over ? '' : `<div class="grid2"><section class="tcard"><h3>내가 맞히는 중 (상대의 수)</h3>${hist(s.g[me], n, null, '아직 없어요')}</section><section class="tcard"><h3>상대의 추측 (내 수: <span class="ans">${esc(s.secrets[me])}</span>)</h3>${hist(s.g[op], n, null, '아직 없어요')}</section></div>`;
+      if (over) {
+        const won = over === side, draw = over === 3, why = TG.WHY[m.m.why] || '';
+        el.innerHTML = `<section class="tcard"><div class="banner ${draw ? '' : won ? 'ok' : 'bad'}">${draw ? '무승부!' : won ? '이겼어요!' : '졌어요'}</div>${why ? `<p class="tmute">${esc(why)}</p>` : ''}<p>상대의 수 <span class="ans">${esc(s.secrets[op] || '-')}</span> · 내 수 <span class="ans">${esc(s.secrets[me] || '-')}</span></p><p class="tmute">다음 라운드를 기다려요.</p></section>${boards}`;
+        return;
+      }
+      if (s.stage === 'set') {
+        if (myTurn) {
+          el.innerHTML = `<section class="tcard"><h2>내 비밀 수를 정해요</h2><p class="tmute">상대가 맞혀야 할 ${n}자리 수예요. 서로 다른 숫자이고, 맨 앞자리는 0이 될 수 없어요.</p><div id="pd"></div><div class="tbtns"><button id="rnd">아무 수나 정하기</button></div></section>`;
+          pad($('pd'), { n, label: '내 비밀 수', submit: g => { setTimeout(() => send({ set: g }), 0); return ''; } });
+          $('rnd').onclick = () => send({ set: B.randomSecret(n) });
+        } else el.innerHTML = `<section class="tcard"><h2>${s.secrets[me] ? '내 수를 정했어요' : '잠깐만 기다려요'}</h2><p class="tmute">${s.secrets[me] ? '내 수: <span class="ans">' + esc(s.secrets[me]) + '</span> · ' : ''}${pending ? '보내는 중…' : '상대가 비밀 수를 정하고 있어요.'}</p></section>`;
+        return;
+      }
+      el.innerHTML = `<section class="tcard"><div class="banner">${pending ? '보내는 중…' : myTurn ? '내 차례예요' : '상대 차례예요'}${s.max ? ` <small class="mute">(${s.g[me].length}/${s.max}번)</small>` : ''}</div><div id="pd"></div></section>${boards}`;
+      if (myTurn) pad($('pd'), { n, submit: g => {
+        if (s.g[me].some(x => x.g === g)) return '이미 해 본 수예요';
+        setTimeout(() => send({ g }), 0); return '';
+      } });
+    }
+    duelCtl = TG.student(st, code, pid, { update: v => { V = v; paint(); }, closed: () => {
+      sessionStorage.removeItem('baseball-me'); stopDuel();
+      body.innerHTML = '<section class="tcard"><h2>방이 닫혔어요</h2><p class="tmute">선생님이 방을 닫았어요. 새 QR을 찍으면 다시 들어올 수 있어요.</p></section>';
+    } });
+    duelTimer = setInterval(() => TG.clock($('tp'), duelCtl), 500);
+  }
+
+  // ───────────── 방 (개인전·모둠전) ─────────────
+  // entry: {setup:'solo'|'group'} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function roomMode(entry) {
+    const GAME = 'baseball', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs', 'grp'];
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    let store;
+    try { store = await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    if (current !== 'room') return;
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+    let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {}, showAns = false;
+    let room = {}, seen = new Set(), unsubs = [], mineSub = null;
+    const players = () => room.players || {}, groups = () => room.grp || {};
+    const nameOf = p => (players()[p] && players()[p].name) || '?';
+    const kindOf = () => ((room.cfg || {}).kind === 'group' ? 'group' : 'solo');
+    const cfg = () => ({ ...DEF, ...norm(room.cfg || {}), kind: kindOf() });
+    const gs = () => json(room.gs, null);
+    // 개인전: subs/solo/<학생>, 모둠전: subs/g/<학생>. 선생님은 방 전체의 subs를, 학생은 그 두 줄을 따로 듣는다.
+    const subsBy = k => (role === 'host' ? room.subs && room.subs[k] : k === 'g' ? room.subsG : room.subsS) || {};
+    const entryIn = (k, p, G) => { const e = subsBy(k)[p], v = e && json(e.d, null); return v && v.gid === G.gid && Array.isArray(v.list) ? v : null; };
+    // 이 판의 설정(비밀 수 포함). G: {gid, seed, t0}
+    const cfgx = G => { const c = cfg(); return { n: c.n, max: c.max, rounds: c.rounds, secretOf: r => B.secretFor(G.seed, r, c.n) }; };
+    const soloRun = (p, G) => { const v = entryIn('solo', p, G); return B.teamRun(cfgx(G), (v ? v.list : []).map(x => ({ ...x, by: p })), v && Array.isArray(v.st) ? v.st : [G.t0]); };
+    const teamRunOf = (k, G) => {
+      const list = []; Object.keys(players()).filter(p => groups()[p] === k).forEach(p => { const v = entryIn('g', p, G); if (v) v.list.forEach(x => list.push({ ...x, by: p })); });
+      return B.teamRun(cfgx(G), list, [G.t0]);
+    };
+
+    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function attach(c) {
+      code = c; room = {}; seen = new Set(); curKey = null; mineSub = null; detach();
+      for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
+      if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
+      else {
+        unsubs.push(store.on(R(c) + '/subs/solo', v => { room.subsS = v; schedule(); }));
+        unsubs.push(store.on(R(c) + '/subs/g', v => { room.subsG = v; schedule(); }));
+      }
+    }
+    function leave(msg) { sessionStorage.removeItem('baseball-me'); goMenu(); if (msg) toast(msg); }
+    let pend = 0;
+    const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+    cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
+
+    function route() {
+      if (current !== 'room') return;
+      let v;
+      if (!code) v = pre;
+      else if (seen.size < BASE.length) return;
+      else if (room.phase == null) return leave('방이 닫혔어요');
+      else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+      else if (role === 'host') v = gs() ? hostPlay : hostLobby;
+      else v = gs() ? playerPlay : playerLobby;
+      if (!v) return;
+      if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
+      if (v.refresh) v.refresh();
+      $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join');
+    }
+
+    const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('baseball-host-room'); await store.remove(R(code)); } };
+    const newGs = () => JSON.stringify({ gid: Math.random().toString(36).slice(2, 8), seed: Math.random().toString(36).slice(2, 10), t0: store.now() });
+    async function startGame() {
+      const ids = Object.keys(players());
+      if (!ids.length) return toast('학생이 아직 없어요');
+      if (kindOf() === 'group') {
+        const grp = groups(); if (ids.some(p => !grp[p])) return toast('모둠이 없는 학생이 있어요');
+        await store.update(R(code), { phase: 'play', gs: newGs(), subs: null });
+      } else await store.update(R(code), { gs: newGs(), subs: null }); // 개인전은 시작한 뒤에도 학생이 들어올 수 있게 방은 대기 상태로 둔다
+    }
+
+    // ───────────── 선생님: 방 설정 → 방 만들기 / 학생: 이름 쓰고 참가 ─────────────
+    const settingsHtml = c => `<label><span>자릿수</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
+      <label><span>한 판 횟수 제한</span><select id="cM">${opts(SEL.max, c.max)}</select></label>
+      <label><span>판 수</span><select id="cR">${opts(SEL.rounds, c.rounds)}</select></label>`;
+    const readCfg = () => ({ n: +$('cN').value, max: +$('cM').value, rounds: +$('cR').value });
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
+    const TITLE = { solo: '개인전', group: '모둠전' };
+    const setupView = kind => ({ id: 'setup', build() {
+      app.innerHTML = `<section class="card"><h2>${TITLE[kind]}: 방 설정</h2>
+        <p class="plan">${kind === 'solo' ? '학생 모두가 같은 수를 각자 맞혀요. 적게, 빨리 맞힌 순서로 순위를 내요.' : '모둠이 함께 같은 수를 맞혀요. 모둠은 방을 만든 뒤 대기실에서 짜요.'} 선생님은 참가하지 않고 진행만 해요.</p>
+        ${settingsHtml(DEF)}<button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
+      $('mk').onclick = async () => {
+        $('mk').disabled = true;
+        try { const c = await Room.create(store, { game: GAME, hostKey: 'baseball-host-room', cfg: { ...readCfg(), gsize: DEF.gsize, kind } }); role = 'host'; attach(c); }
+        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
+      };
+    } });
+    const joinView = c0 => ({ id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0, name: $('nm').value, meKey: 'baseball-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } });
+
+    // ───────────── 선생님: 대기실 ─────────────
+    const hostLobby = { id: 'hostLobby',
+      build() {
+        this.sig = '';
+        const g = kindOf() === 'group';
+        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
+          <section class="card"><h2>${TITLE[kindOf()]} 설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
+          <section class="card"><h2>${g ? '모둠 짜기' : '들어온 학생'} <span id="cnt" class="mute"></span></h2><div id="tm"></div><p class="mute" id="tsum"></p></section>`;
+        for (const id of ['cN', 'cM', 'cR']) $(id).onchange = () => { const nc = { ...(room.cfg || {}), ...readCfg() }; room.cfg = nc; store.set(R(code) + '/cfg', nc); };
+        $('close').onclick = closeRoom;
+        $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
+      },
+      refresh() {
+        const ids = Object.keys(players()), grp = groups(), g = kindOf() === 'group', size = cfg().gsize;
+        $('cnt').textContent = `(${ids.length}명)`;
+        if (g) {
+          const sig = JSON.stringify([ids, grp, size]);
+          if (sig !== this.sig) {
+            this.sig = sig;
+            Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, min: 2,
+              onSize: n => { room.cfg = { ...(room.cfg || {}), gsize: n }; store.set(R(code) + '/cfg', room.cfg); },
+              onRemove: id => store.remove(R(code) + '/players/' + id),
+              onChange: gr => { room.grp = Object.keys(gr).length ? gr : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
+          }
+          const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
+          const ks = Object.keys(cnt).sort((a, b) => a - b);
+          $('tsum').textContent = ks.map(k => `${k}모둠 ${cnt[k]}명`).join(' · ') || '아직 모둠이 없어요';
+          $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : `${ks.length}모둠이 겨뤄요`;
+          $('start').disabled = !ids.length || ids.some(p => !grp[p]);
+        } else {
+          $('tm').innerHTML = ids.length ? `<div class="chips">${ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-x="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('')}</div>` : '<p class="mute">QR을 찍고 들어온 학생이 여기에 나와요.</p>';
+          $('tm').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.x); });
+          $('info').textContent = ids.length ? `${ids.length}명이 풀어요. 시작한 뒤에도 학생이 더 들어올 수 있어요.` : '학생이 들어오면 시작하세요';
+          $('start').disabled = !ids.length;
+        }
+      } };
+
+    // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
+    const hostPlay = { id: 'hostPlay',
+      build() { app.innerHTML = '<div id="hp"></div>'; },
+      refresh() {
+        const G = gs(); if (!G) return; const c = cfg(), g = c.kind === 'group';
+        const rows = g ? [...new Set(Object.keys(players()).map(p => groups()[p]).filter(Boolean))].sort((a, b) => a - b).map(k => ({ id: String(k), run: teamRunOf(k, G), name: k + '모둠', sub: Object.keys(players()).filter(p => groups()[p] === k).map(nameOf).join(', ') }))
+          : Object.keys(players()).map(p => ({ id: p, run: soloRun(p, G), name: nameOf(p), sub: '' }));
+        const ranked = B.rank(rows.map(r => ({ id: r.id, solved: r.run.solved, guesses: r.run.guesses, secs: r.run.secs }))), by = {}; rows.forEach(r => { by[r.id] = r; });
+        const nDone = rows.filter(r => r.run.done).length;
+        const stat = r => r.run.done ? '끝냈어요' : `${r.run.r + 1}/${c.rounds}판 · ${r.run.cur.length + 1}번째`;
+        const ans = Array.from({ length: c.rounds }, (_, r) => `${r + 1}판: <span class="ans">${B.secretFor(G.seed, r, c.n)}</span>`).join('  ');
+        $('hp').innerHTML = `<section class="card"><div class="top"><span class="turn">${TITLE[c.kind]} · ${c.n}자리 · ${c.rounds}판${c.max ? ' · 한 판 ' + c.max + '번까지' : ''}</span><span class="turn">${rows.length && nDone === rows.length ? '모두 끝났어요' : nDone + ' / ' + rows.length + (g ? '모둠' : '명') + ' 끝'}</span></div>
+          <table class="tb"><tr><th>순위</th><th>${g ? '모둠' : '이름'}</th><th>지금</th><th class="num">맞힌 판</th><th class="num">추측 횟수</th><th class="num">걸린 시간</th></tr>${ranked.map(x => { const r = by[x.id]; return `<tr><td>${x.rank}</td><td>${esc(r.name)}${r.sub ? `<br><small class="mute">${esc(r.sub)}</small>` : ''}</td><td>${stat(r)}</td><td class="num">${x.solved}</td><td class="num">${x.solved ? x.guesses : '-'}</td><td class="num">${x.solved ? fmtSec(x.secs) : '-'}</td></tr>`; }).join('') || '<tr><td colspan="6" class="mute">아직 아무도 없어요</td></tr>'}</table>
+          <p class="mute">순위: 맞힌 판이 많은 순 → 추측 횟수가 적은 순 → 시간이 짧은 순 (맞힌 판만 계산해요)</p>
+          <div class="row"><button id="again" class="go">새 게임</button><button id="tg">${showAns ? '정답 숨기기' : '정답 보기 (선생님만)'}</button><button class="warn" id="close">방 닫기</button></div>
+          ${showAns ? `<p>${ans}</p>` : ''}</section>`;
+        $('again').onclick = () => { if (confirm('새 게임을 시작할까요? 지금 기록은 지워져요.')) store.update(R(code), { phase: 'lobby', gs: null, subs: null }); };
+        $('tg').onclick = () => { showAns = !showAns; this.refresh(); };
+        $('close').onclick = closeRoom;
+      } };
+
+    // ───────────── 학생 ─────────────
+    const playerLobby = { id: 'playerLobby',
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute" id="hint"></p><div class="chips" id="pl"></div></section>'; },
+      refresh() {
+        const g = kindOf() === 'group', t = groups()[pid];
+        $('who').textContent = g && t ? `${t}모둠이에요` : '들어왔어요!';
+        $('hint').textContent = g && !t ? '선생님이 모둠을 정하고 있어요. 잠시 기다려요.' : '선생님이 게임을 시작할 때까지 기다려요.';
+        $('pl').innerHTML = g && t ? Object.keys(players()).filter(p => groups()[p] === t).map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('') : '';
+      } };
+    const playerPlay = { id: 'playerPlay',
+      build() { this.sig = ''; app.innerHTML = '<div id="pp"></div>'; },
+      refresh() {
+        const G = gs(); if (!G) return; const c = cfg(), g = c.kind === 'group', team = groups()[pid];
+        if (g && !team) { $('pp').innerHTML = '<section class="card"><p class="mute">모둠이 없는 학생이에요. 선생님께 알려요.</p></section>'; this.sig = ''; return; }
+        if (!g) { // 개인전: 서버에 있는 내 기록을 한 번 이어받고, 그 뒤에는 이 화면이 가진 값을 쓴다
+          if (!mineSub || mineSub.gid !== G.gid) {
+            const v = entryIn('solo', pid, G);
+            mineSub = v ? { gid: G.gid, list: v.list, st: Array.isArray(v.st) ? v.st : [store.now()] } : { gid: G.gid, list: [], st: [store.now()] };
+            if (!v) saveMine();
+          }
+        }
+        const run = g ? teamRunOf(team, G) : B.teamRun(cfgx(G), mineSub.list.map(x => ({ ...x, by: pid })), mineSub.st);
+        const between = !g && !run.done && run.rounds.length > 0 && mineSub.st[run.r] == null; // 개인전: 판이 끝난 뒤 "다음 판"을 누를 때까지
+        const sig = [G.gid, run.r, run.cur.length, run.rounds.length, run.done, between].join('|');
+        if (sig === this.sig) return; this.sig = sig;
+        const last = run.rounds[run.rounds.length - 1];
+        const lastLine = last ? `<p class="mute">${run.rounds.length}판: ${last.ok ? `${last.list.length}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${B.secretFor(G.seed, run.rounds.length - 1, c.n)})`}</p>` : '';
+        if (run.done) {
+          const won = run.rounds.filter(r => r.ok);
+          $('pp').innerHTML = `<section class="card"><h2>${g ? team + '모둠 ' : ''}끝!</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${run.rounds.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.list.length}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${B.secretFor(G.seed, i, c.n)})`}</li>`).join('')}</ul><p class="mute">${won.length ? `추측 ${run.guesses}번 · ${fmtSec(run.secs)} · ` : ''}순위는 선생님 화면에서 확인해요.</p></section>`;
+        } else if (between) {
+          $('pp').innerHTML = `<section class="card"><div class="banner ${last.ok ? 'ok' : 'bad'}">${last.ok ? `맞혔어요! ${last.list.length}번 만에!` : '아쉬워요. 다음 판에서 만나요'}</div>${lastLine}<button class="go big" id="nx">${run.r + 1}판 시작</button></section>`;
+          $('nx').onclick = () => { mineSub.st[run.r] = store.now(); saveMine(); this.sig = ''; schedule(); };
+        } else {
+          $('pp').innerHTML = `<div class="grid2"><section class="card"><div class="top"><b class="turn">${g ? esc(team) + '모둠' : esc(nameOf(pid))}</b><span class="mute">${run.r + 1} / ${c.rounds}판 · ${run.cur.length + 1}번째 추측${c.max ? ` (${c.max}번까지)` : ''}</span></div>${g ? '<p class="mute">모둠원 누구나 낼 수 있어요. 함께 의논해서 해 보세요.</p>' + lastLine : ''}<div id="pd"></div></section>
+            <section class="card"><h3>${g ? '우리 모둠이 해 본 수' : '내가 해 본 수'}</h3>${hist(run.cur, c.n, g ? nameOf : null)}</section></div>${RULES}`;
+          const cur = run.cur, rr = run.r;
+          pad($('pd'), { n: c.n, submit: x => {
+            if (cur.some(y => y.g === x)) return '이미 해 본 수예요';
+            const t = store.now();
+            if (g) saveTeam(G, rr, x, t); else { mineSub.list.push({ r: rr, g: x, t }); saveMine(); }
+            this.sig = ''; schedule(); return '';
+          } });
+        }
+      } };
+    const sendErr = e => { console.error(e); toast('보내지 못했어요. 인터넷을 확인하세요'); };
+    const saveMine = () => store.set(R(code) + '/subs/solo/' + pid, { d: JSON.stringify(mineSub) }).catch(sendErr);
+    function saveTeam(G, r, g, t) {
+      const cur = room.subsG && room.subsG[pid] && json(room.subsG[pid].d, null), list = cur && cur.gid === G.gid ? cur.list : [];
+      const d = JSON.stringify({ gid: G.gid, list: [...list, { r, g, t }] });
+      room.subsG = { ...(room.subsG || {}), [pid]: { d } };
+      store.set(R(code) + '/subs/g/' + pid, { d }).catch(sendErr);
+    }
+
+    // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+    if (entry.setup) pre = setupView(entry.setup === 'group' ? 'group' : 'solo');
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try {
+        const me = JSON.parse(sessionStorage.getItem('baseball-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+    }
+    route();
+  }
+
+  const tp = Start.readTest();
+  (async () => {
+    const code = Room.paramCode();
+    if (!code) { if (tp && tp.p === 'solo') soloPractice(false, tp); else goMenu(); return; }
+    try { const c = await (await ensureStore()).get(R(code) + '/cfg'); if (c && c.kind === 'duel') return duelStudent(code); } catch (e) { console.error(e); storeP = null; }
+    enter({ join: code }); // 방 종류를 모르거나 개인전·모둠전이면 기존 참가 화면
+  })();
+})();
+</script>
+</body>
+</html>
