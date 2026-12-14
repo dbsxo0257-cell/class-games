@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포인트 경매</title>
+<style>
+  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 700 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 7em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
+  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip.jail { background: #6b3a35; }
+  .chip.out { opacity: .55; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .turn { font: 800 28px var(--serif); }
+  .timer { font: 800 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 800 30px var(--serif); text-align: center; margin: 8px 0; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
+  table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
+  details { margin: 10px 0; } summary { cursor: pointer; color: var(--mute); }
+
+  /* 땅 판 */
+  .board { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; max-width: 420px; margin: 0 auto; }
+  .board.big { max-width: 620px; gap: 8px; }
+  .land { aspect-ratio: 1; border: 3px dashed var(--slab); border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; background: rgba(255,255,255,.55); }
+  .land small { position: absolute; top: 3px; left: 7px; font-size: 14px; color: var(--mute); }
+  .land b { font: 800 34px var(--serif); }
+  .big .land b { font-size: 52px; } .big .land small { font-size: 17px; }
+  .land.own { border-style: solid; border-color: var(--edge); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .land.own small { color: rgba(255,255,255,.9); }
+  .land.void b { color: var(--slab); }
+  .land.cur { outline: 4px solid var(--lichen); outline-offset: 2px; background: #FFF8DC; }
+  .t0 { background: #D6322E; } .t1 { background: #2F7FD0; } .t2 { background: #2E9E5B; } .t3 { background: #E8710A; }
+  .t4 { background: #8B4FC4; } .t5 { background: #C0508A; } .t6 { background: #1C9AA0; } .t7 { background: #7A6A2A; }
+  .tag { display: inline-block; min-width: 1.9em; text-align: center; border-radius: 6px; color: #fff; padding: 0 6px; font-weight: 800; }
+  .chip.now { background: var(--lichen); color: #fff; }
+  .bidpad .row { justify-content: center; }
+  .bidpad input[type=number] { font: 800 40px var(--serif); width: 5.2em; text-align: center; color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 12px; padding: 6px; }
+  .pts { font: 800 28px var(--serif); color: var(--lichen); }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .land b { font-size: 28px; } .big .land b { font-size: 36px; } }
+</style>
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>포인트 경매</h1><span class="mute" id="sub"></span>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/start.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+  const R = c => 'rooms/' + c, LET = Auction.LETTERS;
+  let current = null, cleanup = () => {}, storeP = null;
+  const ensureStore = () => storeP || (storeP = Store.open());
+  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
+    <li>땅을 한 칸씩 경매해요. 팀마다 비밀로 포인트를 적어 내요.</li>
+    <li>가장 높은 포인트를 낸 팀이 그 땅을 얻어요. 못 얻어도 낸 포인트는 사라져요.</li>
+    <li>가장 높은 포인트가 같으면 그 팀들은 땅을 못 얻고, 그다음으로 높은 팀이 얻어요.</li>
+    <li>마지막 땅은 남은 포인트를 전부 내요.</li>
+    <li>한 줄 빙고(가로·세로·대각선)를 만들면 바로 이겨요. 빙고가 없으면 땅이 가장 많은 팀이 이겨요. 같으면 남은 포인트가 많은 팀이 이겨요.</li></ul></details>`;
+  const SEL = {
+    tn: [2, 3, 4, 5, 6, 7, 8].map(n => [n, n + '팀']),
+    pts: [50, 100, 150, 200].map(n => [n, n + '포인트']),
+    n: [[4, '4×4 (땅 16칸, 4칸 빙고)'], [3, '3×3 (땅 9칸, 3칸 빙고)']],
+    ord: [['rand', '추첨 (순서를 섞어요)'], ['seq', '1번부터 차례로']]
+  };
+  const DEF = { tn: 6, pts: 100, n: 4, ord: 'rand' };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
+  const tag = t => `<b class="tag t${LET.indexOf(t)}">${esc(t)}</b>`;
+
+  // ── 땅 판 ──
+  function boardHtml(S, big) {
+    const cur = S.st === 'end' ? 0 : Auction.landOf(S), voided = {};
+    S.hist.forEach(h => { if (!h.w) voided[h.land] = 1; });
+    return `<div class="board${big ? ' big' : ''}" style="--n:${S.n}">${Array.from({ length: S.N }, (_, i) => {
+      const l = i + 1, o = S.owner[l];
+      return `<div class="land${o ? ' own t' + LET.indexOf(o) : ''}${l === cur ? ' cur' : ''}${voided[l] ? ' void' : ''}"><small>${l}</small><b>${o ? esc(o) : voided[l] ? '✕' : ''}</b></div>`;
+    }).join('')}</div>`;
+  }
+  const resultLine = S => {
+    const h = S.hist[S.hist.length - 1]; if (!h) return '';
+    return h.w ? `${esc(h.w)}팀이 ${h.b}포인트를 내고 ${h.land}번 땅을 얻었어요!` : `${h.land}번 땅은 주인이 없어요. 가장 높은 포인트가 같아서 아무도 얻지 못했어요.`;
+  };
+  const teamTable = (S, pts, rv, members) => `<table class="tb"><tr><th>팀</th>${members ? '<th>팀원</th>' : ''}<th>땅</th><th>남은 포인트</th>${rv ? '<th>이번에 낸 포인트</th>' : ''}</tr>${S.teams.map(t =>
+    `<tr><td>${tag(t)}</td>${members ? `<td>${esc(members(t))}</td>` : ''}<td>${Auction.landsOf(S, t).length}칸</td><td>${pts[t]}</td>${rv ? `<td>${rv[t]}</td>` : ''}</tr>`).join('')}</table>`;
+  const endHtml = (S, pts, myTeam) => {
+    const r = S.res || {}, win = r.win || [], mine = myTeam && win.includes(myTeam);
+    return `<div class="banner ${myTeam ? (mine ? 'ok' : 'bad') : 'ok'}">${win.length ? win.map(t => esc(t) + '팀').join(', ') + ' 승리!' : '게임이 끝났어요'}</div>
+      <p class="mute" style="text-align:center">${esc(r.why || '')}${myTeam ? (mine ? ' · 우리 팀이 이겼어요' : ' · 아쉽게 졌어요') : ''}</p>${teamTable(S, pts)}`;
+  };
+
+  // ── 입찰 입력 ── o: {max, last, sent(이미 낸 값|null), team(팀 안내), onSubmit(v)}
+  function bidPad(el, o) {
+    if (o.last) {
+      el.innerHTML = `<div class="bidpad"><p>마지막 땅이에요! 남은 <b>${o.max}</b>포인트를 전부 내요.</p><div class="row"><button class="go big" id="bgo"${o.sent != null ? ' disabled' : ''}>${o.sent != null ? '제출했어요' : '확인'}</button></div></div>`;
+      el.querySelector('#bgo').onclick = () => o.onSubmit(o.max);
+      return;
+    }
+    el.innerHTML = `<div class="bidpad"><div class="row"><input type="number" id="bv" inputmode="numeric" min="0" max="${o.max}" value="${o.sent != null ? o.sent : 0}" aria-label="낼 포인트"></div>
+      <div class="row"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
+      <div class="row"><button id="b0">0</button><button id="ball">전부 (${o.max})</button><button class="go big" id="bgo">제출</button></div>
+      <p class="mute" id="bm" role="status">${o.sent != null ? `낸 포인트: ${o.sent}. 마감 전에는 바꿔서 다시 낼 수 있어요.` : '낼 포인트를 정하고 제출하세요. 0도 낼 수 있어요.'}</p></div>`;
+    const inp = el.querySelector('#bv'), msg = el.querySelector('#bm');
+    const set = v => { inp.value = Math.max(0, Math.min(o.max, Math.floor(v) || 0)); };
+    el.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => set((+inp.value || 0) + +b.dataset.d); });
+    el.querySelector('#b0').onclick = () => set(0); el.querySelector('#ball').onclick = () => set(o.max);
+    el.querySelector('#bgo').onclick = () => {
+      const v = Math.floor(+inp.value);
+      if (!(v >= 0)) { msg.textContent = '0 이상의 수를 쓰세요'; return; }
+      if (v > o.max) { msg.textContent = `남은 포인트(${o.max})보다 많이 낼 수 없어요`; return; }
+      inp.value = v; msg.textContent = `${v}포인트를 냈어요.${o.live ? ' 마감 전에는 바꿔서 다시 낼 수 있어요.' : ''}`; o.onSubmit(v);
+    };
+  }
+
+  // ───────────── 첫 화면 ─────────────
+  function goMenu() {
+    cleanup(); cleanup = () => {}; current = null;
+    $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const saved = localStorage.getItem('auction-host-room');
+    if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+      if (u !== st.uid || !$('stRow')) return;
+      add(`이어서 진행하기 (${saved})`, () => enter({ resume: saved }));
+    })).catch(() => {});
+  }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function enter(entry) { cleanup(); cleanup = () => {}; current = 'room'; $('home').hidden = false; $('sub').textContent = ''; roomMode(entry); }
+
+  // ───────────── 테스트 / 학생 연습: 컴퓨터 팀과 경매 ─────────────
+  const cpuBid = (pts, left) => { const fair = pts / Math.max(1, left), r = Math.random(), f = r < .25 ? 0 : r < .8 ? .5 + Math.random() * 1.2 : 1.5 + Math.random() * 2; return Math.min(pts, Math.floor(fair * f)); };
+  function practiceView(withQr, c0) {
+    current = 'test'; $('home').hidden = !withQr;
+    const c = c0 || {}, cfg = { k: Math.min(7, Math.max(1, +c.k || 3)), pts: SEL.pts.some(o => o[0] === +c.pts) ? +c.pts : 100, n: +c.n === 3 ? 3 : 4, ord: c.ord === 'seq' ? 'seq' : 'rand' };
+    let G = null;
+    const start = () => { const teams = LET.slice(0, cfg.k + 1).split(''), g = Auction.newState(teams, cfg, Math.random); G = { S: g.S, pts: g.pts, rv: null }; };
+    function paint() {
+      const S = G.S;
+      app.innerHTML = `<section class="card"><h2>포인트 경매 연습</h2><p class="mute">나는 A팀이에요. 컴퓨터 팀 ${cfg.k}개와 땅을 두고 비밀 입찰을 해 봐요. 기록은 남지 않아요.</p>
+        ${withQr ? `<label><span>컴퓨터 팀</span><select id="cK">${opts([1, 2, 3, 4, 5, 6, 7].map(n => [n, n + '팀']), cfg.k)}</select></label>
+          <label><span>시작 포인트</span><select id="cP">${opts(SEL.pts, cfg.pts)}</select></label>
+          <label><span>땅 판</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label>
+          <label><span>땅 순서</span><select id="cO">${opts(SEL.ord, cfg.ord)}</select></label>` : ''}
+        <div class="row"><button id="rs">새로 시작</button></div></section>
+        <div class="grid2"><section class="card"><h3>땅</h3>${boardHtml(S)}</section><section class="card" id="side"></section></div>${withQr ? '<div id="prac"></div>' : ''}${RULES}`;
+      const side = $('side');
+      if (S.st === 'bid') {
+        side.innerHTML = `<h3>지금 경매: ${Auction.landOf(S)}번 땅 (${S.r + 1}/${S.N})</h3><p>내 포인트 <span class="pts">${G.pts.A}</span></p><div id="bp"></div>`;
+        bidPad($('bp'), { max: G.pts.A, last: Auction.isLast(S), sent: null, onSubmit: v => {
+          const bids = { A: v }; S.teams.slice(1).forEach(t => { bids[t] = cpuBid(G.pts[t], S.N - S.r); });
+          const r = Auction.settle(S, G.pts, bids); G = { S: r.S, pts: r.pts, rv: r.used }; paint();
+        } });
+      } else {
+        side.innerHTML = `${S.st === 'end' ? endHtml(S, G.pts, 'A') : `<div class="banner ok">${resultLine(S)}</div><h3>이번에 낸 포인트</h3>${teamTable(S, G.pts, G.rv)}`}<div class="row">${S.st === 'end' ? '<button class="go big" id="again">다시 하기</button>' : '<button class="go big" id="next">다음 땅</button>'}</div>`;
+        if (S.st === 'end') $('again').onclick = () => { start(); paint(); }; else $('next').onclick = () => { G.S = Auction.next(S); G.rv = null; paint(); };
+      }
+      $('rs').onclick = () => { start(); paint(); };
+      if (withQr) {
+        const upd = () => { cfg.k = +$('cK').value; cfg.pts = +$('cP').value; cfg.n = +$('cN').value; cfg.ord = $('cO').value; start(); paint(); };
+        ['cK', 'cP', 'cN', 'cO'].forEach(id => { $(id).onchange = upd; });
+        Start.practiceBox($('prac'), { p: 1, k: cfg.k, pts: cfg.pts, n: cfg.n, ord: cfg.ord });
+      }
+    }
+    start(); paint();
+  }
+  const testView = () => { cleanup(); cleanup = () => {}; practiceView(true, {}); };
+
+  // ───────────── 방 ─────────────
+  // entry: {setup:1} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function roomMode(entry) {
+    const GAME = 'auction', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs', 'grp'];
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    let store;
+    try { store = await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    if (current !== 'room') return;
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+    let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {}, showAll = false;
+    let room = {}, seen = new Set(), unsubs = [];
+    const players = () => room.players || {}, groups = () => room.grp || {};
+    const nameOf = p => (players()[p] && players()[p].name) || '?';
+    const cfg = () => ({ ...DEF, ...(room.cfg || {}) });
+    const gs = () => json(room.gs, null);
+    const rawBids = () => (role === 'host' ? (room.subs && room.subs.bid) : room.bids) || {};
+    const membersOf = t => Object.keys(players()).filter(p => groups()[p] === t).map(nameOf).join(', ');
+
+    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function attach(c) {
+      code = c; room = {}; seen = new Set(); curKey = null; detach();
+      for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
+      if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
+      else unsubs.push(store.on(R(c) + '/subs/bid', v => { room.bids = v; schedule(); }));
+    }
+    function leave(msg) { sessionStorage.removeItem('auction-me'); goMenu(); if (msg) toast(msg); }
+    let pend = 0;
+    const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+    cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
+
+    function route() {
+      if (current !== 'room') return;
+      let v;
+      if (!code) v = pre;
+      else if (seen.size < BASE.length) return;
+      else if (room.phase == null) return leave('방이 닫혔어요');
+      else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+      else if (role === 'host') v = room.phase === 'lobby' ? hostLobby : hostPlay;
+      else v = room.phase === 'lobby' ? playerLobby : playerPlay;
+      if (!v) return;
+      if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
+      if (v.refresh) v.refresh();
+      $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join');
+      if (role === 'host') poll();
+    }
+
+    // ── 진행(선생님 탭이 판정) ──
+    function push(G2, extra) {
+      const upd = { gs: JSON.stringify(G2), ...(extra || {}) };
+      room.gs = upd.gs;
+      store.update(R(code), upd).catch(e => { console.error(e); toast('저장하지 못했어요. 인터넷을 확인하세요'); });
+      schedule();
+    }
+    // 이번 땅에 팀마다 마지막으로 낸 입찰 {팀: {v, t}}
+    function bidsOf(G) {
+      const out = {}, grp = groups();
+      for (const [p, e] of Object.entries(rawBids())) {
+        const v = e && json(e.d, null), t = grp[p];
+        if (v && t && v.g === G.gid && v.r === G.S.r && G.S.teams.includes(t) && Number.isFinite(+v.v) && (!out[t] || v.t >= out[t].t)) out[t] = { v: +v.v, t: v.t };
+      }
+      return out;
+    }
+    function settleNow() {
+      const G = gs(); if (!G || G.S.st !== 'bid') return;
+      const b = bidsOf(G), bids = {}; G.S.teams.forEach(t => { bids[t] = b[t] ? b[t].v : 0; });
+      const r = Auction.settle(G.S, G.pts, bids);
+      push({ S: r.S, pts: r.pts, rv: r.used, gid: G.gid }, { 'subs/bid': null });
+    }
+    function poll() {
+      const G = gs();
+      if (!G || room.phase !== 'play' || !room.subs || G.S.st !== 'bid') return;
+      const b = bidsOf(G); if (G.S.teams.every(t => b[t])) settleNow();
+    }
+    async function startGame() {
+      const ids = Object.keys(players()), grp = groups();
+      if (ids.some(p => !grp[p])) return toast('팀이 없는 학생이 있어요');
+      const teams = [...new Set(ids.map(p => grp[p]))].sort();
+      if (teams.length < 2) return toast('팀이 2개 이상 있어야 시작해요');
+      const g = Auction.newState(teams, cfg(), Math.random);
+      room.gs = JSON.stringify({ S: g.S, pts: g.pts, rv: null, gid: Math.random().toString(36).slice(2, 8) });
+      await store.update(R(code), { phase: 'play', gs: room.gs, subs: null });
+    }
+
+    // ───────────── 선생님: 방 설정 → 방 만들기 / 학생: 이름 쓰고 참가 ─────────────
+    const settingsHtml = c => `<label><span>팀 수(최대)</span><select id="cTn">${opts(SEL.tn, c.tn)}</select></label>
+      <label><span>시작 포인트</span><select id="cP">${opts(SEL.pts, c.pts)}</select></label>
+      <label><span>땅 판</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
+      <label><span>땅 순서</span><select id="cO">${opts(SEL.ord, c.ord)}</select></label>`;
+    const readCfg = () => ({ tn: +$('cTn').value, pts: +$('cP').value, n: +$('cN').value, ord: $('cO').value });
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍으면 입장해요.<br>${esc(url)}</p>`; };
+    const setupView = { id: 'setup', build() {
+      app.innerHTML = `<section class="card"><h2>모둠전: 방 설정</h2>
+        <p class="plan">팀마다 비밀로 포인트를 내서 땅을 얻어요. 선생님은 참가하지 않고 진행만 해요. 팀은 방을 만든 뒤 대기실에서 짜요.</p>
+        ${settingsHtml(DEF)}
+        <p class="mute">땅 순서를 추첨으로 하면 처음부터 한 줄 빙고로 끝나는 일을 막을 수 있어요.</p>
+        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
+      $('mk').onclick = async () => {
+        $('mk').disabled = true;
+        try { const c = await Room.create(store, { game: GAME, hostKey: 'auction-host-room', cfg: readCfg() }); role = 'host'; attach(c); }
+        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
+      };
+    } };
+    const joinView = c0 => ({ id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0, name: $('nm').value, meKey: 'auction-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } });
+
+    // ───────────── 선생님: 대기실 + 팀 짜기 ─────────────
+    const hostLobby = { id: 'hostLobby',
+      build() {
+        this.sig = '';
+        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
+          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
+          <section class="card"><h2>팀 짜기 <span id="cnt" class="mute"></span></h2><div id="tm"></div></section>`;
+        for (const id of ['cTn', 'cP', 'cN', 'cO']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); this.refresh(); };
+        $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('auction-host-room'); await store.remove(R(code)); } };
+        $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
+      },
+      refresh() {
+        const ids = Object.keys(players()), grp = groups(), tn = cfg().tn, letters = LET.slice(0, tn).split('');
+        const setGrp = g => { Object.keys(g).forEach(k => { if (!g[k]) delete g[k]; }); room.grp = Object.keys(g).length ? g : null; store.set(R(code) + '/grp', room.grp); schedule(); };
+        $('cnt').textContent = `(${ids.length}명)`;
+        const sig = JSON.stringify([ids, grp, tn]);
+        if (sig !== this.sig) {
+          this.sig = sig;
+          $('tm').innerHTML = `<div class="row"><button class="go" id="auto">자동으로 섞기</button><button id="clr">모두 지우기</button><span class="mute">팀 ${tn}개로 나눠요. 직접 고르려면 이름 옆에서 팀을 고르세요.</span></div>
+            <table class="tb">${ids.map(p => `<tr><td>${esc(nameOf(p))}</td><td><select data-p="${esc(p)}"><option value="">팀 없음</option>${letters.map(l => `<option value="${l}"${grp[p] === l ? ' selected' : ''}>${l}팀</option>`).join('')}</select></td>
+              <td><button data-x="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">내보내기</button></td></tr>`).join('') || '<tr><td class="mute">아직 아무도 없어요. QR을 보여 주세요.</td></tr>'}</table><p class="mute" id="tsum"></p>`;
+          $('auto').onclick = () => { const g = {}; Auction.shuffle(ids, Math.random).forEach((p, i) => { g[p] = letters[i % tn]; }); setGrp(g); };
+          $('clr').onclick = () => setGrp({});
+          $('tm').querySelectorAll('[data-p]').forEach(s => { s.onchange = () => { const g = { ...groups() }; g[s.dataset.p] = s.value; setGrp(g); }; });
+          $('tm').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.x); });
+        }
+        const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
+        const teams = Object.keys(cnt).sort(), free = ids.filter(p => !grp[p]).length;
+        $('tsum').textContent = (teams.map(t => `${t}팀 ${cnt[t]}명`).join(' · ') || '아직 팀이 없어요') + (free ? ` · 팀 없는 학생 ${free}명` : '');
+        $('info').textContent = !ids.length ? '학생이 들어오면 팀을 짜세요' : free ? '모든 학생에게 팀을 정해 주세요' : teams.length < 2 ? '팀이 2개 이상 있어야 시작해요' : `${teams.length}팀이 겨뤄요`;
+        $('start').disabled = !ids.length || free > 0 || teams.length < 2;
+      } };
+
+    // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
+    const hostPlay = { id: 'hostPlay',
+      build() { app.innerHTML = '<div id="hp"></div>'; },
+      refresh() {
+        const G = gs(); if (!G) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
+        const S = G.S, b = S.st === 'bid' ? bidsOf(G) : {};
+        let head = '', ctl = '';
+        if (S.st === 'bid') {
+          head = `<div class="top"><span class="turn">${Auction.landOf(S)}번 땅 경매 (${S.r + 1}/${S.N})</span><span class="turn">${Object.keys(b).length} / ${S.teams.length}팀 제출</span></div>`;
+          ctl = '<button class="go" id="close">마감하고 공개</button><button class="warn" id="stop">게임 끝내기</button>';
+        } else if (S.st === 'reveal') {
+          head = `<div class="banner ok">${resultLine(S)}</div>`;
+          ctl = '<button class="go big" id="next">다음 땅</button><button class="warn" id="stop">게임 끝내기</button>';
+        } else {
+          head = endHtml(S, G.pts);
+          ctl = '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>';
+        }
+        const chips = S.teams.map(t => `<span class="chip${S.st === 'bid' && b[t] ? ' now' : ''}">${tag(t)} ${esc(membersOf(t))}${S.st === 'bid' && b[t] ? ' ✔' : ''}</span>`).join('');
+        $('hp').innerHTML = `${head}<div style="margin:10px 0">${boardHtml(S, true)}</div><section class="card"><div class="chips">${chips}</div>
+          ${showAll && S.st !== 'end' ? teamTable(S, G.pts, S.st === 'reveal' ? G.rv : null, membersOf) : ''}
+          <div class="row">${ctl}${S.st === 'end' ? '' : `<button id="tg">${showAll ? '점수표 숨기기' : '점수표 보기 (프로젝터에 보여요)'}</button>`}</div></section>`;
+        const on = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
+        on('close', settleNow);
+        on('next', () => { const g = gs(); if (g && g.S.st === 'reveal') push({ ...g, S: Auction.next(g.S), rv: null }); });
+        on('stop', () => { if (confirm('게임을 끝낼까요?')) { const g = gs(), f = Auction.finish(g.S, g.pts); push({ ...g, S: { ...g.S, st: 'end', res: { win: f.win, why: '선생님이 게임을 끝냈어요. ' + f.why } } }); } });
+        on('tg', () => { showAll = !showAll; this.refresh(); });
+        on('again', () => store.update(R(code), { phase: 'lobby', gs: null, subs: null }));
+        on('close2', async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('auction-host-room'); await store.remove(R(code)); } });
+      } };
+
+    // ───────────── 학생 ─────────────
+    const playerLobby = { id: 'playerLobby',
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute" id="hint"></p><div class="chips" id="pl"></div></section>'; },
+      refresh() {
+        const t = groups()[pid];
+        $('who').textContent = t ? `${t}팀이에요` : '들어왔어요!';
+        $('hint').textContent = t ? '선생님이 게임을 시작할 때까지 기다려요. 팀원과 작전을 세워 보세요.' : '선생님이 팀을 정하고 있어요. 잠시 기다려요.';
+        const mates = Object.keys(players()).filter(p => t && groups()[p] === t);
+        $('pl').innerHTML = mates.map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('');
+      } };
+    const playerPlay = { id: 'playerPlay',
+      build() {
+        this.sig = {};
+        app.innerHTML = `<section class="card"><div class="top"><b class="turn" id="who"></b><span class="pts" id="pt"></span></div><div id="act"></div></section><section class="card" id="bd"></section>`;
+      },
+      refresh() {
+        const G = gs(); if (!G) return;
+        const S = G.S, team = groups()[pid], mypts = team ? G.pts[team] : 0, bids = team && S.st === 'bid' ? bidsOf(G) : {}, sent = team && bids[team] ? bids[team].v : null;
+        const chg = (key, val, fn) => { if (this.sig[key] !== val) { this.sig[key] = val; fn(); } };
+        $('who').innerHTML = team ? `${tag(team)} 팀` : '팀 없음';
+        $('pt').textContent = team ? `남은 포인트 ${mypts}` : '';
+        chg('act', [G.gid, S.st, S.r, team, sent, mypts].join('|'), () => {
+          const act = $('act'); act.innerHTML = '';
+          if (!team) act.innerHTML = '<p class="mute">팀이 없는 학생이에요. 선생님께 알려요.</p>';
+          else if (S.st === 'bid') {
+            act.innerHTML = `<h3>지금 경매: ${Auction.landOf(S)}번 땅 (${S.r + 1}/${S.N})</h3><div id="bp"></div><p class="mute">팀원 누구나 낼 수 있고, 마지막으로 낸 것이 우리 팀 입찰이에요. 모든 팀이 내면 자동으로 공개돼요.</p>`;
+            bidPad($('bp'), { max: mypts, last: Auction.isLast(S), sent, live: true, onSubmit: v => store.set(R(code) + '/subs/bid/' + pid, { d: JSON.stringify({ g: G.gid, r: S.r, v, t: store.now() }) }).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }) });
+          } else if (S.st === 'reveal') {
+            const h = S.hist[S.hist.length - 1], mine = h && h.w === team;
+            act.innerHTML = `<div class="banner ${mine ? 'ok' : ''}">${resultLine(S)}</div><p class="mute" style="text-align:center">${mine ? '우리 팀이 얻었어요!' : '선생님이 다음 땅으로 넘어갈 때까지 기다려요.'}</p>`;
+          } else act.innerHTML = endHtml(S, G.pts, team);
+        });
+        chg('bd', JSON.stringify([S.owner, S.r, S.st]), () => { $('bd').innerHTML = `<h3>땅</h3>${boardHtml(S)}`; });
+      } };
+
+    // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+    if (entry.setup) pre = setupView;
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try {
+        const me = JSON.parse(sessionStorage.getItem('auction-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+    }
+    route();
+  }
+
+  const tp = Start.readTest();
+  if (Room.paramCode()) enter({ join: Room.paramCode() }); else if (tp && tp.p) practiceView(false, tp); else goMenu();
+})();
+</script>
+</body>
+</html>
