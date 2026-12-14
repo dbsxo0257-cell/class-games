@@ -126,7 +126,29 @@
     return rows;
   }
 
-  const Match = { shuffle, pairUp, roundRobin, standings, tourNew, tourPrepare, tourReshuffle, tourStart, tourResult, tourEnd, knockoutRanks };
+  // 모둠 자동 나누기: size명씩 되도록 나누고 모둠 크기 차이는 1명 이하. min명보다 작은 모둠이 안 생기게 모둠 수를 줄인다.
+  // 돌려주는 값: {학생id: 모둠 번호(1부터)}
+  function makeGroups(ids, size, min = 2, rng = Math.random) {
+    const a = shuffle(ids, rng), n = a.length, out = {};
+    if (!n) return out;
+    const k = Math.max(1, Math.min(Math.round(n / Math.max(1, size)), Math.floor(n / Math.max(1, min))));
+    a.forEach((id, i) => { out[id] = (i % k) + 1; });
+    return out;
+  }
+
+  // 모둠 순위: 모둠 평균 맞힌 수(높을수록) → 같으면 평균 걸린 시간(짧을수록). stat: {id:{right,secs}}. 기록 없는 학생은 0점으로 센다.
+  function groupRank(ids, groups, stat) {
+    const g = {};
+    ids.forEach(id => { const n = groups[id]; if (n) (g[n] = g[n] || []).push(id); });
+    const rows = Object.keys(g).map(n => {
+      const m = g[n], s = m.map(id => stat[id]).filter(Boolean);
+      return { g: +n, size: m.length, avg: m.reduce((a, id) => a + (stat[id] ? stat[id].right : 0), 0) / m.length, secs: s.length ? s.reduce((a, x) => a + x.secs, 0) / s.length : Infinity };
+    }).sort((a, b) => b.avg - a.avg || a.secs - b.secs || a.g - b.g);
+    rows.forEach((r, i) => { const q = rows[i - 1]; r.rank = q && q.avg === r.avg && q.secs === r.secs ? q.rank : i + 1; });
+    return rows;
+  }
+
+  const Match = { shuffle, pairUp, roundRobin, standings, makeGroups, groupRank, tourNew, tourPrepare, tourReshuffle, tourStart, tourResult, tourEnd, knockoutRanks };
   root.Match = Match;
   if (typeof module !== 'undefined') module.exports = Match;
 })(globalThis);

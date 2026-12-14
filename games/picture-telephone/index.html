@@ -67,6 +67,7 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
+<link rel="stylesheet" href="../../shared/start.css">
 </head>
 <body>
 <header>
@@ -81,6 +82,8 @@
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
 <script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/start.js"></script>
 <script src="engine.js"></script>
 <script src="words.js"></script>
 <script src="draw.js"></script>
@@ -91,8 +94,8 @@
   const R = c => 'rooms/' + c;
   const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
   const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }; // 받침 있으면 을, 없으면 를
-  const DEFAULT_CFG = { group: 0, wordMode: 'list', words: '', steps: 0, drawSec: 60, guessSec: 30 };
-  const LISTEN = ['hostUid', 'phase', 'round', 'deadline', 'cfg', 'players', 'groups', 'words', 'steps'];
+  const DEFAULT_CFG = { kind: 'whole', wordMode: 'list', words: '', steps: 0, drawSec: 60, guessSec: 30 };
+  const LISTEN = ['hostUid', 'phase', 'round', 'deadline', 'cfg', 'players', 'groups', 'gmap', 'words', 'steps'];
 
   let store;
   try { store = await Store.open(); }
@@ -104,11 +107,13 @@
   let code = null, role = null, pid = null, curKey = null, advancing = false, lastAdv = '', pre = null;
   let room = {}, seen = new Set(), unsubs = [], unDone = null, rafId = 0, editor = null;
   const sentRound = new Set();
+  let practiceTimer = 0;
 
   const players = () => room.players || {};
   const nameOf = p => (players()[p] && players()[p].name) || '?';
   const groups = () => { try { return room.groups ? JSON.parse(room.groups) : []; } catch (e) { return []; } };
   const myGroup = () => groups().find(g => g.includes(pid)) || [];
+  const gmap = () => { try { return room.gmap ? JSON.parse(room.gmap) : {}; } catch (e) { return {}; } };
   const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
   const dl = sec => (sec ? store.now() + sec * 1000 : 0);
   const stepSec = r => (r === 0 ? cfg().guessSec : E.stepType(r) === 'draw' ? cfg().drawSec : cfg().guessSec);
@@ -137,7 +142,7 @@
     unDone = store.on(R(code) + '/done/' + (room.round || 0), v => { room.done = v || {}; schedule(); });
   }
   function leave(msg) {
-    detach(); code = role = pid = null; curKey = null; editor = null;
+    clearInterval(practiceTimer); detach(); code = role = pid = null; curKey = null; editor = null;
     sessionStorage.removeItem('tele-me'); pre = home;
     if (msg) toast(msg);
     schedule();
@@ -157,7 +162,7 @@
     const k = v.key ? v.key() : v.id;
     if (k !== curKey) { curKey = k; editor = null; app.innerHTML = ''; v.build(); }
     if (v.refresh) v.refresh();
-    $('home').hidden = !code || role === 'player'; // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
+    $('home').hidden = role === 'player' || (!code && (pre.id === 'home' || pre.noHome || pre.id === 'join')); // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
   }
   $('home').onclick = e => {
     e.preventDefault();
@@ -165,43 +170,44 @@
     leave();
   };
 
-  // ───────────── 처음 화면 / 선생님 방 설정 / 학생 참가 ─────────────
+  // ───────────── 첫 화면(테스트/방 만들기) / 방 종류 / 선생님 방 설정 / 학생 참가 ─────────────
   const home = {
     id: 'home',
     build() {
-      app.innerHTML = `<div class="grid2">
-        <section class="card"><h2>선생님</h2><p class="mute">게임 설정을 하고 방을 만들면, 학생들이 찍을 QR이 나와요. 선생님은 참가하지 않고 진행만 해요.</p>
-          <button class="go big" id="mk">방 설정하기</button><div id="resume" style="margin-top:14px"></div></section>
-        <section class="card"><h2>학생</h2><p class="mute">선생님 화면의 QR을 찍으면 바로 들어올 수 있어요.</p>
-          <button id="jn0">방 코드로 참가</button></section></div>`;
-      $('mk').onclick = () => { pre = setupView; route(); };
-      $('jn0').onclick = () => { pre = joinView(''); route(); };
+      const add = Start.first(app, { onTest: () => { pre = testView; route(); }, onRoom: () => { pre = roomMenu; route(); }, onJoin: () => { pre = joinView(''); route(); } });
       const saved = localStorage.getItem('tele-host-room');
       if (saved) store.get(R(saved) + '/hostUid').then(u => {
-        if (u !== store.uid || curKey !== 'home' || !$('resume')) return;
-        $('resume').innerHTML = `<button id="rs">이어서 진행하기 (${esc(saved)})</button>`;
-        $('rs').onclick = () => { role = 'host'; attach(saved); };
+        if (u !== store.uid || curKey !== 'home' || !$('stRow')) return;
+        add(`이어서 진행하기 (${saved})`, () => { role = 'host'; attach(saved); });
       });
     }
   };
-  const setupView = {
-    id: 'setup',
+  const roomMenu = {
+    id: 'roomMenu',
     build() {
-      app.innerHTML = `<section class="card"><h2>게임 설정</h2>${settingsHtml(DEFAULT_CFG)}
-        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다.</p>
+      Start.pick(app, { title: '방 만들기', desc: '어떤 방식으로 할까요?', onPick: id => { pre = setupView(id); route(); }, items: [
+        { id: 'group', title: '모둠전', desc: '모둠마다 따로 한 판씩 해요. 모둠은 직접 짜거나 자동으로 섞어요.' },
+        { id: 'whole', title: '단체전', desc: '반 전체가 한 판이에요. 노트가 사람 수만큼 돌아요.' }] });
+    }
+  };
+  function setupView(kind) { // 'group'(모둠전) | 'whole'(단체전)
+    return { id: 'setup' + kind, build() {
+      app.innerHTML = `<section class="card"><h2>${kind === 'group' ? '모둠전' : '단체전'}: 방 설정</h2>
+        <p class="plan">${kind === 'group' ? '모둠마다 따로 한 판씩 해요. 모둠은 방을 만든 뒤에 짜요.' : '반 전체가 한 판이에요.'}</p>${settingsHtml(DEFAULT_CFG)}
+        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
         <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
       $('cWords').hidden = true;
-      $('cMode').onchange = () => { $('cWords').hidden = readCfg().wordMode !== 'teacher'; };
+      $('cMode').onchange = () => { $('cWords').hidden = readCfg(kind).wordMode !== 'teacher'; };
       $('mk').onclick = async () => {
         $('mk').disabled = true;
         try {
-          const c = await Room.create(store, { game: 'tele', hostKey: 'tele-host-room', cfg: readCfg() });
+          const c = await Room.create(store, { game: 'tele', hostKey: 'tele-host-room', cfg: readCfg(kind) });
           await store.update(R(c), { round: 0, deadline: 0 });
           role = 'host'; attach(c);
         } catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
       };
-    }
-  };
+    } };
+  }
   function joinView(c0) {
     return { id: 'join', build() {
       app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
@@ -221,7 +227,6 @@
 
   // ───────────── 로비 ─────────────
   const OPT = {
-    group: [[0, '전체가 한 판'], [3, '3명씩 모둠'], [4, '4명씩 모둠'], [5, '5명씩 모둠'], [6, '6명씩 모둠']],
     draw: [[30, '30초'], [45, '45초'], [60, '60초'], [90, '90초'], [120, '120초'], [0, '제한 없음']],
     guess: [[15, '15초'], [20, '20초'], [30, '30초'], [45, '45초'], [60, '60초'], [0, '제한 없음']],
     steps: [[0, '자동 (최대 6)'], [3, '3단계'], [4, '4단계'], [5, '5단계'], [6, '6단계'], [7, '7단계'], [8, '8단계']]
@@ -229,9 +234,15 @@
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
   const WORD_MODES = { list: '기본 단어 목록', teacher: '선생님이 입력', self: '학생이 각자 입력' };
   const chips = (ids, withX) => ids.map(p => `<span class="chip${room.done && room.done[p] ? ' done' : ''}">${esc(nameOf(p))}${withX ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
-  const planText = c => {
-    const n = Object.keys(players()).length, p = E.plan(n, c.group, c.steps);
-    return p ? `${n}명 → 모둠 ${p.sizes.length}개 (${[...new Set(p.sizes)].map(s => s + '명').join(', ')}) · ${p.steps}단계` : `${n}명 · 3명 이상 모여야 시작할 수 있어요`;
+  const plan = c => { // 시작할 수 있는지와 안내 문구
+    const ids = Object.keys(players()), n = ids.length;
+    if (c.kind === 'group') {
+      const r = E.groupsFromMap(ids, gmap());
+      if (r.groups) { const sizes = r.groups.map(g => g.length); return { ok: true, text: `${n}명 → 모둠 ${sizes.length}개 (${[...new Set(sizes)].map(s => s + '명').join(', ')}) · ${E.resolveSteps(sizes, c.steps)}단계` }; }
+      return { ok: false, text: r.error === 'missing' ? (Object.keys(gmap()).length ? `모둠이 없는 학생이 ${r.ids.length}명 있어요` : '모둠을 짜 주세요') : r.error === 'small' ? `${r.nums.join(', ')}모둠은 ${E.MIN_GROUP}명 이상이어야 해요` : '학생이 들어오면 모둠을 짜 주세요' };
+    }
+    const p = E.plan(n, 0, c.steps);
+    return p ? { ok: true, text: `${n}명이 한 판 · ${p.steps}단계` } : { ok: false, text: `${n}명 · ${E.MIN_GROUP}명 이상 모여야 시작할 수 있어요` };
   };
 
   function freshGame() { // 새 판을 시작하기 전에 지난 판의 임시 기록을 지운다
@@ -239,8 +250,7 @@
     Object.keys(sessionStorage).filter(k => k.startsWith('tele-draft-')).forEach(k => sessionStorage.removeItem(k));
   }
 
-  const settingsHtml = c => `<label><span>모둠</span><select id="cGroup">${opts(OPT.group, c.group)}</select></label>
-          <h3>제시어</h3><div class="radios" id="cMode">${Object.entries(WORD_MODES).map(([k, t]) => `<label><input type="radio" name="wm" value="${k}"${c.wordMode === k ? ' checked' : ''}> ${t}</label>`).join('')}</div>
+  const settingsHtml = c => `<h3 style="margin-top:0">제시어</h3><div class="radios" id="cMode">${Object.entries(WORD_MODES).map(([k, t]) => `<label><input type="radio" name="wm" value="${k}"${c.wordMode === k ? ' checked' : ''}> ${t}</label>`).join('')}</div>
           <textarea id="cWords" placeholder="한 줄에 단어 하나씩 써 주세요" aria-label="선생님이 입력한 제시어" maxlength="5000">${esc(c.words || '')}</textarea>
           <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, c.drawSec)}</select></label>
           <label><span>추측 시간</span><select id="cGuess">${opts(OPT.guess, c.guessSec)}</select></label>
@@ -250,17 +260,18 @@
   const hostLobby = {
     id: 'hostLobby',
     build() {
-      freshGame();
-      const c = cfg();
+      freshGame(); this.gsig = ''; this.gsize = 4;
+      const c = cfg(), group = c.kind === 'group';
       app.innerHTML = `<div class="grid2">
         <section class="card"><h2>학생 입장</h2>${qrBox()}
           <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
           <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>게임 설정</h2>
+        <section class="card"><h2>${group ? '모둠전' : '단체전'} 설정</h2>
           ${settingsHtml(c)}
-          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
-      let t; const save = () => store.set(R(code) + '/cfg', readCfg());
-      for (const id of ['cGroup', 'cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
+          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>
+        ${group ? '<section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">모둠마다 3명 이상이어야 해요. 시작하면 모둠이 정해져요.</p></section>' : ''}`;
+      let t; const save = () => store.set(R(code) + '/cfg', readCfg(c.kind));
+      for (const id of ['cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
       $('cMode').onchange = () => { save(); this.refresh(); };
       $('cWords').oninput = () => { clearTimeout(t); t = setTimeout(save, 400); };
       $('start').onclick = start;
@@ -268,16 +279,24 @@
       $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
     },
     refresh() {
-      const ids = Object.keys(players()), c = readCfg();
+      const ids = Object.keys(players()), c = readCfg(cfg().kind);
       $('cnt').textContent = `(${ids.length}명)`;
       $('chips').innerHTML = chips(ids, true) || '<span class="mute">아직 아무도 없어요</span>';
       $('cWords').hidden = c.wordMode !== 'teacher';
-      $('plan').textContent = planText(c);
-      $('start').disabled = ids.length < E.MIN_GROUP;
+      if (c.kind === 'group') {
+        const sig = JSON.stringify([ids, room.gmap, this.gsize]);
+        if (sig !== this.gsig) {
+          this.gsig = sig;
+          Start.groupAssign($('grp'), { ids, nameOf, groups: gmap(), size: this.gsize, min: E.MIN_GROUP,
+            onChange: g => { room.gmap = JSON.stringify(g); store.set(R(code) + '/gmap', room.gmap); this.refresh(); },
+            onSize: n => { this.gsize = n; } });
+        }
+      }
+      const p = plan(c); $('plan').textContent = p.text; $('start').disabled = !p.ok;
     }
   };
-  function readCfg() {
-    return { group: +$('cGroup').value, wordMode: (document.querySelector('input[name=wm]:checked') || {}).value || 'list', words: $('cWords').value.slice(0, 5000),
+  function readCfg(kind) {
+    return { kind, wordMode: (document.querySelector('input[name=wm]:checked') || {}).value || 'list', words: $('cWords').value.slice(0, 5000),
       steps: +$('cSteps').value, drawSec: +$('cDraw').value, guessSec: +$('cGuess').value };
   }
 
@@ -285,17 +304,23 @@
     id: 'playerLobby',
     build() { freshGame(); app.innerHTML = `<section class="card"><h2>방 ${esc(code)}</h2><p>선생님이 시작할 때까지 기다려 주세요.</p><h3>함께하는 친구들 <span id="cnt"></span></h3><div class="chips" id="chips"></div><p class="plan" id="sum"></p></section>`; },
     refresh() {
-      const ids = Object.keys(players()), c = cfg();
+      const ids = Object.keys(players()), c = cfg(), g = gmap()[pid];
       $('cnt').textContent = `(${ids.length}명)`;
       $('chips').innerHTML = chips(ids);
-      $('sum').textContent = `제시어: ${WORD_MODES[c.wordMode]} · 그리기 ${secText(c.drawSec)} · 추측 ${secText(c.guessSec)}`;
+      $('sum').textContent = `${c.kind === 'group' ? (g ? `내 모둠: ${g}모둠 · ` : '모둠은 선생님이 정해 줄 거예요 · ') : ''}제시어: ${WORD_MODES[c.wordMode]} · 그리기 ${secText(c.drawSec)} · 추측 ${secText(c.guessSec)}`;
     }
   };
 
   async function start() {
-    const c = readCfg(), ids = Object.keys(players()), err = t => { $('e').textContent = t; };
+    const c = readCfg(cfg().kind), ids = Object.keys(players()), err = t => { $('e').textContent = t; };
     await store.set(R(code) + '/cfg', c);
-    const gs = E.splitGroups(ids, c.group);
+    let gs;
+    if (c.kind === 'group') {
+      const r = E.groupsFromMap(ids, gmap());
+      if (r.error === 'missing') return err(`모둠이 없는 학생이 있어요: ${r.ids.map(nameOf).join(', ')}`);
+      if (r.error) return err(r.error === 'small' ? `${r.nums.join(', ')}모둠은 ${E.MIN_GROUP}명 이상이어야 해요` : '모둠을 짜 주세요');
+      gs = r.groups;
+    } else gs = E.splitGroups(ids, 0);
     if (!gs) return err('3명 이상 모여야 시작할 수 있어요');
     const steps = E.resolveSteps(gs.map(g => g.length), c.steps);
     let words = null;
@@ -381,10 +406,10 @@
     }
   };
 
-  function buildPad(r) {
+  function buildPad(r, practice) {
     const draftKey = `tele-draft-${code}-${r}`;
-    editor = Draw.edit($('cv'), () => sessionStorage.setItem(draftKey, editor.json()));
-    const draft = sessionStorage.getItem(draftKey); if (draft) editor.load(draft); // 새로고침해도 그리던 그림 복구
+    editor = Draw.edit($('cv'), practice ? null : () => sessionStorage.setItem(draftKey, editor.json()));
+    const draft = practice ? null : sessionStorage.getItem(draftKey); if (draft) editor.load(draft); // 새로고침해도 그리던 그림 복구
     let color = 0, width = 1, eraser = false;
     const t = $('tools');
     t.innerHTML = Draw.COLORS.map((c, i) => `<button class="sw" data-c="${i}" style="background:${c}" aria-label="${Draw.COLOR_NAMES[i]}" aria-pressed="false"></button>`).join('') +
@@ -512,9 +537,55 @@
     show();
   }
 
+  // ───────────── 테스트: 혼자 그림 연습 (학생 연습용 QR도 같은 화면) ─────────────
+  // 방도 기록도 없이, 제시어 하나를 받아 그려 보고 내 그림을 확인한다. 그림 도구가 잘 되는지 보는 용도.
+  function practiceStart(sec, student) {
+    clearInterval(practiceTimer);
+    const word = TELE_WORDS[Math.floor(Math.random() * TELE_WORDS.length)], t0 = Date.now();
+    app.innerHTML = `<section class="card"><p class="step">그림 연습</p><div class="timer" id="tm"></div><div class="bar"><i id="tb"></i></div>
+      <div class="prompt"><b>${esc(word)}</b>${eul(word)} 그려요.</div><canvas id="cv"></canvas><div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
+    buildPad(0, true);
+    const finish = () => {
+      clearInterval(practiceTimer);
+      const strokes = Draw.parse(editor.json());
+      app.innerHTML = `<section class="card"><h2>${esc(word)}</h2><p class="mute">내가 그린 그림이에요. 실제 게임에서는 다음 친구가 이 그림을 보고 무엇인지 맞혀요.</p><div id="out"></div>
+        <div class="row" style="margin-top:14px"><button class="go big" id="again">다시 하기</button>${student ? '' : '<button id="back">설정으로</button>'}</div></section>`;
+      if (strokes.length) { const c = document.createElement('canvas'); c.width = 800; Draw.render(c, strokes); $('out').appendChild(c); } else $('out').innerHTML = '<p class="txt">(그리지 않았어요)</p>';
+      $('again').onclick = () => practiceStart(sec, student);
+      if ($('back')) $('back').onclick = () => { curKey = null; route(); };
+    };
+    $('sub').onclick = finish;
+    if (!sec) { $('tm').textContent = '시간 제한 없음'; return; }
+    const tick = () => {
+      if (!$('tm')) return clearInterval(practiceTimer); // 다른 화면으로 나갔다
+      const left = Math.max(0, sec - Math.floor((Date.now() - t0) / 1000));
+      $('tm').textContent = left + '초'; $('tm').classList.toggle('low', left <= 5); $('tb').style.width = (left / sec * 100) + '%';
+      if (!left) finish();
+    };
+    tick(); practiceTimer = setInterval(tick, 250);
+  }
+  const testView = {
+    id: 'test',
+    build() {
+      let sec = 60;
+      app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요. 그림 도구를 확인하는 용도예요. 학생들도 QR로 연습할 수 있어요.</p>
+        <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, sec)}</select></label><button class="go big" id="start">시작</button></section><div id="prac"></div>`;
+      const chg = () => { sec = +$('cDraw').value; Start.practiceBox($('prac'), { draw: sec }); };
+      $('cDraw').onchange = chg; chg();
+      $('start').onclick = () => practiceStart(sec, false);
+    }
+  };
+  function practiceIntro(o) { // 학생이 연습 QR로 들어왔을 때 (?test=...)
+    const sec = [0, 30, 45, 60, 90, 120].includes(+o.draw) ? +o.draw : 60;
+    return { id: 'practice', noHome: true, build() {
+      app.innerHTML = `<section class="card"><h2>그림 연습</h2><p>제시어 하나를 받아 그려 봐요 · 그리기 ${secText(sec)}</p><p class="mute">연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
+      $('go').onclick = () => practiceStart(sec, true);
+    } };
+  }
+
   // ── 시작: 새로고침 뒤에도 이어서 하기 ──
-  const urlCode = Room.paramCode();
-  pre = urlCode ? joinView(urlCode) : home;
+  const urlCode = Room.paramCode(), testParam = Start.readTest();
+  pre = urlCode ? joinView(urlCode) : testParam ? practiceIntro(testParam) : home;
   try {
     const me = JSON.parse(sessionStorage.getItem('tele-me') || 'null');
     if (me && (!urlCode || me.code === urlCode) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); }

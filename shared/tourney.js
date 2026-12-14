@@ -16,7 +16,7 @@
   // ───────────── 선생님: 방 설정 화면 ─────────────
   // o: {extra:{html, read()}, create(cfg)->방 코드, resume: 이어서 할 방 코드|null, onResume(code), onJoin()}
   function setup(el, o) {
-    el.innerHTML = `<section class="tcard"><h2>학생 대회 설정</h2>
+    el.innerHTML = `<section class="tcard"><h2>${esc(o.title || '학생 대회 설정')}</h2>
       ${sel('tFmt', '대진 방식', Object.entries(FMT), 'shuffle')}<p class="tmute" id="tFmtInfo"></p>
       ${sel('tSec', '수마다 시간', MOVE_SECS, 0)}
       ${o.extra ? o.extra.html : ''}

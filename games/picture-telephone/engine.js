@@ -27,6 +27,18 @@
     return sizes.map(n => s.slice(at, (at += n)));
   }
 
+  // 모둠 번호표 {학생id: 번호}로 모둠을 만든다. 모둠 없는 학생이나 3명 미만 모둠이 있으면 error. 모둠 안 순서(누가 누구에게 넘기나)는 섞는다.
+  function groupsFromMap(ids, map, rng) {
+    const by = {}, missing = ids.filter(id => !map[id]);
+    if (missing.length) return { error: 'missing', ids: missing };
+    ids.forEach(id => (by[map[id]] = by[map[id]] || []).push(id));
+    const nums = Object.keys(by).sort((a, b) => a - b);
+    if (!nums.length) return { error: 'none' };
+    const small = nums.filter(n => by[n].length < MIN_GROUP);
+    if (small.length) return { error: 'small', nums: small.map(Number) };
+    return { groups: nums.map(n => shuffle(by[n], rng)) };
+  }
+
   // 단계 수: 가장 작은 모둠 인원을 넘을 수 없다(넘으면 같은 노트를 두 번 받게 됨). 0이면 자동(최대 6).
   const resolveSteps = (sizes, want) => { const m = Math.min(...sizes); return want ? Math.max(2, Math.min(want, m)) : Math.min(6, m); };
   function plan(n, size, wantSteps) {
@@ -66,7 +78,7 @@
     return m;
   }
 
-  const Engine = { MIN_GROUP, newCode, shuffle, groupSizes, splitGroups, resolveSteps, plan, stepType, holderIdx, bookIdx, chain, cleanText, parseWordList, pickWords, wordsFromWritten };
+  const Engine = { MIN_GROUP, newCode, shuffle, groupSizes, splitGroups, groupsFromMap, resolveSteps, plan, stepType, holderIdx, bookIdx, chain, cleanText, parseWordList, pickWords, wordsFromWritten };
   root.Engine = Engine;
   if (typeof module !== 'undefined') module.exports = Engine;
 })(globalThis);

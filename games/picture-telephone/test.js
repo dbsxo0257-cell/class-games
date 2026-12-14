@@ -68,6 +68,18 @@ assert.strictEqual(wf.b, '사과'); assert.strictEqual(wf.c, '배');
 assert(wf.a && wf.a !== '', '빈 제시어는 대신 채움');
 assert(WORDS.length >= 100 && new Set(WORDS).size === WORDS.length, '기본 단어 중복 없음');
 
+// 모둠 번호표로 모둠 만들기
+{
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const ok = E.groupsFromMap(ids, { a: 1, b: 1, c: 1, d: 2, e: 2, f: 2, g: 2 });
+  assert.deepStrictEqual(ok.groups.map(g => g.length), [3, 4], '번호 순서대로 모둠, 크기는 번호표 그대로');
+  assert.deepStrictEqual([...ok.groups[0]].sort(), ['a', 'b', 'c']);
+  assert.deepStrictEqual(E.groupsFromMap(ids, { a: 1, b: 1, c: 1, d: 2, e: 2, f: 2 }), { error: 'missing', ids: ['g'] }, '모둠 없는 학생');
+  assert.deepStrictEqual(E.groupsFromMap(ids, { a: 1, b: 1, c: 1, d: 2, e: 2, f: 3, g: 3 }), { error: 'small', nums: [2, 3] }, '3명 미만 모둠');
+  assert.deepStrictEqual(E.groupsFromMap([], {}), { error: 'none' });
+  assert.deepStrictEqual(E.groupsFromMap(['a', 'b', 'c'], { a: 5, b: 5, c: 5, z: 9 }).groups.map(g => g.length), [3], '나간 학생의 번호표는 무시');
+}
+
 // 방 코드
 for (let i = 0; i < 50; i++) assert(/^[A-HJKMNP-Z2-9]{5}$/.test(E.newCode()));
 console.log('OK');

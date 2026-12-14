@@ -63,12 +63,8 @@
   .qr svg { display: block; width: 100%; height: auto; }
   table.prog { width: 100%; border-collapse: collapse; } table.prog th { color: var(--mute); font-weight: 400; }
   table.prog td, table.prog th { padding: 6px 10px 6px 0; text-align: left; }
-  .grid3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  button.choice { text-align: left; width: 100%; padding: 18px; }
-  button.choice b { display: block; font: 800 22px var(--serif); margin-bottom: 4px; }
-  button.choice span { color: var(--mute); font-size: 16px; }
-  @media (max-width: 700px) { .grid3 { grid-template-columns: 1fr; } }
 </style>
+<link rel="stylesheet" href="../../shared/start.css">
 </head>
 <body>
 <header>
@@ -83,6 +79,8 @@
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
 <script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/start.js"></script>
 <script src="../../shared/scale.js"></script>
 <script src="../../shared/scale-view.js"></script>
 <script>
@@ -96,6 +94,7 @@
     <div class="opt"><b>문제당 시간</b><div class="seg" data-k="sec"></div></div>
     <p style="color:var(--mute);margin:16px 0">양쪽 접시에 추를 올려 <b>무게를 같게</b> 만드세요. 정해진 개수의 추를 <b>모두</b> 써야 합니다. 추 무게는 1~20입니다.</p>
     <button class="go big" id="start">시작</button>
+    <div id="prac"></div>
   </section>
 
   <section id="play" hidden>
@@ -122,22 +121,39 @@
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    app.innerHTML = `<h2>어떻게 풀까요?</h2><div class="grid3">
-      <button class="card choice" id="m1"><b>학생 각자 혼자 풀기</b><span>학생이 QR로 들어와 각자 혼자 풀고, 선생님 화면에서 진행 상황을 봐요.</span></button>
-      <button class="card choice" id="m2"><b>학생 함께 풀기 (온라인)</b><span>QR로 모여 차례대로 추를 한 개씩 올리거나 빼요.</span></button></div>
-      <div class="row" id="rsbox" style="margin-top:4px"><button id="jn0">학생이에요 (방 코드로 참가)</button></div>`;
-    $('m1').onclick = () => enter({ setup: 'solo' }); $('m2').onclick = () => enter({ setup: 'team' }); $('jn0').onclick = () => enter({ join: '' });
+    const add = Start.first(app, { onTest: testSolo, onRoom: roomMenu, onJoin: () => enter({ join: '' }) });
     const saved = localStorage.getItem('scale-host-room');
     if (saved) ensureStore().then(st => st.get('rooms/' + saved + '/hostUid').then(u => {
-      if (u !== st.uid || !$('rsbox')) return;
-      const b = document.createElement('button'); b.textContent = `이어서 진행하기 (${saved})`; b.onclick = () => enter({ resume: saved }); $('rsbox').prepend(b);
+      if (u !== st.uid || !$('stRow')) return;
+      add(`이어서 진행하기 (${saved})`, () => enter({ resume: saved }));
     })).catch(() => {});
   }
-  // entry: {setup:'solo'|'team'} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  function testSolo() { // 테스트: 선생님 혼자 해 보기 + 학생 연습용 QR
+    cleanup(); current = 'test'; $('home').hidden = false;
+    cleanup = soloMode(null, {});
+  }
+  function roomMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu'; $('home').hidden = false;
+    Start.pick(app, { title: '방 만들기', desc: '어떤 방식으로 할까요?', onPick: id => enter({ setup: id }), items: [
+      { id: 'indiv', title: '개인전', desc: '학생이 각자 혼자 풀어요. 선생님 화면에 진행표가 떠요.' },
+      { id: 'group', title: '모둠전', desc: '학생이 각자 풀고, 모둠의 평균 점수로 순위를 매겨요. 모둠은 직접 짜거나 자동으로 섞어요.' },
+      { id: 'chal', title: '도전모드', desc: '곧 열려요.', soon: true }] });
+  }
+  // entry: {setup:'indiv'|'group'} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
   function enter(entry) {
     cleanup(); cleanup = () => {}; current = 'room';
     $('home').hidden = false; $('sub').textContent = '';
     roomMode(entry);
+  }
+  // 학생 연습용 링크(?test=...): 설정이 주소에 들어 있어서 방도 기록도 없다
+  const LV = { 1: '쉬움 · 추 2종류', 2: '보통 · 추 3~4종류', 3: '어려움 · 추 5~6종류', 4: '도전 · 추 7~8종류' };
+  function practice(o) {
+    const pk = (v, list, d) => (list.includes(+v) ? +v : d);
+    const f = { count: pk(o.count, [0, 5, 10, 20], 5), level: pk(o.level, [1, 2, 3, 4], 1), qSec: pk(o.sec, [0, 30, 60, 90, 120], 0) };
+    current = 'test';
+    app.innerHTML = `<section class="card"><h2>연습하기</h2><p>${LV[f.level]} · ${f.count ? f.count + '문제' : '끝없이'} · 문제 시간 ${f.qSec ? f.qSec + '초' : '제한 없음'}</p>
+      <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
+    $('go').onclick = () => { cleanup = soloMode(f, {}); };
   }
   $('home').onclick = e => { e.preventDefault(); goMenu(); };
 
@@ -156,6 +172,7 @@
       const b = e.target.closest('button'); if (!b) return;
       cfg[k] = +b.dataset.v;
       box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      if (!fixed) prac();
     };
   }
 
@@ -216,8 +233,8 @@
   $('giveup').onclick = () => { if (state === 'play') finish(false); };
   $('next').onclick = () => { if (state === 'play') return; if (cfg.count && idx >= cfg.count) end(); else nextQuestion(); };
   $('quit').onclick = end; // 풀고 있던 문제는 기록하지 않는다
-  Object.assign(cfg, { count: fixed.count, level: fixed.level, sec: fixed.qSec });
-  $('toSetup').hidden = true; start();
+  const prac = () => Start.practiceBox($('prac'), { count: cfg.count, level: cfg.level, sec: cfg.sec });
+  if (fixed) { Object.assign(cfg, { count: fixed.count, level: fixed.level, sec: fixed.qSec }); $('toSetup').hidden = true; start(); } else prac();
   return () => clearInterval(tick);
   }
 
@@ -225,11 +242,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const R = c => 'rooms/' + c;
   const GAME = 'scale';
-  const DEFAULT_CFG = { kind: 'team', count: 5, level: 1, qSec: 120, tSec: 30 };
   const SOLO_CFG = { kind: 'solo', count: 5, level: 1, qSec: 0 };
-  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'order', 'turn', 'seq', 'qi', 'q', 'counts', 'score', 'results', 'qDeadline', 'tDeadline', 'resumeAt', 'banner', 'last'];
+  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'groups'];
   const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
-  const cleanText = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 
   app.innerHTML = '<p class="mute">연결하는 중…</p>';
   let store;
@@ -239,28 +254,20 @@
   Store.sweep(store).catch(e => console.error(e)); // 하루 지난 내 방 정리
   $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
 
-  let code = null, role = null, pid = null, curKey = null, timer = 0, view = null, viewQ = null, pre = null, stopLocal = () => {};
-  let room = {}, seen = new Set(), unsubs = [], unSubs = null, watchSeq = null;
-  let sol = null, handled = -1, sentSeq = -1, solFor = null; // 선생님 화면에서만 쓰는 값
+  let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {};
+  let room = {}, seen = new Set(), unsubs = [];
 
   const players = () => room.players || {};
   const nameOf = p => (players()[p] && players()[p].name) || '?';
-  const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
-  const order = () => json(room.order, []);
-  const curPid = () => order()[room.turn || 0];
-  const q = () => json(room.q, null);
-  const counts = () => json(room.counts, []);
-  const rem = d => (d ? Math.ceil((d - store.now()) / 1000) : null);
-  const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
+  const cfg = () => ({ ...SOLO_CFG, ...(room.cfg || {}) });
   const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
 
   // ── 방 연결 ──
-  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unSubs) unSubs(); unSubs = null; watchSeq = null; clearInterval(timer); }
+  function detach() { unsubs.forEach(f => f()); unsubs = []; }
   function attach(c) {
     code = c; room = {}; seen = new Set(); curKey = null; detach();
-    for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); if (k === 'seq' && role === 'host') watchActs(); schedule(); }));
+    for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
     if (role === 'host') unsubs.push(store.on(R(c) + '/subs/solo', v => { room.prog = v; schedule(); })); // 학생 혼자 풀기 진행 상황
-    timer = setInterval(tick, 250);
   }
   function leave(msg) { sessionStorage.removeItem('scale-me'); goMenu(); if (msg) toast(msg); }
   let pend = 0;
@@ -273,31 +280,39 @@
     else if (seen.size < LISTEN.length) return;
     else if (room.phase == null) return leave('방이 닫혔어요');
     else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
-    else if (cfg().kind === 'solo') v = role === 'host' ? hostSolo : playerSolo;
-    else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
-    else if (room.phase === 'play') v = play;
-    else v = end;
+    else v = role === 'host' ? hostSolo : playerSolo;
     if (!v) return;
-    if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; view = null; app.innerHTML = ''; v.build(); }
+    if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
     if (v.refresh) v.refresh();
     $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join'); // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
   }
-  cleanup = () => { if (code && role === 'player' && room.phase === 'lobby' && cfg().kind !== 'solo') store.remove(R(code) + '/players/' + pid); stopLocal(); detach(); code = role = pid = null; };
+  cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
 
   // ───────────── 선생님: 방 설정 → 방 만들기 / 학생: 이름 쓰고 참가 ─────────────
-  const settingsHtml = (c, kind) => `<label><span>문제 수</span><select id="cCount">${opts(kind === 'solo' ? OPT.count.filter(x => x[0]) : OPT.count, c.count)}</select></label>
+  const OPT = {
+    count: [[5, '5문제'], [10, '10문제'], [20, '20문제']],
+    level: [[1, '쉬움 · 추 2종류'], [2, '보통 · 3~4종류'], [3, '어려움 · 5~6종류'], [4, '도전 · 7~8종류']],
+    qSolo: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초'], [120, '120초']]
+  };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
+  const secText = s => (s ? s + '초' : '제한 없음');
+  const settingsHtml = c => `<label><span>문제 수</span><select id="cCount">${opts(OPT.count, c.count)}</select></label>
     <label><span>난이도</span><select id="cLevel">${opts(OPT.level, c.level)}</select></label>
-    <label><span>문제 시간</span><select id="cQ">${opts(kind === 'solo' ? OPT.qSolo : OPT.qSec, c.qSec)}</select></label>
-    ${kind === 'solo' ? '' : `<label><span>차례 시간</span><select id="cT">${opts(OPT.tSec, c.tSec)}</select></label>`}`;
-  function setupView(kind) {
+    <label><span>문제 시간</span><select id="cQ">${opts(OPT.qSolo, c.qSec)}</select></label>`;
+  const readCfg = (kind, gsize) => ({ kind, count: +$('cCount').value, level: +$('cLevel').value, qSec: +$('cQ').value, ...(gsize ? { gsize } : {}) });
+  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>`; };
+
+  function setupView(kind) { // 'indiv'(개인전) | 'group'(모둠전)
+    const group = kind === 'group';
     return { id: 'setup', build() {
-      app.innerHTML = `<section class="card"><h2>${kind === 'solo' ? '학생 각자 혼자 풀기' : '학생 함께 풀기'}: 방 설정</h2>
-        ${kind === 'solo' ? '' : '<p class="mute" style="margin:0 0 6px">한 팀이 같은 저울을 풀어요. 차례가 오면 추를 <b>한 개 올리거나 빼요</b>.</p>'}${settingsHtml(kind === 'solo' ? SOLO_CFG : DEFAULT_CFG, kind)}
+      app.innerHTML = `<section class="card"><h2>${group ? '모둠전' : '개인전'}: 방 설정</h2>
+        <p class="plan">${group ? '학생이 각자 풀고, 모둠의 평균 맞힌 수로 순위를 매겨요. 모둠은 방을 만든 뒤에 짜요.' : '학생이 각자 자기 속도로 풀어요. 선생님 화면에 진행표가 떠요.'}</p>
+        ${settingsHtml(SOLO_CFG)}
         <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
         <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
       $('mk').onclick = async () => {
         $('mk').disabled = true;
-        try { const c = await Room.create(store, { game: GAME, hostKey: 'scale-host-room', cfg: readCfg() }); role = 'host'; attach(c); }
+        try { const c = await Room.create(store, { game: GAME, hostKey: 'scale-host-room', cfg: group ? readCfg('group', 4) : readCfg('solo') }); role = 'host'; attach(c); }
         catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
       };
     } };
@@ -319,219 +334,47 @@
     } };
   }
 
-  // ───────────── 로비 ─────────────
-  const OPT = {
-    count: [[5, '5문제'], [10, '10문제'], [20, '20문제'], [0, '무한 (선생님이 끝낼 때까지)']],
-    level: [[1, '쉬움 · 추 2종류'], [2, '보통 · 3~4종류'], [3, '어려움 · 5~6종류'], [4, '도전 · 7~8종류']],
-    qSec: [[0, '제한 없음'], [60, '60초'], [120, '120초'], [180, '180초'], [300, '300초']],
-    qSolo: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초'], [120, '120초']],
-    tSec: [[0, '제한 없음'], [10, '10초'], [20, '20초'], [30, '30초'], [60, '60초']]
-  };
-  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
-  const secText = s => (s ? s + '초' : '제한 없음');
-  const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
-
-  const hostLobby = {
-    id: 'hostLobby',
-    build() {
-      const c = cfg();
-      app.innerHTML = `<div class="grid2">
-        <section class="card"><h2>학생 입장</h2>${qrBox()}
-          <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
-          <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>게임 설정</h2>
-          <p class="mute" style="margin:0 0 6px">한 팀이 같은 저울을 풀어요. 차례가 오면 추를 <b>한 개 올리거나 빼요</b>.</p>
-          <label><span>문제 수</span><select id="cCount">${opts(OPT.count, c.count)}</select></label>
-          <label><span>난이도</span><select id="cLevel">${opts(OPT.level, c.level)}</select></label>
-          <label><span>문제 시간</span><select id="cQ">${opts(OPT.qSec, c.qSec)}</select></label>
-          <label><span>차례 시간</span><select id="cT">${opts(OPT.tSec, c.tSec)}</select></label>
-          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
-      const save = () => store.set(R(code) + '/cfg', readCfg());
-      for (const id of ['cCount', 'cLevel', 'cQ', 'cT']) $(id).onchange = save;
-      $('start').onclick = start;
-      $('close').onclick = async () => { if (confirm('방을 닫을까요? 모두 나가게 돼요.')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
-      $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
-    },
-    refresh() {
-      const ids = Object.keys(players());
-      $('cnt').textContent = `(${ids.length}명)`;
-      $('chips').innerHTML = chips(ids, true) || '<span class="mute">아직 아무도 없어요</span>';
-      $('plan').textContent = ids.length < 2 ? '2명 이상 모여야 시작할 수 있어요' : `${ids.length}명이 돌아가며 한 번씩 · 차례 ${secText(+$('cT').value)}`;
-      $('start').disabled = ids.length < 2;
-    }
-  };
-  const readCfg = () => ({ kind: $('cT') ? 'team' : 'solo', count: +$('cCount').value, level: +$('cLevel').value, qSec: +$('cQ').value, ...($('cT') ? { tSec: +$('cT').value } : {}) });
-  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>`; };
-
+  // ───────────── 선생님: 진행표 (모둠전이면 모둠 짜기와 모둠 순위도) ─────────────
   const hostSolo = {
     id: 'hostSolo',
     build() {
-      const c = cfg();
+      const c = cfg(), g = c.kind === 'group'; this.gsig = '';
       app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>설정</h2>${settingsHtml(c, 'solo')}<p class="mute">학생이 시작하는 순간의 설정이 적용돼요.</p></section></div>
+        <section class="card"><h2>설정</h2>${settingsHtml(c)}<p class="mute">학생이 시작하는 순간의 설정이 적용돼요.</p></section></div>
+        ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
-      for (const id of ['cCount', 'cLevel', 'cQ']) $(id).onchange = () => store.set(R(code) + '/cfg', readCfg());
+      for (const id of ['cCount', 'cLevel', 'cQ']) $(id).onchange = () => { const nc = readCfg(cfg().kind, cfg().gsize); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
     },
     refresh() {
-      const prog = room.prog || {}, tot = cfg().count, ids = Object.keys(players());
-      const rows = ids.map(p => { const e = prog[p], d = e && json(e.d, null); return { name: nameOf(p), d }; })
+      const prog = room.prog || {}, tot = cfg().count, ids = Object.keys(players()), g = cfg().kind === 'group', gs = json(room.groups, {}), stat = {};
+      const rows = ids.map(p => { const e = prog[p], d = e && json(e.d, null); if (d) stat[p] = { right: d.right, secs: d.secs }; return { name: nameOf(p), d, gn: gs[p] }; })
         .sort((a, b) => (b.d ? b.d.right : -1) - (a.d ? a.d.right : -1) || (a.d && b.d ? a.d.secs - b.d.secs : 0));
       $('cnt').textContent = `(${ids.length}명 입장)`;
-      $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th><th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${r.d ? r.d.n : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
+      if (g) {
+        const sig = JSON.stringify([ids, room.groups, cfg().gsize]);
+        if (sig !== this.gsig) {
+          this.gsig = sig;
+          Start.groupAssign($('grp'), { ids, nameOf, groups: gs, size: cfg().gsize || 4, min: 2,
+            onChange: v => { room.groups = JSON.stringify(v); store.set(R(code) + '/groups', room.groups); this.refresh(); },
+            onSize: n => { const nc = { ...cfg(), gsize: n }; room.cfg = nc; store.set(R(code) + '/cfg', nc); } });
+        }
+        const gr = Match.groupRank(ids, gs, stat);
+        $('gr').innerHTML = gr.length ? `<table class="prog"><tr><th>순위</th><th>모둠</th><th>인원</th><th>평균 맞힌 수</th><th>평균 시간</th></tr>${gr.map(r => `<tr><td>${r.rank}</td><td>${r.g}모둠</td><td>${r.size}명</td><td><b style="color:var(--lichen)">${Math.round(r.avg * 10) / 10}</b> / ${tot}</td><td>${r.secs === Infinity ? '-' : Math.round(r.secs) + '초'}</td></tr>`).join('')}</table><p class="mute">시작하지 않은 학생은 0점으로 계산해요. 모둠이 없는 학생은 빠져요.</p>` : '<p class="mute">모둠을 짜면 순위가 나와요.</p>';
+      }
+      $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th>${g ? '<th>모둠</th>' : ''}<th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td>${g ? `<td>${r.gn ? r.gn + '모둠' : '-'}</td>` : ''}<td>${r.d ? r.d.n : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
     }
   };
   const playerSolo = {
     id: 'playerSolo',
     build() {
       const c = cfg();
-      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2><p>${OPT.level.find(l => l[0] === c.level)[1]} · ${c.count}문제 · 문제 시간 ${secText(c.qSec)}</p>
+      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2>${c.kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}<p>${OPT.level.find(l => l[0] === c.level)[1]} · ${c.count}문제 · 문제 시간 ${secText(c.qSec)}</p>
         <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 선생님 화면에 내 진행 상황이 보여요.</p><button class="go big" id="go">시작</button></section>`;
       $('go').onclick = () => { stopLocal = soloMode({ ...cfg() }, { report: o => store.set(R(code) + '/subs/solo/' + pid, { t: 'act', d: JSON.stringify({ ...o, ts: store.now() }) }).catch(e => console.error(e)) }); };
-    }
-  };
-
-  const playerLobby = {
-    id: 'playerLobby',
-    build() { app.innerHTML = `<section class="card"><h2>방 ${esc(code)}</h2><p>선생님이 시작할 때까지 기다려 주세요.</p><h3>함께하는 친구들 <span id="cnt"></span></h3><div class="chips" id="chips"></div><p class="plan" id="sum"></p></section>`; },
-    refresh() {
-      const ids = Object.keys(players()), c = cfg();
-      $('cnt').textContent = `(${ids.length}명)`; $('chips').innerHTML = chips(ids);
-      $('sum').textContent = `${OPT.level.find(l => l[0] === c.level)[1]} · 문제 시간 ${secText(c.qSec)} · 차례 시간 ${secText(c.tSec)}`;
-    }
-  };
-
-  // ───────────── 진행 규칙 (선생님 화면이 판정) ─────────────
-  const upd = o => store.update(R(code), o);
-  function newQuestion(extra) {
-    const g = Scale.gen(cfg().level);
-    sol = g.sol; solFor = JSON.stringify(g.p);
-    const c = cfg(), now = store.now();
-    return { q: JSON.stringify(g.p), counts: JSON.stringify(g.p.kinds.map(() => 0)), banner: '', resumeAt: 0, last: '',
-      qDeadline: c.qSec ? now + c.qSec * 1000 : 0, tDeadline: c.tSec ? now + c.tSec * 1000 : 0, ...extra };
-  }
-  async function start() {
-    const c = readCfg(), ids = Object.keys(players());
-    if (ids.length < 2) return;
-    await store.set(R(code) + '/cfg', c);
-    room.cfg = c;
-    const ord = ids.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    handled = -1;
-    await upd({ phase: 'play', order: JSON.stringify(ord), turn: 0, seq: 1, qi: 1, score: 0, results: '[]', subs: null, ...newQuestion({}) });
-  }
-
-  // 현재 차례 사람이 낸 동작을 받아 적용한다
-  function watchActs() {
-    if (room.seq == null || watchSeq === room.seq) return;
-    watchSeq = room.seq;
-    if (unSubs) unSubs();
-    unSubs = store.on(R(code) + '/subs/' + room.seq, v => onAct(v, watchSeq));
-  }
-  async function onAct(v, seq) {
-    if (role !== 'host' || room.phase !== 'play' || room.resumeAt || seq !== room.seq || handled === seq) return;
-    const e = v && v[curPid()];
-    if (!e) return;
-    const a = json(e.d, null), p = q(), nc = a && p && Scale.step(p, counts(), a.i, a.d);
-    if (!nc) return; // 안 되는 동작은 무시 (다시 낼 수 있음)
-    handled = seq;
-    const n = order().length, last = JSON.stringify({ by: nameOf(curPid()), w: p.kinds[a.i].w, d: a.d });
-    if (Scale.solved(p, nc)) {
-      await upd({ counts: JSON.stringify(nc), last, banner: 'solved', score: (room.score || 0) + 1, results: JSON.stringify([...json(room.results, []), true]), resumeAt: store.now() + 3500, turn: ((room.turn || 0) + 1) % n });
-    } else await upd({ counts: JSON.stringify(nc), last, turn: ((room.turn || 0) + 1) % n, seq: room.seq + 1, tDeadline: cfg().tSec ? store.now() + cfg().tSec * 1000 : 0 });
-  }
-  async function passTurn() {
-    const n = order().length;
-    handled = room.seq;
-    await upd({ turn: ((room.turn || 0) + 1) % n, seq: room.seq + 1, tDeadline: cfg().tSec ? store.now() + cfg().tSec * 1000 : 0, last: JSON.stringify({ by: nameOf(curPid()), pass: true }) });
-  }
-  async function timeUp() {
-    const p = q(); if (!p) return;
-    if (solFor !== JSON.stringify(p) || !sol) sol = Scale.solve(p);
-    await upd({ counts: JSON.stringify(sol || counts()), banner: 'timeout', results: JSON.stringify([...json(room.results, []), false]), resumeAt: store.now() + 5000, qDeadline: 0, tDeadline: 0, last: '' });
-  }
-  async function nextOrEnd() {
-    const c = cfg();
-    if (c.count && room.qi >= c.count) return upd({ phase: 'end', resumeAt: 0, banner: '', qDeadline: 0, tDeadline: 0 });
-    handled = -1;
-    await upd(newQuestion({ qi: room.qi + 1, seq: room.seq + 1 }));
-  }
-
-  let busy = false;
-  async function tick() {
-    if (!code) return;
-    paintTimers();
-    if (role !== 'host' || room.phase !== 'play' || busy) return;
-    busy = true;
-    try {
-      const now = store.now();
-      if (room.resumeAt) { if (now >= room.resumeAt) await nextOrEnd(); }
-      else if (room.qDeadline && now >= room.qDeadline) await timeUp();
-      else if (room.tDeadline && now >= room.tDeadline) await passTurn();
-    } catch (e) { console.error(e); } finally { busy = false; }
-  }
-  function paintTimers() {
-    const a = $('tq'), b = $('tt'); if (!a || !b) return;
-    const rq = rem(room.qDeadline), rt = rem(room.tDeadline);
-    a.textContent = rq === null || room.resumeAt ? '-' : Math.max(0, rq) + '초'; a.classList.toggle('low', rq !== null && rq <= 10);
-    b.textContent = rt === null || room.resumeAt ? '-' : Math.max(0, rt) + '초'; b.classList.toggle('low', rt !== null && rt <= 5);
-  }
-
-  // ───────────── 진행 화면 (선생님/학생 공통) ─────────────
-  const play = {
-    id: 'play',
-    build() {
-      const host = role === 'host';
-      app.innerHTML = `<div class="top"><span class="qno" id="qno"></span><div class="timers"><div><small>문제 시간</small><span id="tq">-</span></div><div><small>내 차례 시간</small><span id="tt">-</span></div></div></div>
-        <div class="turn" id="turn"></div><div class="chips" id="order" style="justify-content:center;margin-bottom:10px"></div>
-        <div id="scale"></div><div class="banner" id="banner" role="status"></div><p class="last" id="last"></p>
-        ${host ? `<div class="row" style="justify-content:center"><button id="pass">차례 넘기기</button><button class="warn" id="stop">게임 끝내기</button></div>` : ''}`;
-      view = ScaleView.mount($('scale'), { onStep: async (i, d) => {
-        if (role !== 'player' || curPid() !== pid || room.resumeAt || sentSeq === room.seq) return;
-        sentSeq = room.seq; // 같은 차례에 두 번 보내지 않는다
-        try { await store.set(R(code) + `/subs/${room.seq}/${pid}`, { t: 'act', d: JSON.stringify({ i, d }) }); }
-        catch (e) { console.error(e); sentSeq = -1; toast('보내지 못했어요. 다시 눌러 보세요'); }
-      } });
-      viewQ = null;
-      if (host) {
-        $('pass').onclick = () => { if (!room.resumeAt) passTurn(); };
-        $('stop').onclick = () => { if (confirm('게임을 끝낼까요?')) upd({ phase: 'end', resumeAt: 0, banner: '' }); };
-        watchActs();
-      }
     },
-    refresh() {
-      const p = q(), c = counts(), cc = cfg(), ord = order(), mine = role === 'player' && curPid() === pid && !room.resumeAt;
-      if (!p || c.length !== p.kinds.length) return; // 문제와 개수가 함께 도착할 때까지 기다린다
-      $('qno').textContent = (cc.count ? `${room.qi} / ${cc.count} 문제` : `${room.qi}번째 문제`) + ` · 맞힌 문제 ${room.score || 0}`;
-      const t = $('turn');
-      t.textContent = room.resumeAt ? '' : mine ? '내 차례예요! 추를 한 개 올리거나 빼세요' : `${nameOf(curPid())}${ga(nameOf(curPid()))} 할 차례예요`;
-      t.classList.toggle('me', mine);
-      $('order').innerHTML = chips(ord, false, room.resumeAt ? null : curPid());
-      if (JSON.stringify(p) !== viewQ) { viewQ = JSON.stringify(p); view.setProblem(p); }
-      const mark = room.banner === 'solved' ? 'ok' : room.banner === 'timeout' ? 'bad' : '';
-      view.update(c, { canAct: mine, mark });
-      const b = $('banner');
-      b.textContent = room.banner === 'solved' ? '정답! 모두 함께 해냈어요' : room.banner === 'timeout' ? '시간 끝! 정답은 이렇게 올리는 거예요' : '';
-      b.className = 'banner ' + (mark || '');
-      const l = json(room.last, null);
-      $('last').textContent = !l ? '' : l.pass ? `${l.by}: 시간이 지나 차례를 넘겼어요` : `${l.by}: ${l.w} 추를 ${l.d > 0 ? '올렸어요' : '뺐어요'}`;
-      paintTimers();
-    }
-  };
-
-  // ───────────── 결과 ─────────────
-  const end = {
-    id: 'end',
-    build() {
-      const res = json(room.results, []);
-      app.innerHTML = `<section class="card"><h2>끝!</h2><p>우리 팀이 맞힌 문제 <span class="big-n">${room.score || 0} / ${res.length}</span></p>
-        <table><tr><th>문제</th><th>결과</th></tr>${res.map((r, i) => `<tr><td>${i + 1}번</td><td>${r ? '맞힘' : '못 맞힘'}</td></tr>`).join('')}</table>
-        ${role === 'host' ? `<div class="row"><button class="go big" id="again">새 게임 (같은 참가자)</button><button class="warn" id="close">방 닫기</button></div>` : '<p class="mute">선생님이 다음 게임을 시작할 때까지 기다려 주세요.</p>'}</section>`;
-      if (role === 'host') {
-        $('again').onclick = () => upd({ phase: 'lobby', subs: null, q: null, counts: null, order: null, results: null, qi: null, turn: null, seq: null, banner: null, last: null, resumeAt: 0, qDeadline: 0, tDeadline: 0 });
-        $('close').onclick = async () => { if (confirm('방을 닫을까요?')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
-      }
-    }
+    refresh() { const e = $('mygrp'); if (e) { const n = json(room.groups, {})[pid]; e.textContent = n ? `내 모둠: ${n}모둠` : '모둠은 선생님이 정해 줄 거예요'; } }
   };
 
   // ── 시작: 새로고침 뒤에도 이어서 하기 ──
@@ -547,7 +390,8 @@
   route();
   }
 
-  if (Room.paramCode()) enter({ join: Room.paramCode() }); else goMenu();
+  const tp = Start.readTest();
+  if (Room.paramCode()) enter({ join: Room.paramCode() }); else if (tp) practice(tp); else goMenu();
 })();
 </script>
 </body>

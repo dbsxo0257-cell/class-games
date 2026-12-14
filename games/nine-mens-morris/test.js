@@ -164,5 +164,13 @@ console.log('OK');
   // 잘못된 호출은 상태를 안 바꾼다
   { let T = Match.tourNew('knockout', ids(4)); assert.strictEqual(Match.tourStart(T), T); T = Match.tourStart(Match.tourPrepare(T));
     assert.throws(() => Match.tourResult(T, 0, 3), '토너먼트 무승부 금지'); const T2 = Match.tourResult(T, 0, 1); assert.strictEqual(Match.tourResult(T2, 0, 2), T2, '같은 판 두 번 기록 무시'); }
+  // 모둠 자동 나누기: 모두 배정, 크기 차이 1 이하, 최소 인원 지킴
+  for (let n = 0; n <= 40; n++) for (const [size, min] of [[3, 2], [4, 2], [5, 3], [6, 3]]) {
+    const g = Match.makeGroups(ids(n), size, min), sizes = {};
+    assert.strictEqual(Object.keys(g).length, n, `n=${n} 모두 배정`);
+    Object.values(g).forEach(v => { sizes[v] = (sizes[v] || 0) + 1; });
+    const cnt = Object.values(sizes);
+    if (n) { assert(Math.max(...cnt) - Math.min(...cnt) <= 1, `n=${n} size=${size} 크기 차이`); if (n >= min) assert(Math.min(...cnt) >= min, `n=${n} size=${size} min=${min} 최소 인원`); }
+  }
   console.log('OK match');
 }

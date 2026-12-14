@@ -63,3 +63,21 @@ globalThis.qrcode = require('../../shared/qrcode.js');
 const svg = Room.qr('https://dbsxo0257-cell.github.io/class-games/games/color-code/index.html?room=ABCDE');
 assert(svg.startsWith('<svg') && svg.includes('viewBox') && !/width="\d+px"/.test(svg), 'QR은 크기가 자유로운 SVG');
 console.log('OK room');
+
+// ── 모둠 순위·첫 화면 도우미 (shared/match.js, shared/start.js) ──
+{
+  const Match = require('../../shared/match.js'), Start = require('../../shared/start.js');
+  const gr = Match.groupRank(['a', 'b', 'c', 'd', 'e'], { a: 1, b: 1, c: 2, d: 2 }, { a: { right: 4, secs: 50 }, b: { right: 2, secs: 70 }, c: { right: 3, secs: 40 }, d: { right: 3, secs: 60 } });
+  assert.deepStrictEqual(gr.map(r => [r.g, r.avg, r.rank]), [[2, 3, 1], [1, 3, 1]].map((x, i) => i ? [1, 3, 2] : x), '평균이 같으면 시간이 짧은 모둠이 앞 (2모둠 50초 < 1모둠 60초)');
+  const gr2 = Match.groupRank(['a', 'b'], { a: 1, b: 2 }, { a: { right: 2, secs: 30 }, b: { right: 2, secs: 30 } });
+  assert.deepStrictEqual(gr2.map(r => r.rank), [1, 1], '완전히 같으면 공동 1위');
+  const gr3 = Match.groupRank(['a', 'b', 'c'], { a: 1, b: 1 }, { a: { right: 4, secs: 10 } });
+  assert.strictEqual(gr3.length, 1, '모둠 없는 학생(c)은 순위에서 빠짐'); assert.strictEqual(gr3[0].avg, 2, '기록 없는 학생(b)은 0점으로 평균');
+  const cfg0 = { level: 3, rounds: 10, rotate: 1, coords: 0, shapes: 1, qSec: 60 };
+  const url = Start.testUrl(cfg0, 'https://x.github.io/class-games/games/color-code/index.html?old=1#h');
+  assert(url.startsWith('https://x.github.io/class-games/games/color-code/index.html?test='), '기존 ?/# 는 제거');
+  assert.deepStrictEqual(Start.readTest(url.slice(url.indexOf('?'))), cfg0, '주소에 담은 설정을 그대로 꺼냄');
+  assert.strictEqual(Start.readTest('?test=!!!'), null); assert.strictEqual(Start.readTest('?room=ABCDE'), null); assert.strictEqual(Start.readTest('?test=bm90anNvbg'), null, 'JSON이 아니면 null');
+  assert(Room.qr(url).startsWith('<svg'), '연습용 긴 주소도 QR로 만들어짐');
+  console.log('OK start');
+}

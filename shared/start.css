@@ -1,0 +1,24 @@
+/* 게임 첫 화면 공용 (돌판 디자인). 쪽의 :root에 --ink --mute --lichen --warn --well --slate --serif --sans가 있어야 한다. */
+.st-wrap { max-width: 1000px; margin: 0 auto; }
+.st-wrap h2 { margin: 0 0 10px; font: 800 26px var(--serif); }
+.st-mute { color: var(--mute); font-size: 16px; margin: 4px 0 12px; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0; }
+.st-choice { text-align: left; width: 100%; padding: 22px; font: inherit; color: var(--ink); background: var(--well); border: 0; border-bottom: 4px solid #1A2124; border-radius: 12px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; }
+.st-choice b { display: block; font: 800 26px var(--serif); margin-bottom: 6px; }
+.st-choice span { color: var(--mute); font-size: 16px; line-height: 1.5; }
+.st-choice:hover:not(.st-soon) { outline: 2px solid var(--lichen); }
+.st-choice.st-soon { opacity: .5; cursor: default; }
+.st-choice small { font: 400 14px var(--sans); color: var(--lichen); margin-left: 6px; }
+.st-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.st-row button, .st-tab select, .st-row select { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.st-row button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+.st-row button:disabled { opacity: .4; cursor: default; }
+.st-row label { display: flex; align-items: center; gap: 8px; color: #C7D0D5; }
+.st-card { background: var(--well); border-radius: 12px; padding: 16px 20px; margin: 14px 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); max-width: 420px; }
+.st-card h3 { margin: 0 0 6px; font: 700 18px var(--serif); }
+.st-qr { width: min(100%, 260px); background: #fff; border-radius: 10px; margin: 6px auto; overflow: hidden; }
+.st-qr svg { display: block; width: 100%; height: auto; }
+.st-url { word-break: break-all; font-size: 13px; max-height: 3.6em; overflow: hidden; }
+.st-tab { border-collapse: collapse; margin: 10px 0 4px; }
+.st-tab td { padding: 4px 18px 4px 0; font-size: 17px; }
+:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
