@@ -88,6 +88,7 @@
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
 <script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
 <script src="../../shared/start.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -335,25 +336,20 @@
         this.sig = '';
         app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
           <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
-          <section class="card"><h2>팀 짜기 <span id="cnt" class="mute"></span></h2><div id="tm"></div></section>`;
+          <section class="card"><h2>팀 짜기 <span id="cnt" class="mute"></span></h2><div id="tm"></div><p class="mute" id="tsum"></p></section>`;
         for (const id of ['cTn', 'cP', 'cN', 'cO']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); this.refresh(); };
         $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('auction-host-room'); await store.remove(R(code)); } };
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
       },
       refresh() {
         const ids = Object.keys(players()), grp = groups(), tn = cfg().tn, letters = LET.slice(0, tn).split('');
-        const setGrp = g => { Object.keys(g).forEach(k => { if (!g[k]) delete g[k]; }); room.grp = Object.keys(g).length ? g : null; store.set(R(code) + '/grp', room.grp); schedule(); };
         $('cnt').textContent = `(${ids.length}명)`;
         const sig = JSON.stringify([ids, grp, tn]);
         if (sig !== this.sig) {
           this.sig = sig;
-          $('tm').innerHTML = `<div class="row"><button class="go" id="auto">자동으로 섞기</button><button id="clr">모두 지우기</button><span class="mute">팀 ${tn}개로 나눠요. 직접 고르려면 이름 옆에서 팀을 고르세요.</span></div>
-            <table class="tb">${ids.map(p => `<tr><td>${esc(nameOf(p))}</td><td><select data-p="${esc(p)}"><option value="">팀 없음</option>${letters.map(l => `<option value="${l}"${grp[p] === l ? ' selected' : ''}>${l}팀</option>`).join('')}</select></td>
-              <td><button data-x="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">내보내기</button></td></tr>`).join('') || '<tr><td class="mute">아직 아무도 없어요. QR을 보여 주세요.</td></tr>'}</table><p class="mute" id="tsum"></p>`;
-          $('auto').onclick = () => { const g = {}; Auction.shuffle(ids, Math.random).forEach((p, i) => { g[p] = letters[i % tn]; }); setGrp(g); };
-          $('clr').onclick = () => setGrp({});
-          $('tm').querySelectorAll('[data-p]').forEach(s => { s.onchange = () => { const g = { ...groups() }; g[s.dataset.p] = s.value; setGrp(g); }; });
-          $('tm').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.x); });
+          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, keys: letters, label: l => l + '팀',
+            onRemove: id => store.remove(R(code) + '/players/' + id),
+            onChange: g => { room.grp = Object.keys(g).length ? g : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
         }
         const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
         const teams = Object.keys(cnt).sort(), free = ids.filter(p => !grp[p]).length;

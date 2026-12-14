@@ -288,7 +288,7 @@
         const sig = JSON.stringify([ids, room.gmap, this.gsize]);
         if (sig !== this.gsig) {
           this.gsig = sig;
-          Start.groupAssign($('grp'), { ids, nameOf, groups: gmap(), size: this.gsize, min: E.MIN_GROUP,
+          Start.groupAssign($('grp'), { ids, joined: players(), nameOf, groups: gmap(), size: this.gsize, min: E.MIN_GROUP,
             onChange: g => { room.gmap = JSON.stringify(g); store.set(R(code) + '/gmap', room.gmap); this.refresh(); },
             onSize: n => { this.gsize = n; } });
         }

@@ -357,7 +357,7 @@
         const sig = JSON.stringify([ids, room.groups, cfg().gsize]);
         if (sig !== this.gsig) {
           this.gsig = sig;
-          Start.groupAssign($('grp'), { ids, nameOf, groups: gs, size: cfg().gsize || 4, min: 2,
+          Start.groupAssign($('grp'), { ids, joined: players(), nameOf, groups: gs, size: cfg().gsize || 4, min: 2,
             onChange: v => { room.groups = JSON.stringify(v); store.set(R(code) + '/groups', room.groups); this.refresh(); },
             onSize: n => { const nc = { ...cfg(), gsize: n }; room.cfg = nc; store.set(R(code) + '/cfg', nc); } });
         }

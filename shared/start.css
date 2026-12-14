@@ -22,3 +22,18 @@
 .st-tab { border-collapse: collapse; margin: 10px 0 4px; }
 .st-tab td { padding: 4px 18px 4px 0; font-size: 17px; }
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+
+/* 팀 칸(모둠 짜기) */
+.tb-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+.tb-top label { display: flex; align-items: center; gap: 8px; }
+.tb-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tb-col { min-height: 120px; border: 3px solid var(--edge, #20272B); border-radius: 12px; padding: 8px; background: rgba(255,255,255,.55); }
+.tb-col.tb-new { border-style: dashed; opacity: .75; }
+.tb-col.tb-over { outline: 4px solid var(--lichen); background: #FFF8DC; }
+.tb-col h4 { margin: 0 0 6px; font: 700 17px var(--serif); display: flex; justify-content: space-between; align-items: baseline; }
+.tb-col h4 small { font: 400 14px var(--sans); color: var(--mute); }
+.tb-chip { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 4px 0; padding: 6px 10px; background: #fff; color: var(--ink); border: 2px solid var(--edge, #20272B); border-radius: 10px; font-size: 17px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tb-chip.tb-sel { outline: 3px solid var(--lichen); }
+.tb-chip.tb-lift { opacity: .35; }
+.tb-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 6px 14px rgba(0,0,0,.35); margin: 0; }
+.tb-x { padding: 0 6px; font-size: 14px; color: var(--mute); background: none; border: 0; box-shadow: none; text-shadow: none; cursor: pointer; }

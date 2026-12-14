@@ -41,21 +41,70 @@
     el.querySelector('#stSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-practice.svg'; a.click(); URL.revokeObjectURL(a.href); };
   }
 
-  // ── 모둠 짜기 ── o: {ids, nameOf(id), groups:{id:번호}, size, min, onChange(groups), onSize(size)}
-  // 자동으로 섞기 / 이름마다 모둠 번호 고르기. 바꿀 때마다 onChange를 부른다. 다시 그리는 시점은 부르는 쪽이 정한다.
+  // ── 모둠(팀) 짜기: 팀 칸에 학생 이름이 들어가고, 끌어서 옮긴다 ──
+  // o: {ids, nameOf(id), groups:{id:팀}, joined(선택: players, t로 들어온 순서 정렬),
+  //     keys(선택: 팀 이름이 정해진 경우 ['A','B',..], 없으면 모둠 번호 1,2,..), label(key), size/min/onSize(번호 모둠일 때),
+  //     onRemove(id)(선택: ✕ 내보내기), onChange(groups)}
+  // 아직 팀이 없는 학생은 들어온 순서대로 인원이 가장 적은 팀에 자동으로 들어간다(onChange로 알림).
   function groupAssign(el, o) {
-    const Match = root.Match, cur = Object.assign({}, o.groups || {});
-    const used = Math.max(0, ...Object.values(cur)), k = Math.max(used, Math.ceil(o.ids.length / (o.size || 4)), 1);
-    const counts = {}; Object.values(cur).forEach(v => { counts[v] = (counts[v] || 0) + 1; });
-    el.innerHTML = `<div class="st-row"><label>모둠 크기 <select id="stSize">${[3, 4, 5, 6].map(n => `<option value="${n}"${n === (o.size || 4) ? ' selected' : ''}>${n}명</option>`).join('')}</select></label>
-      <button class="go" id="stAuto">자동으로 섞기</button><button id="stClear">모두 지우기</button></div>
-      <table class="st-tab">${o.ids.map(id => `<tr><td>${esc(o.nameOf(id))}</td><td><select data-g="${esc(id)}"><option value="0">모둠 없음</option>${Array.from({ length: k + 1 }, (_, i) => `<option value="${i + 1}"${cur[id] === i + 1 ? ' selected' : ''}>모둠 ${i + 1}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td class="st-mute">학생이 들어오면 여기에 나와요</td></tr>'}</table>
-      <p class="st-mute">${Object.keys(counts).sort((a, b) => a - b).map(g => `모둠 ${g}: ${counts[g]}명`).join(' · ') || '아직 모둠이 없어요'}${o.ids.some(id => !cur[id]) && Object.keys(cur).length ? ' · 모둠 없는 학생은 순위에 안 들어가요' : ''}</p>`;
-    const commit = g => { Object.keys(g).forEach(k2 => { if (!g[k2]) delete g[k2]; }); o.onChange(g); };
-    el.querySelector('#stSize').onchange = e => { if (o.onSize) o.onSize(+e.target.value); };
-    el.querySelector('#stAuto').onclick = () => commit(Match.makeGroups(o.ids, +el.querySelector('#stSize').value, o.min || 2));
-    el.querySelector('#stClear').onclick = () => commit({});
-    el.querySelectorAll('[data-g]').forEach(s => { s.onchange = () => { const g = Object.assign({}, cur); g[s.dataset.g] = +s.value; commit(g); }; });
+    const Match = root.Match, letters = Array.isArray(o.keys), min = o.min || 2;
+    const ids = o.joined ? o.ids.slice().sort((a, b) => ((o.joined[a] || {}).t || 0) - ((o.joined[b] || {}).t || 0)) : o.ids.slice();
+    const label = k => (o.label ? o.label(k) : k + '모둠');
+    let size = o.size || 4, sel = null, cur = {};
+    ids.forEach(id => { if (o.groups && o.groups[id]) cur[id] = o.groups[id]; });
+    const keyOf = s => (letters ? s : +s);
+    const real = g => { // 실제 팀 칸들
+      if (letters) return o.keys;
+      const used = Math.max(0, ...Object.values(g)), k = Math.max(used, Math.max(1, Math.min(Math.round(ids.length / Math.max(1, size)), Math.floor(ids.length / Math.max(1, min)))));
+      return Array.from({ length: k }, (_, i) => i + 1);
+    };
+    const place = g => { // 팀 없는 학생을 들어온 순서대로 가장 적은 팀에 넣는다. 바뀌었으면 true
+      const keys = real(g), cnt = {}; keys.forEach(k => { cnt[k] = 0; }); Object.values(g).forEach(v => { if (v in cnt) cnt[v]++; });
+      let ch = false;
+      if (letters) ids.forEach(id => { if (g[id] && !(g[id] in cnt)) { delete g[id]; ch = true; } });
+      ids.forEach(id => { if (g[id]) return; let best = keys[0]; keys.forEach(k => { if (cnt[k] < cnt[best]) best = k; }); g[id] = best; cnt[best]++; ch = true; });
+      return ch;
+    };
+    const commit = (g, quiet) => { cur = g; o.onChange(Object.assign({}, g)); if (!quiet) paint(); };
+    function paint() {
+      const placed = place(cur), keys = real(cur), cols = letters || keys.length >= 12 ? keys : keys.concat([keys.length + 1]);
+      el.innerHTML = `<div class="tb-top">${o.onSize && !letters ? `<label>모둠 크기 <select id="stSize">${[3, 4, 5, 6].map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${n}명</option>`).join('')}</select></label>` : ''}
+        <button class="go" id="stAuto">자동으로 섞기</button><span class="st-mute">이름을 끌어서 다른 칸에 놓으면 옮겨져요. 이름을 누른 뒤 칸을 눌러도 돼요.</span></div>
+        <div class="tb-cols">${cols.map((k, i) => { const mem = ids.filter(id => cur[id] === k), extra = i >= keys.length;
+          return `<div class="tb-col${extra ? ' tb-new' : ''}" data-k="${esc(k)}"><h4>${extra ? '새 모둠' : esc(label(k))}<small>${extra ? '' : mem.length + '명'}</small></h4>${mem.map(id =>
+            `<div class="tb-chip${sel === id ? ' tb-sel' : ''}" data-id="${esc(id)}"><span>${esc(o.nameOf(id))}</span>${o.onRemove ? `<button class="tb-x" data-x="${esc(id)}" aria-label="${esc(o.nameOf(id))} 내보내기">✕</button>` : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
+      const sizeSel = el.querySelector('#stSize'); if (sizeSel) sizeSel.onchange = () => { size = +sizeSel.value; o.onSize(size); paint(); };
+      el.querySelector('#stAuto').onclick = () => {
+        let g = {};
+        if (letters) { const ks = o.keys; Match.shuffle(ids, Math.random).forEach((id, i) => { g[id] = ks[i % ks.length]; }); } else g = Match.makeGroups(ids, size, min);
+        sel = null; commit(g);
+      };
+      el.querySelectorAll('[data-x]').forEach(b => { b.onclick = e => { e.stopPropagation(); o.onRemove(b.dataset.x); }; });
+      const move = (id, k) => { if (cur[id] === k) { sel = null; return paint(); } sel = null; commit(Object.assign({}, cur, { [id]: k })); };
+      el.querySelectorAll('.tb-col').forEach(c => { c.onclick = e => { if (sel && !e.target.closest('.tb-chip')) move(sel, keyOf(c.dataset.k)); }; });
+      el.querySelectorAll('.tb-chip').forEach(c => {
+        c.onpointerdown = e => {
+          if (e.target.closest('[data-x]') || (e.pointerType === 'mouse' && e.button > 0)) return;
+          const id = c.dataset.id, sx = e.clientX, sy = e.clientY; let ghost = null, moved = false;
+          try { c.setPointerCapture(e.pointerId); } catch (x) { /* 지원 안 하면 그냥 진행 */ }
+          const colAt = (x, y) => { const t = document.elementFromPoint(x, y); return t && t.closest('.tb-col'); };
+          const end = () => { c.onpointermove = c.onpointerup = c.onpointercancel = null; if (ghost) ghost.remove(); el.querySelectorAll('.tb-col').forEach(x => x.classList.remove('tb-over')); };
+          c.onpointermove = ev => {
+            if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+            if (!moved) { moved = true; ghost = c.cloneNode(true); ghost.classList.add('tb-ghost'); document.body.appendChild(ghost); c.classList.add('tb-lift'); }
+            ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+            const col = colAt(ev.clientX, ev.clientY); el.querySelectorAll('.tb-col').forEach(x => x.classList.toggle('tb-over', x === col));
+          };
+          c.onpointerup = ev => {
+            const col = moved ? colAt(ev.clientX, ev.clientY) : null; end();
+            if (!moved) { sel = sel === id ? null : id; paint(); } else if (col) move(id, keyOf(col.dataset.k)); else paint();
+          };
+          c.onpointercancel = () => { end(); paint(); };
+        };
+      });
+      if (placed) { cur = Object.assign({}, cur); o.onChange(Object.assign({}, cur)); }
+    }
+    paint();
   }
 
   root.Start = { first, pick, testUrl, readTest, practiceBox, groupAssign, esc };
