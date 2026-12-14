@@ -71,6 +71,7 @@
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
 <link rel="stylesheet" href="../../shared/tourney.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#2FA4FF">
@@ -82,6 +83,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -149,10 +154,14 @@
   }
 
   // ───────────── 첫 화면 ─────────────
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu';
+    Start.qrScreen(app, { desc: '학생이 QR을 찍으면 컴퓨터가 정한 수를 혼자 맞혀 봐요. 기록은 남지 않아요.', fields: [{ k: 'n', label: '자릿수', v: 3, opts: SEL.n }, { k: 'max', label: '횟수 제한', v: 0, opts: SEL.max }, { k: 'rounds', label: '판 수', v: 3, opts: SEL.rounds }], make: v => ({ p: 'solo', n: v.n, max: v.max, rounds: v.rounds }), onBack: goMenu });
+  }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: roomPick });
+    const add = Start.first(app, { onTest: testView, onRoom: roomPick, onQr: qrMenu });
     for (const [key, label, go] of [['baseball-host-room', '', c => enter({ resume: c })], ['baseball-duel-host-room', '대결전 ', c => duelResume(c)]]) {
       const saved = localStorage.getItem(key);
       if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
@@ -189,7 +198,7 @@
       app.innerHTML = `<section class="card"><h2>혼자 풀기 연습</h2><p class="mute">컴퓨터가 정한 ${c.n}자리 수를 맞혀요. 기록은 남지 않아요.</p>
         ${withQr ? `<label><span>자릿수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label><span>횟수 제한</span><select id="cM">${opts(SEL.max, c.max)}</select></label><label><span>판 수</span><select id="cR">${opts(SEL.rounds, c.rounds)}</select></label>` : ''}
         <div class="row"><button id="rs">새로 시작</button></div></section>
-        <div class="grid2"><section class="card" id="play"></section><section class="card"><h3>내가 해 본 수</h3>${hist(list, c.n)}</section></div>${withQr ? '<div id="prac"></div>' : ''}${RULES}`;
+        <div class="grid2"><section class="card" id="play"></section><section class="card"><h3>내가 해 본 수</h3>${hist(list, c.n)}</section></div>${RULES}`;
       const play = $('play');
       if (done) {
         const won = G.res.filter(x => x.ok);
@@ -211,7 +220,6 @@
       if (withQr) {
         const upd = () => { c.n = +$('cN').value; c.max = +$('cM').value; c.rounds = +$('cR').value; start(); paint(); };
         ['cN', 'cM', 'cR'].forEach(id => { $(id).onchange = upd; });
-        Start.practiceBox($('prac'), { p: 'solo', n: c.n, max: c.max, rounds: c.rounds });
       }
     }
     start(); paint();
@@ -477,7 +485,7 @@
         } else {
           $('tm').innerHTML = ids.length ? `<div class="chips">${ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-x="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('')}</div>` : '<p class="mute">QR을 찍고 들어온 학생이 여기에 나와요.</p>';
           $('tm').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.x); });
-          $('info').textContent = ids.length ? `${ids.length}명이 풀어요. 시작한 뒤에도 학생이 더 들어올 수 있어요.` : '학생이 들어오면 시작하세요';
+          $('info').textContent = ids.length ? `${ids.length}명이 풀어요. 시작한 뒤에는 새 학생이 들어올 수 없어요.` : '학생이 들어오면 시작하세요';
           $('start').disabled = !ids.length;
         }
       } };

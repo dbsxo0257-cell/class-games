@@ -70,6 +70,7 @@
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .tab li b { font-size: 20px; } .dg { width: 58px; height: 80px; font-size: 38px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#38E1E1">
@@ -81,6 +82,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -159,10 +164,11 @@
   }
 
   // ───────────── 첫 화면 ─────────────
+  function qrMenu() { cleanup(); cleanup = () => {}; current = 'menu'; Start.qrScreen(app, { desc: '학생이 QR을 찍으면 카드로 수를 만들어 열에 등록하는 연습을 해요. 기록은 남지 않아요.', fields: [], make: () => ({ p: 1 }), onBack: goMenu }); }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
     const saved = localStorage.getItem('loyal-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -182,7 +188,7 @@
       app.innerHTML = `<section class="card"><h2>숫자 만들기 연습</h2><p class="mute">카드 4장으로 수를 만들어 A열이나 B열에 등록해 보세요. 기록은 남지 않아요.</p>
         <p class="banner ${msg.startsWith('999') ? 'bad' : 'ok'}" id="msg" role="status">${esc(msg)}</p>
         <div class="grid2"><div id="pad"></div><div>${colsHtml({ A, B }, nm)}</div></div>
-        <p class="mute">${ok}번 등록했어요</p>${RULES}<div class="row"><button id="rs">처음부터</button></div></section>${withQr ? '<div id="prac"></div>' : ''}`;
+        <p class="mute">${ok}번 등록했어요</p>${RULES}<div class="row"><button id="rs">처음부터</button></div></section>`;
       numPad($('pad'), { cards, A, B, onSubmit(col, v) {
         const S = { A, B }; if (!Loyal.canForm(cards, v) || !Loyal.legal(S[col], v)) { msg = '등록할 수 없는 수예요'; return round(); }
         S[col].push([v, 'me']); ok++;
@@ -192,7 +198,6 @@
         round();
       } });
       $('rs').onclick = () => { A = []; B = []; ok = 0; msg = ''; round(); };
-      if (withQr) Start.practiceBox($('prac'), { p: 1 });
     }
     round();
   }

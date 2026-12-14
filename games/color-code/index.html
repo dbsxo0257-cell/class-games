@@ -71,6 +71,7 @@
   @media (max-width: 820px) { .cc-layout { grid-template-columns: 1fr; } .cc-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid2, .grid3 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#A06BFF">
@@ -82,6 +83,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -214,9 +219,13 @@
   let section = null, cleanup = () => {};
   function setSection(s) { section = s; $('home').hidden = !s; }
   $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
+    Start.qrScreen(app, { fields: [{ k: 'level', label: '난이도 (판 크기)', v: 1, opts: OPT.level }, { k: 'rounds', label: '라운드 수', v: 10, opts: OPT.roundsSolo }, { k: 'qSec', label: '라운드 시간', v: 0, opts: OPT.qSec }, { k: 'rotate', label: '카드 회전', v: 1, opts: OPT.onoff }, { k: 'coords', label: '좌표 표시 (A1, B3…)', v: 1, opts: OPT.onoff }, { k: 'shapes', label: '무늬 표시', v: 0, opts: OPT.onoff }], make: v => ({ level: v.level, rounds: v.rounds, rotate: v.rotate, coords: v.coords, shapes: v.shapes, qSec: v.qSec }), onBack: goMenu });
+  }
   function goMenu() {
     cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testMenu, onRoom: roomMenu });
+    const add = Start.first(app, { onTest: testMenu, onRoom: roomMenu, onQr: qrMenu });
     const saved = localStorage.getItem('color-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -246,9 +255,9 @@
       ${multi ? `${optHtml('인원', 'people')}<div class="opt" id="names"></div>` : ''}
       ${optHtml('난이도 (판 크기)', 'level')}${optHtml('라운드 수', 'rounds')}${optHtml('라운드 시간', 'qSec')}
       ${optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate')}${optHtml('좌표 표시 (A1, B3…)', 'coords')}${optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes')}
-      <button class="go big" id="start">시작</button></section>${multi ? '' : '<div id="prac"></div>'}`;
+      <button class="go big" id="start">시작</button></section>`;
     const names = () => { if (!multi) return; const keep = [...app.querySelectorAll('[data-n]')].map(e => e.value); $('names').innerHTML = '<b style="display:block;margin-bottom:6px;color:var(--mute);font-weight:400">이름</b>' + Array.from({ length: cfg.people }, (_, i) => `<input type="text" maxlength="8" data-n="${i}" placeholder="참가자 ${i + 1}" style="margin:0 8px 8px 0;max-width:150px">`).join(''); app.querySelectorAll('[data-n]').forEach((e, i) => { e.value = keep[i] || ''; }); };
-    const chg = () => { names(); if (!multi) Start.practiceBox($('prac'), { level: cfg.level, rounds: cfg.rounds, rotate: cfg.rotate, coords: cfg.coords, shapes: cfg.shapes, qSec: cfg.qSec }); };
+    const chg = () => { names(); };
     fillOpts(app, cfg, chg); chg();
     $('start').onclick = () => {
       const nm = [...app.querySelectorAll('[data-n]')].map((e, i) => clean(e.value, 8) || `참가자 ${i + 1}`);
@@ -326,7 +335,7 @@
   // ───────────── 온라인 (방 코드) ─────────────
   const GAME = 'color';
   const SOLO_CFG = { kind: 'solo', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 0 };
-  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'groups', 'order', 'seq', 'ri', 'p', 'scores', 'out', 'banner', 'who', 'reveal', 'qDeadline', 'resumeAt', 'last'];
+  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'groups', 'go', 'order', 'seq', 'ri', 'p', 'scores', 'out', 'banner', 'who', 'reveal', 'qDeadline', 'resumeAt', 'last'];
   const R = c => 'rooms/' + c;
   const RACE_TEXT = '동시 경쟁: 모두 같은 카드를 동시에 풀어요. 먼저 맞힌 사람이 점수 한 번 틀리면 그 라운드는 쉬어요.';
 
@@ -383,7 +392,7 @@
     else if (seen.size < LISTEN.length) return;
     else if (room.phase == null) return leave('방이 닫혔어요');
     else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
-    else if (isSolo()) v = role === 'host' ? hostSolo : playerSolo;
+    else if (isSolo()) v = role === 'host' ? hostSolo : (room.go ? playerSolo : playerWait);
     else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
     else if (room.phase === 'play') v = oPlay;
     else v = oEnd;
@@ -464,11 +473,13 @@
     build() {
       const local = this.local = { ...cfg() }, g = cfg().kind === 'group'; this.gsig = '';
       app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
-        <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>설정</h2>${settingsHtml()}<p class="mute">학생이 시작하는 순간의 설정이 적용돼요.</p></section></div>
+        <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
+        <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
+        <section class="card"><h2>설정</h2>${settingsHtml()}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
       fillOpts(app, local, () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); });
+      $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
     },
     refresh() {
@@ -476,6 +487,9 @@
       const rows = ids.map(p => { const e = prog[p], d = e && json(e.d, null); if (d) stat[p] = { right: d.right, secs: d.secs }; return { p, name: nameOf(p), d, gn: gs[p] }; })
         .sort((a, b) => (b.d ? b.d.right : -1) - (a.d ? a.d.right : -1) || (a.d && b.d ? a.d.secs - b.d.secs : 0));
       $('cnt').textContent = `(${ids.length}명 입장)`;
+      const started = !!room.go; $('goBtn').disabled = started; $('goBtn').textContent = started ? '시작했어요' : '게임 시작';
+      $('goMsg').textContent = started ? '학생들이 풀고 있어요. 시작한 뒤에 들어온 학생도 바로 시작해요.' : '학생이 모이면 눌러요. 누르기 전에는 학생이 시작할 수 없어요.';
+      app.querySelectorAll('.card select, .card .seg button').forEach(e => { e.disabled = started; });
       if (g) {
         const sig = JSON.stringify([ids, room.groups, cfg().gsize]);
         if (sig !== this.gsig) {
@@ -490,6 +504,14 @@
       $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th>${g ? '<th>모둠</th>' : ''}<th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td>${g ? `<td>${r.gn ? r.gn + '모둠' : '-'}</td>` : ''}<td>${r.d ? Math.max(0, r.d.n) : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
     }
   };
+  const playerWait = {
+    id: 'playerWait',
+    build() {
+      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 어서 와요</h2>${cfg().kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}
+        <p>선생님이 시작할 때까지 기다려요.</p><p class="mute">시작하면 화면이 저절로 바뀌어요.</p></section>`;
+    },
+    refresh() { playerSolo.refresh(); }
+  };
   const playerSolo = {
     id: 'playerSolo',
     build() {
@@ -497,8 +519,8 @@
       app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2>${c.kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}
         <p>판 ${L.h}×${L.w} · ${c.rounds}라운드 · 라운드 시간 ${c.qSec ? c.qSec + '초' : '제한 없음'}</p>
         <p class="mute">카드가 판의 어디에서 왔는지 찾아서 누르고 "여기예요"를 눌러요. 선생님 화면에 내 진행 상황이 보여요.</p>
-        <button class="go big" id="go">시작</button></section>`;
-      $('go').onclick = () => {
+      </section>`;
+      {
         const run = { ...cfg() };
         localGame(run, ['나'], { embedded: true, back: false, report: o => store.set(R(code) + '/subs/solo/' + pid, { t: 'act', d: JSON.stringify({ ...o, ts: store.now() }) }).catch(e => console.error(e)) });
       };

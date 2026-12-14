@@ -69,6 +69,7 @@
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body>
@@ -80,6 +81,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -151,10 +156,14 @@
         ${S.ids.map(p => `<tr><td>${esc(nm(p))}</td>${S.log.map(L => `<td class="num">${short(L[p][0])}/${short(L[p][1])}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}`;
   };
 
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu';
+    Start.qrScreen(app, { fields: [{ k: 'k', label: '컴퓨터 수', v: 4, opts: [[2,'2명'],[3,'3명'],[4,'4명'],[5,'5명'],[6,'6명'],[7,'7명']] }, { k: 'n', label: '라운드 수', v: 9, opts: SEL.n }], make: v => ({ p: 1, k: v.k, n: v.n }), onBack: goMenu });
+  }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
     const saved = localStorage.getItem('invest-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -192,7 +201,6 @@
       if (withQr) {
         const upd = () => { cfg.k = +$('cK').value; cfg.n = +$('cN').value; start(); paint(); };
         $('cK').onchange = upd; $('cN').onchange = upd;
-        Start.practiceBox($('prac'), { p: 1, k: cfg.k, n: cfg.n });
       }
     }
     start(); paint();

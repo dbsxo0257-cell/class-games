@@ -42,6 +42,7 @@
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#FF4FA3">
@@ -62,14 +63,20 @@
       <select id="mode" aria-label="모드"><option value="local">같은 화면에서 2명</option><option value="ai">컴퓨터와 대결</option><option value="online" hidden>학생 대회</option></select>
       <select id="level" aria-label="난이도" hidden><option value="easy">쉬움</option><option value="medium" selected>보통</option><option value="hard">어려움</option></select>
       <select id="mySide" aria-label="내 색" hidden><option value="1">흰 돌 (선공)</option><option value="2">검은 돌 (후공)</option></select>
-      <button id="prQr" hidden>학생 연습 QR</button>
       <button id="rules">규칙</button>
       <button class="go" id="restart">새 게임</button>
     </div>
-    <div id="prac" hidden></div>
   </aside>
 </main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>
+  // 첫 화면(테스트/방 만들기 선택)과 게임 화면 두 곳에 "게임 방법"을 단다
+  Howto.install(HOW, { into: document.getElementById("start"), before: document.getElementById("stBox"), hostBefore: document.getElementById("stBox") });
+  Howto.install(HOW, { into: document.querySelector("#rules").parentNode, before: document.getElementById("rules"), hostBefore: document.querySelector("aside h1") });
+</script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="../../shared/firebase-config.js"></script>
@@ -105,7 +112,6 @@
     gameId++; s = M.newGame(); selected = null; last = { to: null, gone: null }; busy = false; dropAt = null;
     online.note = '';
     $('level').hidden = $('mySide').hidden = $('mode').value !== 'ai';
-    $('prQr').hidden = $('mode').value !== 'ai'; if ($('prQr').hidden) $('prac').hidden = true; pracPaint();
     render();
     maybeAI();
   }
@@ -305,16 +311,18 @@
   function goStart() {
     studentSide = false; leaveTour(); document.body.classList.remove('prac');
     show('start');
-    Start.first($('stBox'), { onTest: goTest, onRoom: tourSetup });
+    Start.first($('stBox'), { onTest: goTest, onRoom: tourSetup, onQr: goQr });
+  }
+  function goQr() { // 학생 연습 QR: 컴퓨터 대결 설정을 고르면 QR이 나온다
+    studentSide = false; leaveTour(); document.body.classList.remove('prac'); show('start');
+    const of = id => [...$(id).options].map(o => [o.value, o.textContent]);
+    Start.qrScreen($('stBox'), { desc: '학생이 QR을 찍으면 컴퓨터와 혼자 대결해요. 기록은 남지 않아요.', fields: [{ k: 'level', label: '컴퓨터 난이도', v: 'medium', opts: of('level') }, { k: 'side', label: '학생 순서', v: '1', opts: of('mySide') }], make: v => ({ level: v.level, side: +v.side }), onBack: goStart });
   }
   function goTest() { // 선생님 혼자 해 보는 모드 (컴퓨터 대결, 같은 화면). 컴퓨터 대결은 학생 연습용 QR도 있다
     studentSide = false; leaveTour(); document.body.classList.remove('prac');
     if ($('mode').value === 'online') $('mode').value = 'local';
-    $('prac').hidden = true; newGame();
+    newGame();
   }
-  const pracObj = () => ({ level: $('level').value, side: +$('mySide').value });
-  function pracPaint() { if (!$('prac').hidden) Start.practiceBox($('prac'), pracObj()); }
-  $('prQr').onclick = () => { $('prac').hidden = !$('prac').hidden; pracPaint(); };
   function practice(o) { // 학생이 연습용 QR(?test=...)로 들어왔을 때: 컴퓨터 대결, 설정은 주소에서
     $('mode').value = 'ai'; $('level').value = ['easy', 'medium', 'hard'].includes(o.level) ? o.level : 'medium'; $('mySide').value = o.side === 2 ? '2' : '1';
     document.body.classList.add('prac'); newGame(); show('game');

@@ -68,6 +68,7 @@
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#B8F23A">
@@ -79,6 +80,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -146,10 +151,16 @@
   const ansHtml = Q => Q.map((q, i) => `<div class="ans"><b>${i + 1}.</b> ${esc(q.t)}<br><span class="a">○ ${esc(q.o[q.key])}</span><div class="w">× ${q.o.filter((_, k) => k !== q.key).map(esc).join(' · ')}</div></div>`).join('');
 
   // ───────────── 첫 화면 ─────────────
+  async function qrMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu';
+    let lib = []; try { lib = await loadLib(); } catch (e) { /* 그림 목록 없이도 무작위로 만든다 */ }
+    if (current !== 'menu') return;
+    Start.qrScreen(app, { fields: [{ k: 'pic', label: '그림', v: 'random', opts: [['random', '무작위 (안 쓴 그림부터)']].concat(lib.map(p => [p.id, '[' + LV[p.grade] + '] ' + p.title])) }, { k: 'lv', label: '문제 난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '문제 수', v: 6, opts: SEL.n }, { k: 'hearts', label: '하트', v: 2, opts: SEL.hearts }, { k: 'look', label: '그림 보는 시간', v: 'auto', opts: SEL.look }], make: v => ({ p: 1, pic: v.pic, lv: v.lv, n: v.n, hearts: v.hearts, look: v.look }), onBack: goMenu });
+  }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null; document.body.classList.remove('tv');
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
     add('그림 보관함', () => { location.href = 'library.html'; });
     const saved = localStorage.getItem('memory-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
@@ -207,13 +218,12 @@
         ${withQr ? `<label><span>그림</span><select id="cPic">${picOpts(lib, cfg.pic)}</select></label><label><span>문제 난이도</span><select id="cLv">${opts(SEL.lv, cfg.lv)}</select></label>
           <label><span>문제 수</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label><label><span>하트</span><select id="cH">${opts(SEL.hearts, cfg.hearts)}</select></label>
           <label><span>그림 보는 시간</span><select id="cLook">${opts(SEL.look, cfg.look)}</select></label><p class="hint" id="hint"></p>` : ''}
-        <div class="row"><button id="rs">새로 시작</button></div></section><div id="pbody"></div>${withQr ? '<div id="prac"></div>' : ''}`;
+        <div class="row"><button id="rs">새로 시작</button></div></section><div id="pbody"></div>`;
       $('rs').onclick = mount;
       if (withQr) {
         const upd = () => { cfg.pic = $('cPic').value; cfg.lv = +$('cLv').value; cfg.n = +$('cN').value; cfg.hearts = +$('cH').value; cfg.look = $('cLook').value === 'auto' ? 'auto' : +$('cLook').value; mount(); };
         ['cPic', 'cLv', 'cN', 'cH', 'cLook'].forEach(id => { $(id).onchange = upd; });
         $('hint').textContent = hintOf(cfg, lib);
-        Start.practiceBox($('prac'), { p: 1, pic: cfg.pic, lv: cfg.lv, n: cfg.n, hearts: cfg.hearts, look: cfg.look });
       }
       paint(); stopClock = makeClock(Date.now, tick);
     }

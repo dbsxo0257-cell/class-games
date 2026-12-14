@@ -69,5 +69,20 @@
     host._hw = mount(host, def); return true;
   }
 
-  root.Howto = { mount, toggle };
+  // 설명 카드를 열고 닫는 "게임 방법" 버튼을 화면에 붙인다. 화면이 바뀌어도 남아 있도록 헤더처럼 안 바뀌는 곳에 단다.
+  //   Howto.install(정의, { into: 버튼을 넣을 요소, before: 이 요소 앞에(없으면 맨 뒤), hostAfter 또는 hostBefore: 설명 카드를 놓을 자리 })
+  function install(def, o) {
+    if (!o || !o.into) return null;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'hw-open'; btn.textContent = '게임 방법';
+    o.into.insertBefore(btn, o.before && o.before.parentNode === o.into ? o.before : null);
+    const host = document.createElement('div'); host.className = 'hw-host';
+    const ref = o.hostAfter || o.hostBefore || o.into;
+    if (o.hostBefore) ref.parentNode.insertBefore(host, ref); else if (o.hostAfter) ref.after(host); else o.into.after(host);
+    btn.onclick = () => { if (toggle(host, def)) host.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    return { btn, host };
+  }
+  const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+
+  root.Howto = { mount, toggle, install, h };
 })(globalThis);

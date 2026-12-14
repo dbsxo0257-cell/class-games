@@ -66,6 +66,7 @@
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#FFD21F">
@@ -77,6 +78,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -173,7 +178,7 @@
   const home = {
     id: 'home',
     build() {
-      const add = Start.first(app, { onTest: () => { pre = testView; route(); }, onRoom: () => { pre = roomMenu; route(); } });
+      const add = Start.first(app, { onTest: () => { pre = testView; route(); }, onRoom: () => { pre = roomMenu; route(); }, onQr: () => { pre = qrView; route(); } });
       const saved = localStorage.getItem('tele-host-room');
       if (saved) store.get(R(saved) + '/hostUid').then(u => {
         if (u !== store.uid || curKey !== 'home' || !$('stRow')) return;
@@ -563,14 +568,17 @@
     };
     tick(); practiceTimer = setInterval(tick, 250);
   }
+  const qrView = {
+    id: 'qr', noHome: true,
+    build() { Start.qrScreen(app, { desc: '학생이 QR을 찍으면 제시어 하나를 받아 혼자 그려 봐요. 기록은 남지 않아요.', fields: [{ k: 'draw', label: '그리기 시간', v: 60, opts: OPT.draw }], make: v => ({ draw: v.draw }), onBack: () => { pre = home; route(); } }); }
+  };
   const testView = {
     id: 'test',
     build() {
       let sec = 60;
-      app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요. 그림 도구를 확인하는 용도예요. 학생들도 QR로 연습할 수 있어요.</p>
-        <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, sec)}</select></label><button class="go big" id="start">시작</button></section><div id="prac"></div>`;
-      const chg = () => { sec = +$('cDraw').value; Start.practiceBox($('prac'), { draw: sec }); };
-      $('cDraw').onchange = chg; chg();
+      app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요. 그림 도구를 확인하는 용도예요.</p>
+        <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, sec)}</select></label><button class="go big" id="start">시작</button></section>`;
+      $('cDraw').onchange = () => { sec = +$('cDraw').value; };
       $('start').onclick = () => practiceStart(sec, false);
     }
   };

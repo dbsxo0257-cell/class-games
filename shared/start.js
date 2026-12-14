@@ -3,13 +3,14 @@
 (function (root) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // 첫 화면. o: {onTest, onRoom} 돌려주는 값: 이어하기 버튼을 넣는 함수
+  // 첫 화면. o: {onTest, onRoom, onQr(선택: 있으면 "학생 연습 QR" 카드)} 돌려주는 값: 이어하기 버튼을 넣는 함수
   function first(el, o) {
-    el.innerHTML = `<div class="st-wrap"><h2>무엇을 할까요?</h2><div class="st-grid st-first">
+    el.innerHTML = `<div class="st-wrap"><h2>무엇을 할까요?</h2><div class="st-grid st-first${o.onQr ? ' st-three' : ''}">
       <button class="st-choice st-main" id="stRoom"><b>방 만들기</b><span>학생과 함께 해요. 방을 만들면 학생이 찍을 QR이 나와요.</span></button>
-      <button class="st-choice st-side" id="stTest"><b>테스트</b><span>선생님 혼자 해 봐요. 학생 연습용 QR도 만들 수 있어요.</span></button></div>
+      <button class="st-choice st-side" id="stTest"><b>테스트</b><span>선생님 혼자 해 봐요.</span></button>${o.onQr ? '<button class="st-choice st-side" id="stQr"><b>학생 연습 QR</b><span>학생이 QR로 혼자 연습해요. 연습할 설정을 골라요.</span></button>' : ''}</div>
       <div class="st-row" id="stRow"></div></div>`;
     el.querySelector('#stTest').onclick = o.onTest; el.querySelector('#stRoom').onclick = o.onRoom;
+    if (o.onQr) el.querySelector('#stQr').onclick = o.onQr;
     return (label, fn) => { const row = el.querySelector('#stRow'); if (!row) return; const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.prepend(b); };
   }
 
@@ -33,12 +34,33 @@
   function practiceBox(el, obj) {
     const url = testUrl(obj), svg = typeof root.Room !== 'undefined' ? root.Room.qr(url) : '';
     el.innerHTML = `<div class="st-card"><h3>학생 연습용 QR</h3><p class="st-mute">지금 설정 그대로 학생이 혼자 연습해요. 기록은 남지 않아요.</p>
-      <div class="st-qr" role="img" aria-label="학생 연습용 QR 코드">${svg}</div><p class="st-mute st-url">${esc(url)}</p>
+      <div class="st-qr" role="img" aria-label="학생 연습용 QR 코드">${svg}</div>
       <div class="st-row"><button id="stCopy">주소 복사</button><button id="stSave">QR 그림 저장 (SVG)</button></div></div>`;
     const copy = el.querySelector('#stCopy');
     copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = '복사했어요'; } catch (e) { copy.textContent = '주소를 직접 복사하세요'; } };
     el.querySelector('#stSave').disabled = !svg;
     el.querySelector('#stSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-practice.svg'; a.click(); URL.revokeObjectURL(a.href); };
+  }
+
+  // ── 학생 연습 QR 화면 (첫 화면의 세 번째 카드) ──
+  // o: {desc(선택), fields:[{k, label, opts:[[값, 글자]], v(처음 값)}], make(vals) → 연습 주소에 담을 값, onBack}
+  function qrScreen(el, o) {
+    const fs = o.fields || [], vals = {};
+    fs.forEach(f => { vals[f.k] = f.v; });
+    el.innerHTML = `<div class="st-wrap"><h2>학생 연습 QR</h2><p class="st-mute">${esc(o.desc || '학생이 QR을 찍으면 아래 설정 그대로 혼자 연습해요. 기록은 남지 않아요.')}</p>
+      ${fs.map((f, i) => `<label class="st-field"><span>${esc(f.label)}</span><select data-i="${i}">${f.opts.map(([v, t], j) => `<option value="${j}"${String(v) === String(f.v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}
+      <div id="stQrBox"></div><div class="st-row"><button type="button" id="stQrBack">처음으로</button></div></div>`;
+    const paint = () => practiceBox(el.querySelector('#stQrBox'), o.make(vals));
+    el.querySelectorAll('select[data-i]').forEach(sel => { sel.onchange = () => { const f = fs[+sel.dataset.i]; vals[f.k] = f.opts[+sel.value][0]; paint(); }; });
+    el.querySelector('#stQrBack').onclick = o.onBack;
+    paint();
+  }
+
+  // 학생이 QR로 들어온 화면(?room= 방, ?test= 연습)에서는 게임 목록·처음 화면으로 가는 링크를 숨긴다
+  if (root.document && /[?&](room|test)=/.test(root.location.search || '')) {
+    const st = root.document.createElement('style');
+    st.textContent = 'a[href="../../index.html"], #home, #toStart, #tBack { display: none !important; }';
+    root.document.head.appendChild(st);
   }
 
   // ── 모둠(팀) 짜기: 팀 칸에 학생 이름이 들어가고, 끌어서 옮긴다 ──
@@ -107,6 +129,6 @@
     paint();
   }
 
-  root.Start = { first, pick, testUrl, readTest, practiceBox, groupAssign, esc };
+  root.Start = { first, pick, testUrl, readTest, practiceBox, qrScreen, groupAssign, esc };
   if (typeof module !== 'undefined') module.exports = root.Start;
 })(globalThis);

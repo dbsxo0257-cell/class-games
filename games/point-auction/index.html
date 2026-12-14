@@ -69,6 +69,7 @@
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .land b { font-size: 28px; } .big .land b { font-size: 36px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#FF4FA3">
@@ -80,6 +81,10 @@
 </header>
 <main id="app"></main>
 
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
 <script src="../../shared/firebase-config.js"></script>
 <script src="../../shared/store.js"></script>
 <script src="../../shared/qrcode.js"></script>
@@ -157,10 +162,14 @@
   }
 
   // ───────────── 첫 화면 ─────────────
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu';
+    Start.qrScreen(app, { fields: [{ k: 'k', label: '컴퓨터 팀', v: 3, opts: [[1,'1팀'],[2,'2팀'],[3,'3팀'],[4,'4팀'],[5,'5팀'],[6,'6팀'],[7,'7팀']] }, { k: 'pts', label: '시작 포인트', v: 100, opts: SEL.pts }, { k: 'n', label: '땅 판', v: 4, opts: SEL.n }, { k: 'ord', label: '땅 순서', v: 'rand', opts: SEL.ord }], make: v => ({ p: 1, k: v.k, pts: v.pts, n: v.n, ord: v.ord }), onBack: goMenu });
+  }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
     const saved = localStorage.getItem('auction-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -185,7 +194,7 @@
           <label><span>땅 판</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label>
           <label><span>땅 순서</span><select id="cO">${opts(SEL.ord, cfg.ord)}</select></label>` : ''}
         <div class="row"><button id="rs">새로 시작</button></div></section>
-        <div class="grid2"><section class="card"><h3>땅</h3>${boardHtml(S)}</section><section class="card" id="side"></section></div>${withQr ? '<div id="prac"></div>' : ''}${RULES}`;
+        <div class="grid2"><section class="card"><h3>땅</h3>${boardHtml(S)}</section><section class="card" id="side"></section></div>${RULES}`;
       const side = $('side');
       if (S.st === 'bid') {
         side.innerHTML = `<h3>지금 경매: ${Auction.landOf(S)}번 땅 (${S.r + 1}/${S.N})</h3><p>내 포인트 <span class="pts">${G.pts.A}</span></p><div id="bp"></div>`;
@@ -201,7 +210,6 @@
       if (withQr) {
         const upd = () => { cfg.k = +$('cK').value; cfg.pts = +$('cP').value; cfg.n = +$('cN').value; cfg.ord = $('cO').value; start(); paint(); };
         ['cK', 'cP', 'cN', 'cO'].forEach(id => { $(id).onchange = upd; });
-        Start.practiceBox($('prac'), { p: 1, k: cfg.k, pts: cfg.pts, n: cfg.n, ord: cfg.ord });
       }
     }
     start(); paint();
