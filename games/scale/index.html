@@ -346,19 +346,12 @@
   const readCfg = (kind, gsize) => ({ kind, count: +$('cCount').value, level: +$('cLevel').value, qSec: +$('cQ').value, ...(gsize ? { gsize } : {}) });
   const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
 
+  // 방부터 만든다. 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
   function setupView(kind) { // 'indiv'(개인전) | 'group'(모둠전)
-    const group = kind === 'group';
     return { id: 'setup', build() {
-      app.innerHTML = `<section class="card"><h2>${group ? '모둠전' : '개인전'}: 방 설정</h2>
-        <p class="plan">${group ? '학생이 각자 풀고, 모둠의 평균 맞힌 수로 순위를 매겨요. 모둠은 방을 만든 뒤에 짜요.' : '학생이 각자 자기 속도로 풀어요. 선생님 화면에 진행표가 떠요.'}</p>
-        ${settingsHtml(SOLO_CFG)}
-        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        try { const c = await Room.create(store, { game: GAME, hostKey: 'scale-host-room', cfg: group ? readCfg('group', 4) : readCfg('solo') }); role = 'host'; attach(c); }
-        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'scale-host-room', cfg: kind === 'group' ? { ...SOLO_CFG, kind: 'group', gsize: 4 } : SOLO_CFG }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
   }
   function joinView(c0) {

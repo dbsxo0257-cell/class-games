@@ -309,17 +309,11 @@
       <label><span>땅 순서</span><select id="cO">${opts(SEL.ord, c.ord)}</select></label>`;
     const readCfg = () => ({ tn: +$('cTn').value, pts: +$('cP').value, n: +$('cN').value, ord: $('cO').value });
     const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
+    // 방부터 만든다. 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
     const setupView = { id: 'setup', build() {
-      app.innerHTML = `<section class="card"><h2>모둠전: 방 설정</h2>
-        <p class="plan">팀마다 비밀로 포인트를 내서 땅을 얻어요. 선생님은 참가하지 않고 진행만 해요. 팀은 방을 만든 뒤 대기실에서 짜요.</p>
-        ${settingsHtml(DEF)}
-        <p class="mute">땅 순서를 추첨으로 하면 처음부터 한 줄 빙고로 끝나는 일을 막을 수 있어요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        try { const c = await Room.create(store, { game: GAME, hostKey: 'auction-host-room', cfg: readCfg() }); role = 'host'; attach(c); }
-        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'auction-host-room', cfg: DEF }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
     const joinView = c0 => ({ id: 'join', build() {
       app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>

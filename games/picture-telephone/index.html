@@ -194,22 +194,15 @@
         { id: 'whole', title: '단체전', desc: '반 전체가 한 판이에요. 노트가 사람 수만큼 돌아요.' }] });
     }
   };
+  // 방부터 만든다. 제시어·시간 같은 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
   function setupView(kind) { // 'group'(모둠전) | 'whole'(단체전)
     return { id: 'setup' + kind, build() {
-      app.innerHTML = `<section class="card"><h2>${kind === 'group' ? '모둠전' : '단체전'}: 방 설정</h2>
-        <p class="plan">${kind === 'group' ? '모둠마다 따로 한 판씩 해요. 모둠은 방을 만든 뒤에 짜요.' : '반 전체가 한 판이에요.'}</p>${settingsHtml(DEFAULT_CFG)}
-        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
-      $('cWords').hidden = true;
-      $('cMode').onchange = () => { $('cWords').hidden = readCfg(kind).wordMode !== 'teacher'; };
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        try {
-          const c = await Room.create(store, { game: 'tele', hostKey: 'tele-host-room', cfg: readCfg(kind) });
-          await store.update(R(c), { round: 0, deadline: 0 });
-          role = 'host'; attach(c);
-        } catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      (async () => {
+        const c = await Room.create(store, { game: 'tele', hostKey: 'tele-host-room', cfg: { ...DEFAULT_CFG, kind } });
+        await store.update(R(c), { round: 0, deadline: 0 });
+        role = 'host'; attach(c);
+      })().catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
   }
   function joinView(c0) {

@@ -13,23 +13,22 @@
   const matchIdx = key => +/m(\d+)$/.exec(key)[1];
   const cleanCfg = c => ({ format: FMT[c && c.format] ? c.format : 'shuffle', moveSec: MOVE_SECS.some(o => o[0] === (c && c.moveSec)) ? c.moveSec : 0 });
 
-  // ───────────── 선생님: 방 설정 화면 ─────────────
-  // o: {extra:{html, read()}, create(cfg)->방 코드, resume: 이어서 할 방 코드|null, onResume(code)}
+  // ───────────── 선생님: 방 만들기 ─────────────
+  // o: {extra:{html, read(), write(cfg), defaults}, create(cfg)->방 코드, resume: 이어서 할 방 코드|null, onResume(code), choose: true면 묻고 만든다}
+  // 설정은 만들어진 방의 대기실(host)에서 바꾼다. 여기서는 기본 설정으로 방부터 만든다.
   function setup(el, o) {
-    el.innerHTML = `<section class="tcard"><h2>${esc(o.title || '학생 대회 설정')}</h2>
-      ${sel('tFmt', '대진 방식', Object.entries(FMT), 'shuffle')}<p class="tmute" id="tFmtInfo"></p>
-      ${sel('tSec', '수마다 시간', MOVE_SECS, 0)}
-      ${o.extra ? o.extra.html : ''}
-      <p class="tmute">선생님은 참가하지 않고 진행만 해요. 방을 만들면 학생이 찍을 QR이 나와요.</p>
-      <div class="tbtns"><button class="go" id="tMk">방 만들기</button></div>
+    const ask = !!(o.resume || o.choose);
+    el.innerHTML = `<section class="tcard"><h2>${esc(o.title || '학생 대회')}</h2>
+      <p class="tmute">${ask ? '선생님은 참가하지 않고 진행만 해요. 방을 만들면 학생이 찍을 QR이 나오고, 설정은 대기실에서 골라요.' : '방을 만드는 중…'}</p>
+      ${ask ? '<div class="tbtns"><button class="go" id="tMk">새 방 만들기</button></div>' : ''}
       <div id="tResume"></div><p class="terr" id="tErr"></p></section>`;
-    const info = () => { el.querySelector('#tFmtInfo').textContent = FMT_INFO[el.querySelector('#tFmt').value]; };
-    el.querySelector('#tFmt').onchange = info; info();
-    el.querySelector('#tMk').onclick = async e => {
-      e.target.disabled = true;
-      try { await o.create(Object.assign({ format: el.querySelector('#tFmt').value, moveSec: +el.querySelector('#tSec').value }, o.extra ? o.extra.read() : {})); }
-      catch (err) { console.error(err); el.querySelector('#tErr').textContent = err.message || '방을 만들지 못했어요.'; e.target.disabled = false; }
+    const make = async () => {
+      const b = el.querySelector('#tMk'); if (b) b.disabled = true;
+      try { await o.create(Object.assign({ format: 'shuffle', moveSec: 0 }, o.extra && o.extra.defaults)); }
+      catch (err) { console.error(err); el.querySelector('#tErr').textContent = err.message || '방을 만들지 못했어요.'; if (b) b.disabled = false; }
     };
+    if (!ask) return make();
+    el.querySelector('#tMk').onclick = make;
     if (o.resume) el.querySelector('#tResume').innerHTML = `<button id="tRs">이어서 진행하기 (${esc(o.resume)})</button>`, el.querySelector('#tRs').onclick = () => o.onResume(o.resume);
   }
 
@@ -51,8 +50,16 @@
 
   // ───────────── 선생님: 진행 (판정 + 화면) ─────────────
   // adapter: {newState(), act(state, rawAction) -> 새 상태 | null}
-  function host(store, code, adapter, el, opts) {
+  // adapter 자리에는 객체 대신 (설정)=>객체 함수도 넣을 수 있다 (설정에 따라 규칙이 달라지는 게임용)
+  function host(store, code, adapterOrFn, el, opts) {
     const R = 'rooms/' + code, Match = root.Match;
+    let adKey = '', adObj = null;
+    const adapter = { newState: () => ad().newState(), act: (st, a) => ad().act(st, a) };
+    const ad = () => {
+      if (typeof adapterOrFn !== 'function') return adapterOrFn;
+      const k = JSON.stringify(room && room.cfg); if (k !== adKey) { adKey = k; adObj = adapterOrFn(room && room.cfg); }
+      return adObj;
+    };
     let room = null, T = null, stopped = false;
     const seen = new Set();
     const cfg = () => cleanCfg(room && room.cfg);
@@ -136,15 +143,34 @@
     };
 
     // ── 화면 ──
-    const lobbyHtml = () => {
-      const url = root.Room.linkFor(code), ps = Object.values(room.players || {});
-      return `<section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(url)}</div>
+    const lobbyHtml = () => `<section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div>
         <div class="tcode">${esc(code)}</div><p class="tmute">QR을 찍으면 입장해요.</p>
         <button id="tDl">QR 그림 저장 (SVG)</button></section>
-        <section class="tcard"><h2>참가한 학생 ${ps.length}명</h2>
-        <p class="tmute">${FMT[cfg().format]} · ${cfg().moveSec ? '수마다 ' + cfg().moveSec + '초' : '시간 제한 없음'}${opts.cfgText ? ' · ' + esc(opts.cfgText(room.cfg)) : ''}</p>
+        <section class="tcard" id="tCfg"><h2>방 설정</h2>
+        ${sel('tFmt', '대진 방식', Object.entries(FMT), cfg().format)}<p class="tmute" id="tFmtInfo">${FMT_INFO[cfg().format]}</p>
+        ${sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
+        ${opts.extra ? opts.extra.html : ''}
+        <p class="tmute">대회를 시작하기 전까지 바꿀 수 있어요. 학생 화면에도 바로 반영돼요.</p></section>
+        <section class="tcard" id="tDyn"></section>`;
+    const dynHtml = () => {
+      const ps = Object.values(room.players || {});
+      return `<h2>참가한 학생 ${ps.length}명</h2>
         <div class="tnames">${ps.map(p => `<span>${esc(p.name)}</span>`).join('') || '<em class="tmute">아직 없어요</em>'}</div>
-        <div class="tbtns"><button class="go" data-a="begin"${ps.length < 2 ? ' disabled' : ''}>대회 시작 (${ps.length < 2 ? '2명 이상 필요' : '대진 짜기'})</button><button data-a="close">방 닫기</button></div></section>`;
+        <div class="tbtns"><button class="go" data-a="begin"${ps.length < 2 ? ' disabled' : ''}>대회 시작 (${ps.length < 2 ? '2명 이상 필요' : '대진 짜기'})</button><button data-a="close">방 닫기</button></div>`;
+    };
+    function renderLobby() { // 설정 칸은 한 번만 그려서, 학생이 들어와도 고르던 목록이 닫히지 않게 한다
+      if (!el.querySelector('#tCfg')) {
+        el.innerHTML = lobbyHtml();
+        if (opts.extra && opts.extra.write) opts.extra.write(room.cfg || {});
+        el.querySelector('#tDl').onclick = saveQr;
+      }
+      el.querySelector('#tDyn').innerHTML = dynHtml();
+    }
+    el.onchange = e => {
+      if (!room || room.phase !== 'lobby' || !e.target.closest('#tCfg')) return;
+      const c = Object.assign({ format: el.querySelector('#tFmt').value, moveSec: +el.querySelector('#tSec').value }, opts.extra ? opts.extra.read() : {});
+      el.querySelector('#tFmtInfo').textContent = FMT_INFO[c.format];
+      put({ cfg: c });
     };
     const standHtml = () => {
       if (T.fmt === 'knockout') {
@@ -177,7 +203,7 @@
     };
     function render() {
       if (!room) return;
-      if (room.phase === 'lobby' || !T) { el.innerHTML = lobbyHtml(); const b = el.querySelector('#tDl'); if (b) b.onclick = saveQr; return; }
+      if (room.phase === 'lobby' || !T) { renderLobby(); return; }
       const done = T.rs === 'done', title = done ? (T.champ ? `우승: ${name(T.champ)}` : '대회 끝') : `라운드 ${T.round} · ${{ ready: '대진 확인', running: '경기 중', between: '라운드 사이' }[T.rs]}`;
       const running = Object.values(room.matches || {}).filter(m => !m.w).length;
       el.innerHTML = `<div class="tdash"><header><h2>${esc(title)}</h2><span class="tmute">${FMT[T.fmt]}${T.rs === 'running' ? ` · 진행 중 ${running}판` : ''}</span><div class="tbtns">${btns()}</div></header>
@@ -248,7 +274,7 @@
   }
   function waitText(v) { // 지금 내 판이 없을 때 판 위에 보여 줄 [제목, 설명]
     const T = v.T;
-    if (v.phase === 'lobby' || !T) return ['대회 대기실', `선생님이 시작하길 기다려요 · 나는 ${v.me}`];
+    if (v.phase === 'lobby' || !T) return ['대회 대기실', `선생님이 설정을 고르고 시작해요 · 나는 ${v.me}`];
     if (T.rs === 'done') return ['대회가 끝났어요', recordText(v)];
     if (T.rs === 'ready') return v.bye ? [`라운드 ${T.round}`, '이번 라운드는 쉬어요'] : v.nextOpp ? [`라운드 ${T.round} 준비`, `상대는 ${v.nextOpp} · 선생님이 시작하면 시작해요`] : ['탈락했어요', '다른 친구들의 대회를 응원해 주세요'];
     if (T.rs === 'running') return v.bye ? [`라운드 ${T.round}`, '이번 라운드는 쉬어요'] : ['탈락했어요', '다른 친구들의 대회를 응원해 주세요'];

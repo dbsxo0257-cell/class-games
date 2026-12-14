@@ -253,23 +253,25 @@
   const extra = {
     html: `<label><span>마지막에 둔 돌 표시</span><input type="checkbox" id="tLast" checked></label>
       <label><span>내 돌 보기</span><select id="tPeeks"><option value="0">없음</option><option value="3" selected>3번</option><option value="5">5번</option><option value="-1">무제한</option></select></label>`,
-    read: () => ({ last: $('tLast').checked, peeks: +$('tPeeks').value })
+    read: () => ({ last: $('tLast').checked, peeks: +$('tPeeks').value }),
+    write: c => { $('tLast').checked = !!c.last; $('tPeeks').value = String(c.peeks); },
+    defaults: { last: true, peeks: 3 }
   };
   const cleanCfg = c => ({ last: !!c.last, peeks: [0, 3, 5, -1].includes(c.peeks) ? c.peeks : 0 });
-  async function tourSetup() { // 선생님: 방 설정
+  async function tourSetup(choose) { // 선생님: 방 만들기 (설정은 대기실에서)
     studentSide = false; leaveTour(); showTour(true); $('mode').value = 'online';
     const st = await connect(); if (!st) return;
     let saved = localStorage.getItem('gomoku-host-room');
     try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
     TG.setup(body, {
-      title: '개인전: 방 설정',
-      extra, resume: saved, onResume: runHost,
+      title: '개인전',
+      extra, choose: choose === true, resume: saved, onResume: runHost,
       create: async c => runHost(await Room.create(st, { game: 'gomoku', hostKey: 'gomoku-host-room', cfg: c }))
     });
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'gomoku-host-room', onClose: tourSetup, cfgText: c => cfgText(cleanCfg(c)) });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'gomoku-host-room', extra, onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';

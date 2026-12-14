@@ -241,23 +241,25 @@
   }
   const extra = {
     html: `<label><span>둘 수 있는 곳 표시 (점)</span><input type="checkbox" id="tShow" checked></label>`,
-    read: () => ({ show: $('tShow').checked })
+    read: () => ({ show: $('tShow').checked }),
+    write: c => { $('tShow').checked = c.show !== false; },
+    defaults: { show: true }
   };
   const cleanCfg = c => ({ show: c.show !== false });
-  async function tourSetup() { // 선생님: 방 설정
+  async function tourSetup(choose) { // 선생님: 방 만들기 (설정은 대기실에서)
     studentSide = false; leaveTour(); showTour(true); $('mode').value = 'online';
     const st = await connect(); if (!st) return;
     let saved = localStorage.getItem('othello-host-room');
     try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
     TG.setup(body, {
-      title: '개인전: 방 설정',
-      extra, resume: saved, onResume: runHost,
+      title: '개인전',
+      extra, choose: choose === true, resume: saved, onResume: runHost,
       create: async c => runHost(await Room.create(st, { game: 'othello', hostKey: 'othello-host-room', cfg: c }))
     });
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'othello-host-room', onClose: tourSetup, cfgText: c => cfgText(cleanCfg(c)) });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'othello-host-room', extra, onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';

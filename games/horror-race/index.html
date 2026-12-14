@@ -335,17 +335,11 @@
       <label><span>다음 라운드</span><select id="cA">${opts(SEL.auto, c.auto)}</select></label>`;
     const readCfg = () => ({ sec: +$('cS').value, settle: +$('cT').value, auto: +$('cA').value });
     const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
+    // 방부터 만든다. 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
     const setupView = { id: 'setup', build() {
-      app.innerHTML = `<section class="card"><h2>호러 레이스: 방 설정</h2>
-        <p class="plan">학생마다 응원 캐릭터 2개를 비밀로 골라요. 차례대로 코인을 뽑아 구역에 놓고, 한 캐릭터가 결승선에 들어가면 끝나요. 선생님은 참가하지 않고 진행만 해요. 학생은 3명 이상이어야 해요.</p>
-        ${settingsHtml(DEF)}
-        <p class="mute">차례 시간이 지나면, 뽑기 전에는 그 학생이 건너뛰고(포기가 아니라서 순서는 그대로), 코인을 뽑은 뒤에는 코인이 무작위 구역에 놓여요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>${RULES}`;
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        try { const c = await Room.create(store, { game: GAME, hostKey: 'horror-host-room', cfg: readCfg() }); role = 'host'; attach(c); }
-        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'horror-host-room', cfg: DEF }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
     const joinView = c0 => ({ id: 'join', build() {
       app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>

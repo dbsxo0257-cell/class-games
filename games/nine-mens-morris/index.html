@@ -250,20 +250,20 @@
     body.textContent = '연결하는 중…';
     try { return await openStore(); } catch (e) { console.error(e); body.textContent = '연결하지 못했어요. 인터넷을 확인하세요.'; return null; }
   }
-  async function tourSetup() { // 선생님: 방 설정
+  async function tourSetup(choose) { // 선생님: 방 만들기 (설정은 대기실에서)
     studentSide = false; leaveTour(); showTour(true); $('mode').value = 'online';
     const st = await connect(); if (!st) return;
     let saved = localStorage.getItem('morris-host-room');
     try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
     TG.setup(body, {
-      title: '개인전: 방 설정',
-      resume: saved, onResume: runHost,
+      title: '개인전',
+      choose: choose === true, resume: saved, onResume: runHost,
       create: async cfg => runHost(await Room.create(st, { game: 'morris', hostKey: 'morris-host-room', cfg }))
     });
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'morris-host-room', onClose: tourSetup });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'morris-host-room', onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';

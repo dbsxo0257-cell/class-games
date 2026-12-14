@@ -405,23 +405,14 @@
   // ── 선생님: 방 설정 → 방 만들기 ──
   const WAY = { solo: '각자 혼자 풀기: 학생이 자기 속도로 풀어요. 선생님 화면에 진행표가 떠요.', race: RACE_TEXT };
   const settingsHtml = () => optHtml('난이도 (판 크기)', 'level') + `<div class="opt"><b>문제 수</b><div class="seg" data-k="rounds" data-list="roundsSolo"></div></div>` + optHtml('문제당 시간', 'qSec') + optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate') + optHtml('좌표 표시 (A1, B3…)', 'coords') + optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes');
+  // 방부터 만든다. 방식·난이도 같은 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
+  const withWay = l => { const { way, ...c } = l; return way === 'race' ? { ...c, kind: 'online', mode: 'race' } : { ...c, kind: 'solo' }; };
   function setupView(kind) { // kind: 'indiv'(개인전) | 'group'(모둠전)
-    const group = kind === 'group';
     return { id: 'setup', build() {
-      const local = { ...SOLO_CFG, way: 'solo' };
-      app.innerHTML = `<section class="card"><h2>${group ? '모둠전' : '개인전'}: 방 설정</h2>
-        ${group ? '<p class="plan">학생이 각자 풀고, 모둠의 평균 맞힌 수로 순위를 매겨요. 모둠은 방을 만든 뒤에 짜요.</p>' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}
-        ${settingsHtml()}
-        <p class="mute">설정을 마치면 방을 만들어요. 학생들이 찍을 QR이 나옵니다. 선생님은 참가하지 않고 진행만 해요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
-      const sync = () => { if ($('wt')) $('wt').textContent = WAY[local.way]; };
-      fillOpts(app, local, sync); sync();
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        const { way, ...c } = local, cfg0 = group ? { ...c, kind: 'group', gsize: 4 } : way === 'race' ? { ...c, kind: 'online', mode: 'race' } : { ...c, kind: 'solo' };
-        try { const code0 = await Room.create(store, { game: GAME, hostKey: 'color-host-room', cfg: cfg0 }); role = 'host'; attach(code0); }
-        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      const cfg0 = kind === 'group' ? { ...SOLO_CFG, kind: 'group', gsize: 4 } : { ...SOLO_CFG, kind: 'solo' };
+      Room.create(store, { game: GAME, hostKey: 'color-host-room', cfg: cfg0 }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
   }
 
@@ -448,14 +439,15 @@
   const hostLobby = {
     id: 'hostLobby',
     build() {
-      const local = { ...cfg() };
+      const local = { ...cfg(), way: 'race' };
       app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
         <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>게임 설정</h2><p class="plan">${RACE_TEXT}</p>${settingsHtml()}
+        <section class="card"><h2>게임 설정</h2>${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}
         <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
-      fillOpts(app, local, () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); });
-      $('start').onclick = () => start(local);
+      const sync = () => { $('wt').textContent = WAY[local.way]; };
+      fillOpts(app, local, () => { const c = withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
+      $('start').onclick = () => start(withWay(local));
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 모두 나가게 돼요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
       $('chips').onclick = e => { const x = e.target.dataset.x; if (x) store.remove(R(code) + '/players/' + x); };
     },
@@ -471,14 +463,15 @@
   const hostSolo = {
     id: 'hostSolo',
     build() {
-      const local = this.local = { ...cfg() }, g = cfg().kind === 'group'; this.gsig = '';
+      const g = cfg().kind === 'group', local = this.local = g ? { ...cfg() } : { ...cfg(), way: 'solo' }; this.gsig = '';
       app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
         <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
-        <section class="card"><h2>설정</h2>${settingsHtml()}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>
+        <section class="card"><h2>설정</h2>${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
-      fillOpts(app, local, () => { room.cfg = { ...local }; store.set(R(code) + '/cfg', local); });
+      const sync = () => { if ($('wt')) $('wt').textContent = WAY[local.way]; };
+      fillOpts(app, local, () => { const c = g ? { ...local } : withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
       $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
     },

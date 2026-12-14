@@ -333,16 +333,11 @@
     const qrBox = () => `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`;
 
     // ───────────── 선생님: 방 만들기 / 학생: 모둠 이름 쓰고 참가 ─────────────
+    // 방부터 만든다. 그림·난이도·시간은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
     const setupView = { id: 'setup', build() {
-      app.innerHTML = `<section class="card"><h2>방 만들기</h2>
-        <p class="plan">학생은 모둠마다 태블릿 한 대로 QR을 찍고 들어와요. 그림은 TV 창에만 나오고, 태블릿에는 문제와 보기만 나와요. 모둠마다 자기 속도로 풀어요.</p>
-        <p class="mute">방을 만든 뒤 대기실에서 그림, 난이도, 시간을 정해요. 선생님은 참가하지 않고 진행만 해요.</p>
-        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>`;
-      $('mk').onclick = async () => {
-        $('mk').disabled = true;
-        try { const c = await Room.create(store, { game: GAME, hostKey: 'memory-host-room', cfg: DEF }); role = 'host'; attach(c); }
-        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
-      };
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'memory-host-room', cfg: DEF }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
     const joinView = c0 => ({ id: 'join', build() {
       app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
