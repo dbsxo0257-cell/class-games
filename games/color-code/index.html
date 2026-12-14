@@ -219,7 +219,7 @@
   $('home').onclick = e => { e.preventDefault(); goMenu(); };
   function goMenu() {
     cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testMenu, onRoom: roomMenu, onJoin: () => enterOnline({ join: '' }) });
+    const add = Start.first(app, { onTest: testMenu, onRoom: roomMenu });
     const saved = localStorage.getItem('color-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;

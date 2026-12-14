@@ -165,7 +165,7 @@
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onJoin: () => enter({ join: '' }) });
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
     const saved = localStorage.getItem('loyal-host-room');
     if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;

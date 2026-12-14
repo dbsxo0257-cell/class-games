@@ -252,7 +252,7 @@
     try { if (saved && (await st.get('rooms/' + saved + '/hostUid')) !== st.uid) saved = null; } catch (e) { saved = null; }
     TG.setup(body, {
       title: '개인전: 방 설정',
-      resume: saved, onResume: runHost, onJoin: () => tourJoin(''),
+      resume: saved, onResume: runHost,
       create: async cfg => runHost(await Room.create(st, { game: 'morris', hostKey: 'morris-host-room', cfg }))
     });
   }
@@ -306,7 +306,7 @@
   function goStart() {
     studentSide = false; leaveTour(); document.body.classList.remove('prac');
     show('start');
-    Start.first($('stBox'), { onTest: goTest, onRoom: tourSetup, onJoin: () => tourJoin('') });
+    Start.first($('stBox'), { onTest: goTest, onRoom: tourSetup });
   }
   function goTest() { // 선생님 혼자 해 보는 모드 (컴퓨터 대결, 같은 화면). 컴퓨터 대결은 학생 연습용 QR도 있다
     studentSide = false; leaveTour(); document.body.classList.remove('prac');

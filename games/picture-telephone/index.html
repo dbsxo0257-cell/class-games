@@ -174,7 +174,7 @@
   const home = {
     id: 'home',
     build() {
-      const add = Start.first(app, { onTest: () => { pre = testView; route(); }, onRoom: () => { pre = roomMenu; route(); }, onJoin: () => { pre = joinView(''); route(); } });
+      const add = Start.first(app, { onTest: () => { pre = testView; route(); }, onRoom: () => { pre = roomMenu; route(); } });
       const saved = localStorage.getItem('tele-host-room');
       if (saved) store.get(R(saved) + '/hostUid').then(u => {
         if (u !== store.uid || curKey !== 'home' || !$('stRow')) return;

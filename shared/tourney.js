@@ -14,14 +14,14 @@
   const cleanCfg = c => ({ format: FMT[c && c.format] ? c.format : 'shuffle', moveSec: MOVE_SECS.some(o => o[0] === (c && c.moveSec)) ? c.moveSec : 0 });
 
   // ───────────── 선생님: 방 설정 화면 ─────────────
-  // o: {extra:{html, read()}, create(cfg)->방 코드, resume: 이어서 할 방 코드|null, onResume(code), onJoin()}
+  // o: {extra:{html, read()}, create(cfg)->방 코드, resume: 이어서 할 방 코드|null, onResume(code)}
   function setup(el, o) {
     el.innerHTML = `<section class="tcard"><h2>${esc(o.title || '학생 대회 설정')}</h2>
       ${sel('tFmt', '대진 방식', Object.entries(FMT), 'shuffle')}<p class="tmute" id="tFmtInfo"></p>
       ${sel('tSec', '수마다 시간', MOVE_SECS, 0)}
       ${o.extra ? o.extra.html : ''}
       <p class="tmute">선생님은 참가하지 않고 진행만 해요. 방을 만들면 학생이 찍을 QR이 나와요.</p>
-      <div class="tbtns"><button class="go" id="tMk">방 만들기</button><button id="tJoin">학생이에요 (방 코드로 참가)</button></div>
+      <div class="tbtns"><button class="go" id="tMk">방 만들기</button></div>
       <div id="tResume"></div><p class="terr" id="tErr"></p></section>`;
     const info = () => { el.querySelector('#tFmtInfo').textContent = FMT_INFO[el.querySelector('#tFmt').value]; };
     el.querySelector('#tFmt').onchange = info; info();
@@ -30,7 +30,6 @@
       try { await o.create(Object.assign({ format: el.querySelector('#tFmt').value, moveSec: +el.querySelector('#tSec').value }, o.extra ? o.extra.read() : {})); }
       catch (err) { console.error(err); el.querySelector('#tErr').textContent = err.message || '방을 만들지 못했어요.'; e.target.disabled = false; }
     };
-    el.querySelector('#tJoin').onclick = o.onJoin;
     if (o.resume) el.querySelector('#tResume').innerHTML = `<button id="tRs">이어서 진행하기 (${esc(o.resume)})</button>`, el.querySelector('#tRs').onclick = () => o.onResume(o.resume);
   }
 

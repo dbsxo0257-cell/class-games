@@ -121,7 +121,7 @@
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
-    const add = Start.first(app, { onTest: testSolo, onRoom: roomMenu, onJoin: () => enter({ join: '' }) });
+    const add = Start.first(app, { onTest: testSolo, onRoom: roomMenu });
     const saved = localStorage.getItem('scale-host-room');
     if (saved) ensureStore().then(st => st.get('rooms/' + saved + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
