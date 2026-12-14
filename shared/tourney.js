@@ -139,7 +139,7 @@
     const lobbyHtml = () => {
       const url = root.Room.linkFor(code), ps = Object.values(room.players || {});
       return `<section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(url)}</div>
-        <div class="tcode">${esc(code)}</div><p class="tmute" style="word-break:break-all">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>
+        <div class="tcode">${esc(code)}</div><p class="tmute">QR을 찍으면 입장해요.</p>
         <button id="tDl">QR 그림 저장 (SVG)</button></section>
         <section class="tcard"><h2>참가한 학생 ${ps.length}명</h2>
         <p class="tmute">${FMT[cfg().format]} · ${cfg().moveSec ? '수마다 ' + cfg().moveSec + '초' : '시간 제한 없음'}${opts.cfgText ? ' · ' + esc(opts.cfgText(room.cfg)) : ''}</p>

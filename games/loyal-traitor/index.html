@@ -307,7 +307,7 @@
     const settingsHtml = c => `<label><span>감옥 인원</span><select id="cPn">${opts(SEL.prisonN, c.prisonN)}</select></label>
       <label><span>차례 시간</span><select id="cTs">${opts(SEL.turnSec, c.turnSec)}</select></label>`;
     const readCfg = () => ({ prisonN: +$('cPn').value, turnSec: +$('cTs').value });
-    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍거나 방 코드를 입력해요.<br>${esc(url)}</p>`; };
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
     const setupView = { id: 'setup', build() {
       app.innerHTML = `<section class="card"><h2>방 설정</h2>
         <p class="plan">학생이 번호순으로 카드를 받아 숫자를 등록해요. 선생님은 참가하지 않고 진행만 해요. 학생은 4명 이상이어야 해요.</p>

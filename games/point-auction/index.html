@@ -304,7 +304,7 @@
       <label><span>땅 판</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
       <label><span>땅 순서</span><select id="cO">${opts(SEL.ord, c.ord)}</select></label>`;
     const readCfg = () => ({ tn: +$('cTn').value, pts: +$('cP').value, n: +$('cN').value, ord: $('cO').value });
-    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="word-break:break-all;margin:0">QR을 찍으면 입장해요.<br>${esc(url)}</p>`; };
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
     const setupView = { id: 'setup', build() {
       app.innerHTML = `<section class="card"><h2>모둠전: 방 설정</h2>
         <p class="plan">팀마다 비밀로 포인트를 내서 땅을 얻어요. 선생님은 참가하지 않고 진행만 해요. 팀은 방을 만든 뒤 대기실에서 짜요.</p>
