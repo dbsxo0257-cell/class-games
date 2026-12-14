@@ -21,7 +21,7 @@ games/<게임>/
   thumb.svg         (예전 미리보기 그림. 지금 목록은 index.html의 도트 그림을 쓴다)
 ```
 
-현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목), `gomoku`(일반 오목, 렌주룰), `picture-telephone`(그림 전화), `scale`(저울 연산), `color-code`(컬러 코드), `loyal-traitor`(충신과 역적), `point-auction`(포인트 경매), `number-baseball`(숫자야구), `invest-donate`(투자와 기부), `memory-pieces`(기억의 조각).
+현재 게임: `nine-mens-morris`(나인 멘즈 모리스), `blind-gomoku`(블라인드 오목), `gomoku`(일반 오목, 렌주룰), `picture-telephone`(그림 전화), `scale`(저울 연산), `color-code`(컬러 코드), `loyal-traitor`(충신과 역적), `point-auction`(포인트 경매), `number-baseball`(숫자야구), `invest-donate`(투자와 기부), `memory-pieces`(기억의 조각), `horror-race`(호러 레이스).
 온라인은 모두 Firebase를 쓴다 (`shared/store.js`, `shared/firebase-config.js`). 예전 PeerJS(`shared/online.js`)는 없앴다. 아래 "그림 전화", "학생 대회" 절 참고.
 **첫 화면(모든 게임 공통)**: 카드 세 장 `방 만들기 / 테스트 / 학생 연습 QR`(`Start.first({onTest,onRoom,onQr})`, 모양 `.st-three`). 테스트 = 선생님 혼자 해 보는 모드(컬러 코드·저울: 혼자 풀기, 모리스·오목: 컴퓨터 대결·같은 화면 2명, 그림 전화: 그림 연습). **학생 연습 QR은 테스트 안이 아니라 첫 화면의 세 번째 카드**: `Start.qrScreen`(연습 설정 선택 + QR + 주소 복사·QR 저장 + 처음으로)로 설정을 고르면 `?test=<base64 JSON>` 주소의 QR이 나온다(방·서버·기록 없이 학생이 혼자 연습; `Start.testUrl/readTest/practiceBox`). 연습 QR 아래의 주소 글자는 뺐다(복사 버튼은 있음). 방 만들기 = 컬러 코드·저울은 개인전/모둠전/도전모드("준비 중" 자리만), 모리스·오목은 개인전만(바로 방 설정으로), 그림 전화는 모둠전/단체전만. **단체전은 그림 전화에만 있다**(예전 협업·차례제·함께 풀기는 모두 삭제). 모둠전 = 학생이 각자 풀고 **모둠 평균**으로 순위(컬러 코드·저울), 모둠은 선생님이 직접 짜거나 자동 섞기(`Start.groupAssign`, `Match.makeGroups/groupRank`).
 **방 QR 아래에는 방 코드와 "QR을 찍으면 입장해요."만 보인다**(입장 주소 글자는 사용자 요청으로 뺌. QR이 안 찍히면 주소를 복사할 방법이 화면에 없음 — 필요하면 복사 버튼을 추가). 테스트의 학생 연습용 QR에는 주소와 복사 버튼이 남아 있다.
@@ -98,6 +98,12 @@ games/<게임>/
   - 테스트 = 혼자 그림 보고 풀기(그림 선택·난이도·문제 수·하트·보는 시간 설정) + **학생 연습용 QR**(그림이 GitHub에 있어서 가능. 설정은 `?test=`, 그림은 학생 기기에 직접 뜸). 모둠전만 있음(개인전·단체전·도전모드 없음).
   - 허브 카드: 루트 `index.html`의 `SPR.memory`(? 모양 도트), `KEY['memory-pieces']`, `games.js`.
 
+- **호러 레이스 (`games/horror-race`)**: 학생 개인전(3명 이상, 선생님은 참가하지 않음). 외부 자료: 인디스쿨 "더지니어스 호러 레이스 온라인으로 진행하기"(씨림님) 글·영상 자막의 규칙만 참고하고 화면·코드·캐릭터 도트 그림(`art.js`)은 새로 만듦.
+  - 규칙: 강시·미라·드라큘라·좀비·유령이 12칸을 달린다. 시작 때 응원 캐릭터 2개를 비밀로 고른다. 내 차례에 **뽑기**(코인 박스에서 3개를 무작위로 뽑아 1·2·4구역에 마음대로 놓음, 뽑은 뒤 포기 불가) 또는 **포기**(뽑기 전에만, 라운드당 1명, 포기한 사람은 다음 라운드 맨 뒤·포기한 사람 다음 사람이 1번). 모두 끝나면 구역마다 코인 최다 캐릭터가 구역 숫자(1·2·4)만큼 이동(최다가 동점이면 아무도 못 가고, 그다음 순위가 단독일 때만 이동). 결승선(12)에 닿은 라운드에서 끝. 결승선에 가까운 순서로 1등 10·2등 8·3등 5점(같은 칸은 공동 순위), 응원 캐릭터 2개의 점수 합이 가장 큰 사람이 우승(동점은 공동 우승).
+  - 방 설정(`cfg`): 차례 시간(없음/20/30초 — 시간이 지나면 코인을 뽑은 뒤엔 무작위 구역에 자동으로 놓고, 뽑기 전엔 건너뜀(포기 아님, 순서 그대로)), 정산(자동/선생님이 눌러요 → `S.st='wait'`), 다음 라운드(자동 8초/선생님이 눌러요). 선생님이 ✕로 학생을 뺄 수 있다(손에 든 코인은 박스로 돌아감).
+  - 엔진 `engine.js`(전역 `Horror`): `newState`, `act`(`draw`/`place`/`giveup`/`skip`), `settle`, `next`, `kick`, `finish`, `cpu`(연습용 컴퓨터). 방 데이터(`game:'horror'`): `players/<pid>/ch`(= 응원 캐릭터 2개, **학생이 대기실에서 자기 player 노드에 직접 씀 — 보안 규칙 변경 없이 동작함을 실제 Firebase로 확인**), `gs`(JSON `{S, gid}`), 학생 행동 `subs/s/<pid>` = `{d: JSON {g, k, a}}`(선생님 탭이 차례·`gid`·`k`가 맞는 것만 적용). 선생님 탭이 닫히면 진행이 멈춘다("이어서 진행하기"로 이어감, `localStorage 'horror-host-room'`).
+  - 테스트 = 컴퓨터 2~7명과 연습(학생 연습 QR 있음). 게임 방법 설명 장면 5개(`scenes.js`). 허브: `games.js`, 루트 `index.html`의 `SPR.pumpkin`/`KEY['horror-race']`, `thumb.svg`.
+  - 확인한 것: 실제 Firebase에서 선생님 1·학생 3 탭으로 응원 캐릭터 저장, 시작, 여러 라운드 진행, 선생님이 눌러야 하는 정산, 학생 강퇴, 게임 끝내기, 새 게임, 방 닫기. **확인 못 한 것**: 차례 시간 제한이 실제로 걸리는 판, 결승선에 닿아 저절로 끝나는 판(끝내기 버튼으로만 확인), 학생 4명 이상, 여러 기기, 프로젝터 글자 크기. 한계: 응원 캐릭터가 Firebase에 저장되어 개발자 도구로 볼 수 있다.
 - **게임 방법 설명 (`shared/howto.js`)**: 버튼을 누르면 펼쳐지는 카드. 장면 3~5개가 자동으로 넘어가며 움직이고(장면마다 설명 한 줄), 이전·멈춤/재생·다음·장면 점·크게 보기(프로젝터용, Esc로 닫힘)·"글로 읽기"(장면 글 + 덧붙임 줄)가 있다. 움직이는 그림을 줄이는 기기 설정이면 자동 재생 없이 시작한다.
   - 게임 쪽은 `{title, scenes:[{text, ms, run(stage, ctl)}], read:[...]}`를 만든다. `ctl.at(ms, fn)`로 시간에 맞춰 움직이고 `ctl.tap(요소)`로 누르는 모양을 낸다. 그림 자리(`.hw-stage`)는 클릭이 안 되게 막혀 있다.
   - **모든 게임(11개)에 있다.** 저울 연산만 `games/scale/index.html` 안에 `HOW`가 있고(실제 `ScaleView` 사용, 화면 이동 때 `closeHow`), 나머지 10개는 `games/<게임>/scenes.js`(전역 `HOW`)에 있다. 이 10개는 `Howto.install(HOW, {into, before, hostAfter|hostBefore})`로 **헤더의 "게임 방법" 버튼**을 단다(화면이 바뀌어도 남음 → 첫 화면, 테스트, 학생 연습 링크, 방 안 모든 화면에서 보임). 모리스·블라인드 오목·일반 오목은 헤더가 없어 두 곳에 단다(첫 화면 `#start`, 게임 화면의 `규칙` 버튼 옆, 카드는 옆 칸(aside) 위).
@@ -107,7 +113,7 @@ games/<게임>/
 ## 디자인 ("아케이드", 2026-12 개편)
 
 검은 바탕 + 도트 그림 + 원색의 아케이드 모양. (이전: 어두운 돌판 → 밝은 메이플풍 → 지금.) **색·모양은 `shared/theme.css` 한 파일이 정한다.** 각 쪽에서 가장 마지막에 연결하고(`tourney.css`, `start.css` 뒤), 색·글꼴 변수(`:root`)는 `theme.css`에만 있다. 인라인 `<style>`에는 배치·크기만 둔다.
-- **게임마다 색 하나**: 각 `games/<게임>/index.html`의 `<body style="--c:#색">`. 목록 카드 색과 같게 맞춘다(`games.js` 순서대로 핑크·파랑·초록·노랑·주황·보라·청록·빨강 반복). `--c`가 없으면 핑크. 카드·버튼 테두리와 오른쪽 아래 그림자(`--pop`), 머리글 철골 띠, 표 머리줄이 모두 `--c`를 따른다. 새 게임은 `<body style="--c:...">`를 꼭 넣을 것(`invest-donate`는 아직 없음).
+- **게임마다 색 하나**: 각 `games/<게임>/index.html`의 `<body style="--c:#색">`. 목록 카드 색과 같게 맞춘다(`games.js` 순서대로 핑크·파랑·초록·노랑·주황·보라·청록·빨강 반복). `--c`가 없으면 핑크. 카드·버튼 테두리와 오른쪽 아래 그림자(`--pop`), 머리글 철골 띠, 표 머리줄이 모두 `--c`를 따른다. 새 게임은 `<body style="--c:...">`를 꼭 넣을 것(`invest-donate`는 아직 없음; `horror-race`는 `--c:#FF7A2F`).
 - 모양: 둥근 모서리 없음(각진 판). 버튼은 평소 검은 판+색 테두리, `.go`·`aria-pressed=true`·`.chip.now`만 색으로 꽉 채움(글자 검정). 입력칸은 검은 판. 글씨 흰색·보조 `#C4C4C4`·강조(방 코드·점수) 노랑 `#FFD21F`. **QR과 그림판(canvas)만 흰 바탕**(스캔·그리기용). 바둑판은 나무색 그대로(게임 화면이라).
 - 글꼴: Jua. `shared/fonts/Jua-Regular.ttf`(약 2.1MB, SIL OFL, `OFL.txt` 함께)를 `theme.css`의 `@font-face`로 쓴다. 굵기는 400 하나뿐이라 700·800을 쓰지 않는다(가짜 굵기가 된다). 구글 폰트는 쓰지 않는다(`mockup/`만 남음).
 - 공통 틀(`theme.css`): 머리글(돌아가기·처음으로 작은 버튼, `#mode` 딱지, 비면 숨김), 방 QR 테두리·방 코드 검은 칸, 순위표·진행표(`table.tb/.prog/.ttab`), `[hidden]` 강제, 움직임 줄이기 설정 전체 적용. 첫 화면(`start.js`)은 "방 만들기"(색으로 채움)와 "테스트"(검은 판) 같은 크기 두 칸. 모둠 짜기 칸 빈 곳에 "여기로 끌어요"(`:has()` 사용).
@@ -156,6 +162,7 @@ cd games/point-auction && node test.js  # 포인트 경매 규칙 + 무작위 �
 cd games/invest-donate && node test.js  # 투자와 기부 규칙(글의 예시) + 무작위 1500판
 cd games/number-baseball && node test.js  # 숫자야구 판정·컴퓨터·1대1·기록 계산
 cd games/memory-pieces && node test.js  # 기억의 조각 문제 글 읽기·하트·순위·무작위 2000판
+cd games/horror-race && node test.js  # 호러 레이스 구역 판정·순서·점수·무작위 400판
 cd games/memory-pieces && node build.js  # 그림 보관함 목록(pictures/list.json) 만들기
 python -m http.server 8765     # 프로젝트 루트에서, http://localhost:8765
 ```
