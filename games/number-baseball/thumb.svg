@@ -6,5 +6,5 @@
 <rect x="30" y="140" width="112" height="44" rx="22" fill="#2E9E5B"/><rect x="158" y="140" width="112" height="44" rx="22" fill="#E8710A"/>
 <rect x="30" y="206" width="240" height="60" rx="14" fill="#FFF3D1"/></g>
 <g font-size="52" fill="#4A3012"><text x="61" y="92">3</text><text x="150" y="92">0</text><text x="239" y="92">7</text></g>
-<g font-size="26" fill="#fff"><text x="86" y="170">1 스트라이크</text><text x="214" y="170">2 볼</text></g>
+<g font-size="18" fill="#fff"><text x="86" y="170">1 스트라이크</text><text x="214" y="170">2 볼</text></g>
 <text x="150" y="246" font-size="30" fill="#4A3012">4 · 1 · 9  아웃</text></g></svg>
