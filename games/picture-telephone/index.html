@@ -252,7 +252,7 @@
           <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, c.drawSec)}</select></label>
           <label><span>추측 시간</span><select id="cGuess">${opts(OPT.guess, c.guessSec)}</select></label>
           <label><span>단계 수</span><select id="cSteps">${opts(OPT.steps, c.steps)}</select></label>`;
-  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
+  const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
 
   const hostLobby = {
     id: 'hostLobby',

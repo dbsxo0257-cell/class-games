@@ -144,8 +144,7 @@
 
     // ── 화면 ──
     const lobbyHtml = () => `<section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div>
-        <div class="tcode">${esc(code)}</div><p class="tmute">QR을 찍으면 입장해요.</p>
-        <button id="tDl">QR 그림 저장 (SVG)</button></section>
+        <p class="tmute">QR을 찍으면 입장해요.</p></section>
         <section class="tcard" id="tCfg"><h2>방 설정</h2>
         ${sel('tFmt', '대진 방식', Object.entries(FMT), cfg().format)}<p class="tmute" id="tFmtInfo">${FMT_INFO[cfg().format]}</p>
         ${sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
@@ -162,7 +161,6 @@
       if (!el.querySelector('#tCfg')) {
         el.innerHTML = lobbyHtml();
         if (opts.extra && opts.extra.write) opts.extra.write(room.cfg || {});
-        el.querySelector('#tDl').onclick = saveQr;
       }
       el.querySelector('#tDyn').innerHTML = dynHtml();
     }
@@ -210,10 +208,6 @@
         <div class="tcols"><section class="tcard"><h2>${T.fmt === 'knockout' ? '순위' : '순위표'}</h2>${standHtml()}${bracketHtml()}</section>
         ${done ? '' : `<section class="tcard"><h2>이번 라운드 대진</h2>${roundHtml()}</section>`}</div></div>`;
       tick();
-    }
-    function saveQr() {
-      const svg = root.Room.qr(root.Room.linkFor(code)), a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-' + code + '.svg'; a.click(); URL.revokeObjectURL(a.href);
     }
     el.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](); };
 

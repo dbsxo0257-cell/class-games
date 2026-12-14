@@ -35,11 +35,9 @@
     const url = testUrl(obj), svg = typeof root.Room !== 'undefined' ? root.Room.qr(url) : '';
     el.innerHTML = `<div class="st-card"><h3>학생 연습용 QR</h3><p class="st-mute">지금 설정 그대로 학생이 혼자 연습해요. 기록은 남지 않아요.</p>
       <div class="st-qr" role="img" aria-label="학생 연습용 QR 코드">${svg}</div>
-      <div class="st-row"><button id="stCopy">주소 복사</button><button id="stSave">QR 그림 저장 (SVG)</button></div></div>`;
+      <div class="st-row"><button id="stCopy">주소 복사</button></div></div>`;
     const copy = el.querySelector('#stCopy');
     copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = '복사했어요'; } catch (e) { copy.textContent = '주소를 직접 복사하세요'; } };
-    el.querySelector('#stSave').disabled = !svg;
-    el.querySelector('#stSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = 'qr-practice.svg'; a.click(); URL.revokeObjectURL(a.href); };
   }
 
   // ── 학생 연습 QR 화면 (첫 화면의 세 번째 카드) ──
