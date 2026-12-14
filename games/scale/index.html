@@ -59,8 +59,11 @@
   .qr svg { display: block; width: 100%; height: auto; }
   table.prog { width: 100%; border-collapse: collapse; } table.prog th { color: var(--mute); font-weight: 400; }
   table.prog td, table.prog th { padding: 6px 10px 6px 0; text-align: left; }
+  .hw-stage .sc-sums, .hw-stage .sc-use { display: none; } .hw-stage .sc-svg { max-width: 440px; } .hw-big .hw-stage .sc-svg { max-width: 640px; }
+  .hw-stage .sc-panels { max-width: 560px; margin-top: 6px; }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
 <link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body style="--c:#FF8A1F">
@@ -70,6 +73,7 @@
   <span id="mode"></span>
   <a href="#" id="home" hidden>처음으로</a>
 </header>
+<div id="howto" style="padding:0 20px"></div>
 <main id="app"></main>
 
 <script src="../../shared/firebase-config.js"></script>
@@ -80,17 +84,56 @@
 <script src="../../shared/start.js"></script>
 <script src="../../shared/scale.js"></script>
 <script src="../../shared/scale-view.js"></script>
+<script src="../../shared/howto.js"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id), app = $('app');
   let current = null, cleanup = () => {};
+  // 게임 방법 설명 (shared/howto.js). 실제 저울 그림을 그대로 쓰고 추 개수만 움직인다.
+  const HOWP = { kinds: [{ w: 4, side: 0 }, { w: 2, side: 1 }], n: 3 };
+  function howStage(stage, counts) {
+    const d = document.createElement('div'); stage.appendChild(d);
+    const v = ScaleView.mount(d, { onStep() {} }); v.setProblem(HOWP);
+    const set = c => v.update(c, { canAct: true, mark: Scale.solved(HOWP, c) ? 'ok' : '' });
+    set(counts);
+    const btn = (side, plus) => d.querySelectorAll('.sc-side')[side].querySelectorAll('button')[plus ? 1 : 0];
+    return { d, set, btn, sides: d.querySelectorAll('.sc-side') };
+  }
+  const HOW = {
+    title: '게임 방법',
+    scenes: [
+      { text: '왼쪽 접시와 오른쪽 접시에 올릴 수 있는 추가 정해져 있어요. 이 문제는 왼쪽에 4, 오른쪽에 2예요.', ms: 7000, run(st, c) {
+        const h = howStage(st, [0, 0]);
+        c.at(700, () => h.sides[0].classList.add('hw-hi'));
+        c.at(3000, () => { h.sides[0].classList.remove('hw-hi'); h.sides[1].classList.add('hw-hi'); });
+      } },
+      { text: '+를 누르면 추가 올라가고, 저울이 무거운 쪽으로 기울어요.', ms: 7000, run(st, c) {
+        const h = howStage(st, [0, 0]);
+        c.at(900, () => { c.tap(h.btn(0, true)); h.set([1, 0]); });
+        c.at(3400, () => { c.tap(h.btn(1, true)); h.set([1, 1]); });
+      } },
+      { text: '추는 정해진 개수만큼 모두 올려야 해요. 틀리면 −로 빼고 다시 올려 보세요.', ms: 8000, run(st, c) {
+        const h = howStage(st, [2, 1]);
+        c.at(2200, () => { c.tap(h.btn(0, false)); h.set([1, 1]); });
+        c.at(4600, () => { c.tap(h.btn(1, true)); h.set([1, 2]); });
+      } },
+      { text: '양쪽 무게가 같아지면 정답이에요! 4 = 2 + 2', ms: 6000, run(st, c) {
+        const h = howStage(st, [1, 2]);
+        const b = document.createElement('div'); b.className = 'hw-badge hw-in'; b.textContent = '정답!'; st.appendChild(b);
+        c.at(400, () => b.classList.add('on'));
+      } }
+    ],
+    read: ['추 무게는 1~20이고, 어려운 단계일수록 추 종류가 많아져요.', '정답이 여러 가지일 수 있어요. 어떤 정답이든 인정돼요.', '시간 제한이 있으면 시간이 끝났을 때 오답이 되고 정답을 보여 줘요.']
+  };
+  const closeHow = () => { const h = $('howto'); if (h && h._hw) h._hw.stop(); };
+  const toggleHow = () => { if (Howto.toggle($('howto'), HOW)) $('howto').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const SOLO_HTML = `  <section id="setup" class="card">
     <h2>설정</h2>
     <div class="opt"><b>문제 수</b><div class="seg" data-k="count"></div></div>
     <div class="opt"><b>난이도 (추 종류 수)</b><div class="seg" data-k="level"></div></div>
     <div class="opt"><b>문제당 시간</b><div class="seg" data-k="sec"></div></div>
     <p style="color:var(--mute);margin:16px 0">양쪽 접시에 추를 올려 <b>무게를 같게</b> 만드세요. 정해진 개수의 추를 <b>모두</b> 써야 합니다. 추 무게는 1~20입니다.</p>
-    <button class="go big" id="start">시작</button>
+    <div class="row"><button class="go big" id="start">시작</button><button type="button" id="how">게임 방법</button></div>
     <div id="prac"></div>
   </section>
 
@@ -116,9 +159,10 @@
   let storeP = null;
   const ensureStore = () => storeP || (storeP = Store.open());
   function goMenu() {
-    cleanup(); cleanup = () => {}; current = null;
+    closeHow(); cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
     const add = Start.first(app, { onTest: testSolo, onRoom: roomMenu });
+    add('게임 방법', toggleHow);
     const saved = localStorage.getItem('scale-host-room');
     if (saved) ensureStore().then(st => st.get('rooms/' + saved + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -126,11 +170,11 @@
     })).catch(() => {});
   }
   function testSolo() { // 테스트: 선생님 혼자 해 보기 + 학생 연습용 QR
-    cleanup(); current = 'test'; $('home').hidden = false;
+    closeHow(); cleanup(); current = 'test'; $('home').hidden = false;
     cleanup = soloMode(null, {});
   }
   function roomMenu() {
-    cleanup(); cleanup = () => {}; current = 'menu'; $('home').hidden = false;
+    closeHow(); cleanup(); cleanup = () => {}; current = 'menu'; $('home').hidden = false;
     Start.pick(app, { title: '방 만들기', desc: '어떤 방식으로 할까요?', onPick: id => enter({ setup: id }), items: [
       { id: 'indiv', title: '개인전', desc: '학생이 각자 혼자 풀어요. 선생님 화면에 진행표가 떠요.' },
       { id: 'group', title: '모둠전', desc: '학생이 각자 풀고, 모둠의 평균 점수로 순위를 매겨요. 모둠은 직접 짜거나 자동으로 섞어요.' },
@@ -138,7 +182,7 @@
   }
   // entry: {setup:'indiv'|'group'} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
   function enter(entry) {
-    cleanup(); cleanup = () => {}; current = 'room';
+    closeHow(); cleanup(); cleanup = () => {}; current = 'room';
     $('home').hidden = false; $('sub').textContent = '';
     roomMode(entry);
   }
@@ -149,7 +193,8 @@
     const f = { count: pk(o.count, [0, 5, 10, 20], 5), level: pk(o.level, [1, 2, 3, 4], 1), qSec: pk(o.sec, [0, 30, 60, 90, 120], 0) };
     current = 'test';
     app.innerHTML = `<section class="card"><h2>연습하기</h2><p>${LV[f.level]} · ${f.count ? f.count + '문제' : '끝없이'} · 문제 시간 ${f.qSec ? f.qSec + '초' : '제한 없음'}</p>
-      <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
+      <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 연습이라 기록은 남지 않아요.</p><div class="row"><button class="go big" id="go">시작</button><button type="button" id="how">게임 방법</button></div></section>`;
+    $('how').onclick = toggleHow;
     $('go').onclick = () => { cleanup = soloMode(f, {}); };
   }
   $('home').onclick = e => { e.preventDefault(); goMenu(); };
@@ -225,6 +270,7 @@
   function start() { idx = 0; log = []; t00 = Date.now(); show('play'); nextQuestion(); }
 
   $('start').onclick = $('again').onclick = start;
+  $('how').onclick = toggleHow;
   $('toSetup').onclick = () => show('setup');
   $('reset').onclick = () => { if (state !== 'play') return; counts = q.p.kinds.map(() => 0); refresh(); };
   $('giveup').onclick = () => { if (state === 'play') finish(false); };

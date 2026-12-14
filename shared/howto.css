@@ -1,0 +1,25 @@
+/* "게임 방법" 설명 카드 (shared/howto.js) */
+.hw { max-width: 1000px; margin: 16px auto; background: var(--well); border: 3px solid var(--c); padding: 14px 18px 16px; }
+.hw-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.hw-head b { font: 400 20px var(--serif); color: var(--lichen); }
+.hw-stage { min-height: 280px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .25); padding: 8px; overflow: hidden; }
+.hw-stage > * { width: 100%; }
+.hw-stage * { pointer-events: none; }
+.hw-cap { display: flex; gap: 12px; align-items: baseline; margin: 12px 0; font-size: 20px; line-height: 1.5; min-height: 3em; }
+.hw-no { flex: none; background: var(--c); color: #000; padding: 0 8px; font-size: 15px; }
+.hw-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.hw-ctl button, .hw-head button { font: inherit; font-size: 16px; padding: 8px 14px; cursor: pointer; touch-action: manipulation; }
+.hw-dots { display: flex; gap: 8px; margin: 0 auto; }
+.hw-ctl .hw-dots button { width: 16px; height: 16px; padding: 0; border: 2px solid var(--c); background: transparent; border-radius: 0; }
+.hw-ctl .hw-dots button[aria-current="true"] { background: var(--c); width: 32px; }
+.hw-read { margin-top: 12px; } .hw-read summary { cursor: pointer; color: var(--mute); }
+.hw-read ol, .hw-read ul { line-height: 1.7; margin: 8px 0; padding-left: 1.4em; }
+.hw :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+.hw-tap { animation: hwtap .6s ease-out; }
+@keyframes hwtap { 0% { transform: scale(1); } 40% { transform: scale(1.35); box-shadow: 0 0 0 6px var(--lichen); } 100% { transform: scale(1); } }
+.hw-hi { outline: 4px solid var(--lichen); outline-offset: 2px; }
+.hw-badge { text-align: center; font: 400 34px var(--serif); color: var(--lichen); margin-top: 6px; }
+.hw-in { opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; } .hw-in.on { opacity: 1; transform: none; }
+.hw-big { position: fixed; inset: 0; z-index: 30; max-width: none; margin: 0; border-width: 0; overflow: auto; background: var(--slate); font-size: 24px; padding: 18px 28px 28px; }
+.hw-big .hw-stage { min-height: 56vh; } .hw-big .hw-cap { font-size: 30px; } .hw-big .hw-ctl button, .hw-big .hw-head button { font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { .hw-tap { animation: none; } .hw-in { transition: none; } }
