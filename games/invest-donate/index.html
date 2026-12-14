@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투자와 기부</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 7em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .plan { color: var(--lichen); margin: 12px 0 6px; }
+  .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #fff; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .turn { font: 400 28px var(--serif); }
+  .pts { font: 400 26px var(--serif); color: var(--lichen); }
+  .timer { font: 400 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 400 30px var(--serif); text-align: center; margin: 8px 0; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
+  table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
+  table.tb tr.me td { color: var(--lichen); font-weight: 700; }
+  table.tb .num { text-align: center; }
+  details { margin: 10px 0; } summary { cursor: pointer; color: var(--mute); }
+  .scroll { overflow-x: auto; }
+
+  /* 지폐 고르기 */
+  .bills { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .bill { border: 3px solid var(--slab); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.55); }
+  .bname { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .bname b { font: 400 22px var(--serif); }
+  .ctl { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .ctl > span { min-width: 2.6em; color: var(--mute); }
+  .ctl button { width: 52px; height: 48px; padding: 0; font-size: 26px; line-height: 1; }
+  .ctl output { min-width: 2.2em; text-align: center; font: 400 28px var(--serif); }
+  .sums { display: flex; gap: 20px; flex-wrap: wrap; align-items: baseline; margin: 12px 0 4px; }
+  .res { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; }
+  .res > div { flex: 1 1 200px; background: rgba(255,255,255,.55); border-radius: 10px; padding: 10px 14px; }
+  .res b { display: block; font: 400 30px var(--serif); color: var(--lichen); }
+  .mark { display: inline-block; border-radius: 6px; padding: 1px 10px; color: #fff; font-size: 17px; margin: 0 2px; }
+  .mark.big { background: #2F7FD0; } .mark.cheap { background: #8a5a2b; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
+</style>
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>투자와 기부</h1><span class="mute" id="sub"></span>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/match.js"></script>
+<script src="../../shared/start.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+  const R = c => 'rooms/' + c, V = Invest, LAB = ['1천 원', '5천 원', '1만 원', '5만 원'];
+  const won = n => n.toLocaleString('ko-KR') + '원';
+  const short = n => { if (!n) return '0'; const m = Math.floor(n / 10000), c = Math.floor(n % 10000 / 1000); return (m ? m + '만' : '') + (c ? c + '천' : ''); };
+  let current = null, cleanup = () => {}, storeP = null;
+  const ensureStore = () => storeP || (storeP = Store.open());
+  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
+    <li>모두 15만 원(1천 원 10장, 5천 원 10장, 1만 원 4장, 5만 원 1장)을 받고, 9라운드를 해요. 돈은 바꾸거나 줄 수 없어요.</li>
+    <li>라운드마다 가진 지폐 안에서 투자금과 기부금을 비밀로 내요. 둘 다 0원도 돼요. 거스름돈은 없어요. 낸 지폐는 사라져요.</li>
+    <li>끝나면 총 투자액, 총 기부액, 대주주와 구두쇠만 공개돼요. 누가 얼마를 냈는지는 비밀이에요.</li>
+    <li><b>대주주</b>: 투자금이 가장 많은 사람. 1등이 여럿이면 그 사람들은 못 받고, 그다음으로 많이 낸 한 사람이 받아요. 투자를 0원 낸 사람은 못 받아요.</li>
+    <li><b>구두쇠</b>: 기부금이 가장 적은 사람(같으면 모두). 그 라운드의 대주주는 빼고, 그다음으로 적은 사람이 받아요.</li>
+    <li>마지막에 구두쇠가 가장 많은 사람이 최하위예요. 최하위를 뺀 사람 중 대주주가 가장 많은 사람이 우승해요.</li></ul></details>`;
+  const SEL = {
+    n: [[9, '9라운드'], [7, '7라운드'], [5, '5라운드']],
+    sec: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초']],
+    auto: [[0, '끄기 (선생님이 눌러요)'], [1, '켜기 (결과를 8초 보여 주고 다음으로)']]
+  };
+  const DEF = { n: 9, sec: 0, auto: 0 };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
+
+  // ── 지폐 고르기: 투자·기부에 쓸 지폐 장수를 정해서 제출 ──
+  function billPad(el, o) {
+    const i = o.sent ? o.sent.i.slice() : [0, 0, 0, 0], d = o.sent ? o.sent.d.slice() : [0, 0, 0, 0];
+    function paint(focus) {
+      const ti = V.sum(i), td = V.sum(d);
+      const ctl = (t, a, k) => `<div class="ctl"><span>${t === 'i' ? '투자' : '기부'}</span>
+        <button data-t="${t}" data-k="${k}" data-v="-1" ${a[k] <= 0 ? 'disabled' : ''} aria-label="${LAB[k]} ${t === 'i' ? '투자' : '기부'} 한 장 빼기">−</button><output>${a[k]}</output>
+        <button data-t="${t}" data-k="${k}" data-v="1" ${o.hold[k] - i[k] - d[k] <= 0 ? 'disabled' : ''} aria-label="${LAB[k]} ${t === 'i' ? '투자' : '기부'} 한 장 더하기">＋</button></div>`;
+      el.innerHTML = `<div class="bills">${V.DEN.map((_, k) => `<div class="bill"><div class="bname"><b>${LAB[k]}</b><span class="mute">보유 ${o.hold[k]}장 · 남은 ${o.hold[k] - i[k] - d[k]}장</span></div>${ctl('i', i, k)}${ctl('d', d, k)}</div>`).join('')}</div>
+        <div class="sums"><span>투자 <b class="pts">${won(ti)}</b></span><span>기부 <b class="pts">${won(td)}</b></span><span class="mute">합계 ${won(ti + td)}</span></div>
+        <div class="row"><button class="go big" id="sb">${o.sent ? '다시 제출하기' : '이번 라운드 제출하기'}</button></div>`;
+      el.querySelectorAll('.ctl button').forEach(b => { b.onclick = () => { (b.dataset.t === 'i' ? i : d)[+b.dataset.k] += +b.dataset.v; paint(b.dataset); }; });
+      el.querySelector('#sb').onclick = () => o.onSubmit(i.slice(), d.slice());
+      if (focus) { const f = el.querySelector(`.ctl button[data-t="${focus.t}"][data-k="${focus.k}"][data-v="${focus.v}"]:not(:disabled)`); if (f) f.focus(); }
+    }
+    paint();
+  }
+  // ── 결과 그림 ──
+  const names = (nm, list) => list.length ? list.map(nm).map(esc).join(', ') : '없음';
+  const resultHtml = (S, nm) => {
+    const h = S.hist[S.hist.length - 1];
+    return `<div class="res"><div class="mute">총 투자액<b>${won(h.tI)}</b></div><div class="mute">총 기부액<b>${won(h.tD)}</b></div></div>
+      <p><span class="mark big">대주주</span> ${h.big ? esc(nm(h.big)) : '없음 (투자 1등이 같거나 아무도 투자하지 않았어요)'}</p>
+      <p><span class="mark cheap">구두쇠</span> ${names(nm, h.cheap)}</p>`;
+  };
+  const tallyHtml = (S, nm, me, end) => {
+    const res = end ? (S.res || V.finish(S)) : null;
+    return `<div class="scroll"><table class="tb"><tr><th>이름</th><th class="num">대주주 표식</th><th class="num">구두쇠 표식</th>${end ? '<th class="num">남은 돈</th><th>결과</th>' : ''}</tr>
+      ${S.ids.map(p => `<tr${p === me ? ' class="me"' : ''}><td>${esc(nm(p))}${p === me ? ' (나)' : ''}</td><td class="num">${S.w[p]}</td><td class="num">${S.c[p]}</td>${end ? `<td class="num">${won(V.sum(S.hold[p]))}</td><td>${res.win.includes(p) ? '우승' : res.bottom.includes(p) ? '최하위' : ''}</td>` : ''}</tr>`).join('')}</table></div>`;
+  };
+  const endHtml = (S, nm, me, detail) => {
+    const res = S.res || V.finish(S), mine = me && (res.win.includes(me) ? 'ok' : res.bottom.includes(me) ? 'bad' : '');
+    const msg = !me ? '' : res.win.includes(me) ? '<div class="banner ok">우승했어요!</div>' : res.bottom.includes(me) ? '<div class="banner bad">최하위예요. 우승할 수 없어요</div>' : '<div class="banner">아쉽게 우승은 못 했어요</div>';
+    return `${msg}<h2>게임 끝</h2><p>우승: <b>${names(nm, res.win)}</b></p><p>최하위: <b>${names(nm, res.bottom)}</b></p>
+      ${detail ? `<div class="scroll"><table class="tb"><tr><th>이름</th>${S.log.map((_, k) => `<th class="num">${k + 1}라운드<br><small>투자/기부</small></th>`).join('')}</tr>
+        ${S.ids.map(p => `<tr><td>${esc(nm(p))}</td>${S.log.map(L => `<td class="num">${short(L[p][0])}/${short(L[p][1])}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}`;
+  };
+
+  function goMenu() {
+    cleanup(); cleanup = () => {}; current = null;
+    $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }) });
+    const saved = localStorage.getItem('invest-host-room');
+    if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+      if (u !== st.uid || !$('stRow')) return;
+      add(`이어서 진행하기 (${saved})`, () => enter({ resume: saved }));
+    })).catch(() => {});
+  }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function enter(entry) { cleanup(); cleanup = () => {}; current = 'room'; $('home').hidden = false; $('sub').textContent = ''; roomMode(entry); }
+
+  // ───────────── 테스트 / 학생 연습: 컴퓨터 플레이어와 ─────────────
+  function practiceView(withQr, c0) {
+    current = 'test'; $('home').hidden = !withQr;
+    const c = c0 || {}, cfg = { k: Math.min(7, Math.max(2, +c.k || 4)), n: [5, 7, 9].includes(+c.n) ? +c.n : 9 };
+    let S = null;
+    const ids = () => ['A', ...'BCDEFGH'.slice(0, cfg.k).split('')], nm = p => p === 'A' ? '나' : '컴퓨터 ' + p;
+    const start = () => { S = V.newState(ids(), { n: cfg.n }); };
+    function paint() {
+      app.innerHTML = `<section class="card"><h2>투자와 기부 연습</h2><p class="mute">컴퓨터 ${cfg.k}명과 해 봐요. 컴퓨터는 무작위로 내요. 기록은 남지 않아요.</p>
+        ${withQr ? `<label><span>컴퓨터 수</span><select id="cK">${opts([2, 3, 4, 5, 6, 7].map(n => [n, n + '명']), cfg.k)}</select></label>
+          <label><span>라운드 수</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label>` : ''}
+        <div class="row"><button id="rs">새로 시작</button></div></section>
+        <div class="grid2"><section class="card" id="main"></section><section class="card"><h3>표식 현황</h3>${tallyHtml(S, nm, 'A', S.st === 'end')}</section></div>${withQr ? '<div id="prac"></div>' : ''}${RULES}`;
+      const m = $('main');
+      if (S.st === 'play') {
+        m.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p>내 돈 <span class="pts">${won(V.sum(S.hold.A))}</span></p><div id="bp"></div>`;
+        billPad($('bp'), { hold: S.hold.A, onSubmit: (i, d) => {
+          const subs = { A: { i, d } }; ids().slice(1).forEach(p => { subs[p] = V.cpuPlan(S.hold[p], S.n - S.r); });
+          S = V.settle(S, subs, 0); paint();
+        } });
+      } else if (S.st === 'reveal') {
+        m.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${resultHtml(S, nm)}<div class="row"><button class="go big" id="nx">${S.r + 1 >= S.n ? '최종 결과 보기' : '다음 라운드'}</button></div>`;
+        $('nx').onclick = () => { S = V.next(S, 0, 0); paint(); };
+      } else { m.innerHTML = `${endHtml(S, nm, 'A', true)}<div class="row"><button class="go big" id="ag">다시 하기</button></div>`; $('ag').onclick = () => { start(); paint(); }; }
+      $('rs').onclick = () => { start(); paint(); };
+      if (withQr) {
+        const upd = () => { cfg.k = +$('cK').value; cfg.n = +$('cN').value; start(); paint(); };
+        $('cK').onchange = upd; $('cN').onchange = upd;
+        Start.practiceBox($('prac'), { p: 1, k: cfg.k, n: cfg.n });
+      }
+    }
+    start(); paint();
+  }
+  const testView = () => { cleanup(); cleanup = () => {}; practiceView(true, {}); };
+
+  // ───────────── 방 ─────────────
+  // entry: {setup:1} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function roomMode(entry) {
+    const GAME = 'invest', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs'];
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    let store;
+    try { store = await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    if (current !== 'room') return;
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+    let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {}, showDet = false;
+    let room = {}, seen = new Set(), unsubs = [];
+    const players = () => room.players || {};
+    const nameOf = p => (players()[p] && players()[p].name) || '?';
+    const cfg = () => ({ ...DEF, ...(room.cfg || {}) });
+    const gs = () => json(room.gs, null);
+    const order = () => Object.keys(players()).sort((a, b) => (players()[a].t || 0) - (players()[b].t || 0));
+
+    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function attach(c) {
+      code = c; room = {}; seen = new Set(); curKey = null; detach();
+      for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
+      if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
+      else unsubs.push(store.on(R(c) + '/subs/s/' + pid, v => { room.mine = v; schedule(); }));
+    }
+    function leave(msg) { sessionStorage.removeItem('invest-me'); goMenu(); if (msg) toast(msg); }
+    let pend = 0;
+    const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+    cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
+
+    function route() {
+      if (current !== 'room') return;
+      let v;
+      if (!code) v = pre;
+      else if (seen.size < BASE.length) return;
+      else if (room.phase == null) return leave('방이 닫혔어요');
+      else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+      else if (role === 'host') v = room.phase === 'lobby' ? hostLobby : hostPlay;
+      else v = room.phase === 'lobby' ? playerLobby : playerPlay;
+      if (!v) return;
+      if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
+      if (v.refresh) v.refresh();
+      $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join');
+      if (role === 'host') poll();
+    }
+
+    // ── 진행(선생님 탭이 판정) ──
+    function push(G2, extra) {
+      const upd = { gs: JSON.stringify(G2), ...(extra || {}) };
+      room.gs = upd.gs;
+      store.update(R(code), upd).catch(e => { console.error(e); toast('저장하지 못했어요. 인터넷을 확인하세요'); });
+      schedule();
+    }
+    // 이번 라운드에 낸 {학생: {i,d}} (규칙에 맞는 것만)
+    function subsOf(G) {
+      const out = {}, all = (room.subs && room.subs.s) || {};
+      for (const [p, e] of Object.entries(all)) {
+        const v = e && json(e.d, null);
+        if (v && G.S.ids.includes(p) && v.g === G.gid && v.r === G.S.r && V.valid(v, G.S.hold[p])) out[p] = { i: v.i, d: v.d };
+      }
+      return out;
+    }
+    function settleNow() {
+      const G = gs(); if (!G || G.S.st !== 'play') return;
+      push({ ...G, S: V.settle(G.S, subsOf(G), store.now()) });
+    }
+    function doNext() {
+      const G = gs(); if (!G || G.S.st !== 'reveal') return;
+      push({ ...G, S: V.next(G.S, store.now(), cfg().sec) });
+    }
+    function poll() {
+      const G = gs();
+      if (!G || room.phase !== 'play' || G.S.st !== 'play') return;
+      if (G.S.ids.every(p => subsOf(G)[p])) settleNow();
+    }
+    async function startGame() {
+      const ids = order();
+      if (ids.length < 3) return toast('학생이 3명 이상 있어야 시작해요');
+      const S = V.newState(ids, { n: cfg().n }); if (cfg().sec > 0) S.dl = store.now() + cfg().sec * 1000;
+      room.gs = JSON.stringify({ S, gid: Math.random().toString(36).slice(2, 8) });
+      await store.update(R(code), { phase: 'play', gs: room.gs, subs: null });
+    }
+    const remain = S => (S.dl ? Math.max(0, Math.ceil((S.dl - store.now()) / 1000)) : null);
+    const clockText = S => { const t = remain(S); return t == null ? '' : `남은 시간 ${t}초`; };
+
+    // ───────────── 선생님: 방 설정 / 학생: 이름 쓰고 참가 ─────────────
+    const settingsHtml = c => `<label><span>라운드 수</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
+      <label><span>제한 시간</span><select id="cS">${opts(SEL.sec, c.sec)}</select></label>
+      <label><span>자동 진행</span><select id="cA">${opts(SEL.auto, c.auto)}</select></label>`;
+    const readCfg = () => ({ n: +$('cN').value, sec: +$('cS').value, auto: +$('cA').value });
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><div class="code">${esc(code)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
+    const setupView = { id: 'setup', build() {
+      app.innerHTML = `<section class="card"><h2>투자와 기부: 방 설정</h2>
+        <p class="plan">라운드마다 가진 지폐로 투자금과 기부금을 비밀로 내요. 선생님은 참가하지 않고 진행만 해요. 학생은 3명 이상이어야 해요.</p>
+        ${settingsHtml(DEF)}
+        <p class="mute">제한 시간이 지나면 못 낸 학생은 투자 0원, 기부 0원으로 처리돼요.</p>
+        <button class="go big" id="mk">방 만들기</button><p class="err" id="e1"></p></section>${RULES}`;
+      $('mk').onclick = async () => {
+        $('mk').disabled = true;
+        try { const c = await Room.create(store, { game: GAME, hostKey: 'invest-host-room', cfg: readCfg() }); role = 'host'; attach(c); }
+        catch (e) { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; $('mk').disabled = false; }
+      };
+    } };
+    const joinView = c0 => ({ id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0, name: $('nm').value, meKey: 'invest-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } });
+
+    // ───────────── 선생님: 대기실 ─────────────
+    const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('invest-host-room'); await store.remove(R(code)); } };
+    const hostLobby = { id: 'hostLobby',
+      build() {
+        this.sig = '';
+        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
+          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
+          <section class="card"><h2>들어온 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>${RULES}`;
+        for (const id of ['cN', 'cS', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
+        $('close').onclick = closeRoom;
+        $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
+      },
+      refresh() {
+        const ids = order(); $('cnt').textContent = `(${ids.length}명)`;
+        const sig = JSON.stringify(ids.map(p => [p, nameOf(p)]));
+        if (sig !== this.sig) {
+          this.sig = sig;
+          $('pl').innerHTML = ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 QR을 찍으면 여기에 나와요</span>';
+          $('pl').querySelectorAll('button').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.id); });
+        }
+        $('info').textContent = ids.length < 3 ? '학생이 3명 이상 들어오면 시작할 수 있어요' : `${ids.length}명이 겨뤄요`;
+        $('start').disabled = ids.length < 3;
+      } };
+
+    // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
+    const hostPlay = { id: 'hostPlay',
+      build() {
+        app.innerHTML = '<div id="hp"></div>';
+        const t = setInterval(() => {
+          const G = gs(); if (!G || room.phase !== 'play') return; const S = G.S, now = store.now();
+          if (S.st === 'play' && S.dl && now >= S.dl) settleNow();
+          else if (S.st === 'reveal' && cfg().auto && S.ra && now - S.ra >= 8000) doNext();
+          const el = $('tm'); if (el) el.textContent = S.st === 'play' ? clockText(S) : S.st === 'reveal' && cfg().auto && S.ra ? `${Math.max(0, 8 - Math.floor((now - S.ra) / 1000))}초 뒤 다음 라운드` : '';
+        }, 1000);
+        stopLocal = () => clearInterval(t);
+      },
+      refresh() {
+        const G = gs(); if (!G) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
+        const S = G.S, nm = nameOf, sb = S.st === 'play' ? subsOf(G) : {};
+        let head = '', ctl = '', body = '';
+        if (S.st === 'play') {
+          head = `<div class="top"><span class="turn">${S.r + 1}라운드 / ${S.n}</span><span class="turn">${Object.keys(sb).length} / ${S.ids.length}명 제출</span><span class="timer" id="tm">${clockText(S)}</span></div>`;
+          body = `<section class="card"><div class="chips">${S.ids.map(p => `<span class="chip${sb[p] ? ' now' : ''}">${esc(nm(p))}${sb[p] ? ' ✔' : ''}</span>`).join('')}</div></section>`;
+          ctl = '<button class="go" id="rv">지금 결과 공개 (못 낸 학생은 0원)</button><button class="warn" id="stop">게임 끝내기</button>';
+        } else if (S.st === 'reveal') {
+          head = `<div class="top"><span class="turn">${S.r + 1}라운드 결과</span><span class="timer" id="tm"></span></div>`;
+          body = `<section class="card">${resultHtml(S, nm)}</section>`;
+          ctl = `<button class="go big" id="nx">${S.r + 1 >= S.n ? '최종 결과 보기' : '다음 라운드'}</button><button class="warn" id="stop">게임 끝내기</button>`;
+        } else {
+          body = `<section class="card">${endHtml(S, nm, null, showDet)}</section>`;
+          ctl = `<button class="go big" id="again">새 게임</button><button id="det">${showDet ? '제출 내역 숨기기' : '전체 제출 내역 보기 (선생님만)'}</button><button class="warn" id="close2">방 닫기</button>`;
+        }
+        $('hp').innerHTML = `${head}${body}<div class="grid2"><section class="card"><h3>표식 현황</h3>${tallyHtml(S, nm, null, S.st === 'end')}</section><section class="card"><div class="row">${ctl}</div></section></div>`;
+        const on = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
+        on('rv', settleNow); on('nx', doNext);
+        on('stop', () => { if (confirm('게임을 끝낼까요?')) { const g = gs(); push({ ...g, S: { ...g.S, st: 'end', res: V.finish(g.S) } }); } });
+        on('det', () => { showDet = !showDet; this.refresh(); });
+        on('again', () => store.update(R(code), { phase: 'lobby', gs: null, subs: null }));
+        on('close2', closeRoom);
+      } };
+
+    // ───────────── 학생 ─────────────
+    const playerLobby = { id: 'playerLobby',
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">선생님이 게임을 시작할 때까지 기다려요.</p><div class="chips" id="pl"></div></section>'; },
+      refresh() {
+        $('who').textContent = `${nameOf(pid)} 님, 들어왔어요`;
+        $('pl').innerHTML = order().map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('');
+      } };
+    const playerPlay = { id: 'playerPlay',
+      build() {
+        this.sig = {};
+        app.innerHTML = `<section class="card"><div class="top"><b class="turn" id="who"></b><span class="pts" id="pt"></span><span class="timer" id="tm"></span></div><div id="act"></div></section><section class="card" id="bd"></section>`;
+        const t = setInterval(() => { const G = gs(), el = $('tm'); if (G && el) el.textContent = G.S.st === 'play' ? clockText(G.S) : ''; }, 1000);
+        stopLocal = () => clearInterval(t);
+      },
+      refresh() {
+        const G = gs(); if (!G) return;
+        const S = G.S, hold = S.hold[pid];
+        if (!hold) { $('act').innerHTML = '<p class="mute">이 게임에는 참가하지 못했어요.</p>'; return; }
+        const m = json(room.mine && room.mine.d, null), sent = m && m.g === G.gid && m.r === S.r && V.valid(m, hold) ? { i: m.i, d: m.d } : null;
+        const chg = (key, val, fn) => { if (this.sig[key] !== val) { this.sig[key] = val; fn(); } };
+        $('who').textContent = nameOf(pid); $('pt').textContent = `내 돈 ${won(V.sum(hold))}`; $('tm').textContent = S.st === 'play' ? clockText(S) : '';
+        chg('act', [G.gid, S.st, S.r, sent ? sent.i + '|' + sent.d : '', V.sum(hold)].join('/'), () => {
+          const act = $('act');
+          if (S.st === 'play') {
+            act.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p class="mute">가진 지폐로 투자금과 기부금을 정해요. 거스름돈은 없고, 낸 지폐는 사라져요. 모두가 내면 결과가 나와요.${sent ? ' <b>제출했어요. 바꾸려면 다시 제출해요.</b>' : ''}</p><div id="bp"></div>`;
+            billPad($('bp'), { hold, sent, onSubmit: (i, d) => store.set(R(code) + '/subs/s/' + pid, { d: JSON.stringify({ g: G.gid, r: S.r, i, d, t: store.now() }) }).then(() => toast('제출했어요')).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }) });
+          } else if (S.st === 'reveal') {
+            const h = S.hist[S.hist.length - 1];
+            act.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${resultHtml(S, nameOf)}<p class="banner ${h.big === pid ? 'ok' : ''}">${h.big === pid ? '내가 대주주예요' : h.cheap.includes(pid) ? '내가 구두쇠예요' : ''}</p><p class="mute">선생님이 다음으로 넘어갈 때까지 기다려요.</p>`;
+          } else act.innerHTML = endHtml(S, nameOf, pid, false);
+        });
+        chg('bd', JSON.stringify([S.w, S.c, S.st, S.res]), () => { $('bd').innerHTML = `<h3>표식 현황</h3>${tallyHtml(S, nameOf, pid, S.st === 'end')}`; });
+      } };
+
+    // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+    if (entry.setup) pre = setupView;
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try {
+        const me = JSON.parse(sessionStorage.getItem('invest-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+    }
+    route();
+  }
+
+  const tp = Start.readTest();
+  if (Room.paramCode()) enter({ join: Room.paramCode() }); else if (tp && tp.p) practiceView(false, tp); else goMenu();
+})();
+</script>
+</body>
+</html>
