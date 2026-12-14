@@ -42,6 +42,7 @@
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body>
 <div id="start" hidden><a href="../../index.html">← 게임 목록</a><h1>블라인드 오목</h1><div id="stBox"></div></div>
@@ -152,11 +153,11 @@
     const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : undefined;
     const my = mine(), reveal = s.w === 1 || s.w === 2 || s.w === 3; // 끝나면 누구 돌인지 공개
     const win = new Set(G.winLine(s));
-    let h = DEFS + `<rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" fill="#5E6B73"/><rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" filter="url(#grain)" opacity=".4"/>`;
+    let h = DEFS + `<rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" fill="#F0C675"/><rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" filter="url(#grain)" opacity=".1"/>`;
     let g = '';
     for (let k = 0; k < N; k++) g += `<path d="M0 ${k}H${N - 1}M${k} 0V${N - 1}"/>`;
-    h += `<g stroke="#8E9CA6" stroke-width=".09" stroke-linecap="round" transform="translate(0 .04)">${g}</g><g stroke="#262E32" stroke-width=".09" stroke-linecap="round">${g}</g>`;
-    for (const [x, y] of [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]]) h += `<circle cx="${x}" cy="${y + .03}" r=".14" fill="#8E9CA6"/><circle cx="${x}" cy="${y}" r=".14" fill="#262E32"/>`;
+    h += `<g stroke="#FFE6A8" stroke-width=".09" stroke-linecap="round" transform="translate(0 .04)">${g}</g><g stroke="#7A4E1E" stroke-width=".09" stroke-linecap="round">${g}</g>`;
+    for (const [x, y] of [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]]) h += `<circle cx="${x}" cy="${y + .03}" r=".14" fill="#FFE6A8"/><circle cx="${x}" cy="${y}" r=".14" fill="#7A4E1E"/>`;
     for (let i = 0; i < N * N; i++) {
       const x = i % N, y = (i / N) | 0, v = s.b[i];
       if (v) h += `<g class="${i === dropAt ? 'drop' : ''}">${stone(x, y, reveal ? v : 1)}</g>`;

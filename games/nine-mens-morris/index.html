@@ -44,6 +44,7 @@
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
 <link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/theme.css">
 </head>
 <body>
 <div id="start" hidden><a href="../../index.html">← 게임 목록</a><h1>나인 멘즈 모리스</h1><div id="stBox"></div></div>
@@ -148,11 +149,11 @@
       else if (M.phase(s, s.t) !== 'place') (selected === null ? legal.map(a => a.from) : legal.filter(a => a.from === selected).map(a => a.to)).forEach(i => hint.add(i));
     }
     const groove = M.MILLS.map(m => { const [x1, y1] = M.COORDS[m[0]], [x2, y2] = M.COORDS[m[2]]; return `<path d="M${x1} ${y1}L${x2} ${y2}"/>`; }).join('');
-    let h = DEFS + `<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" fill="#5E6B73"/><rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" filter="url(#grain)" opacity=".4"/>`
-      + `<g stroke="#8E9CA6" stroke-width=".11" stroke-linecap="round" transform="translate(0 .05)">${groove}</g><g stroke="#262E32" stroke-width=".11" stroke-linecap="round">${groove}</g>`;
+    let h = DEFS + `<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" fill="#F0C675"/><rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" filter="url(#grain)" opacity=".1"/>`
+      + `<g stroke="#FFE6A8" stroke-width=".11" stroke-linecap="round" transform="translate(0 .05)">${groove}</g><g stroke="#7A4E1E" stroke-width=".11" stroke-linecap="round">${groove}</g>`;
     for (let i = 0; i < 24; i++) {
       const [x, y] = M.COORDS[i], v = s.b[i];
-      h += `<circle cx="${x}" cy="${y + .03}" r=".11" fill="#8E9CA6"/><circle cx="${x}" cy="${y}" r=".11" fill="#262E32"/>`;
+      h += `<circle cx="${x}" cy="${y + .03}" r=".11" fill="#FFE6A8"/><circle cx="${x}" cy="${y}" r=".11" fill="#7A4E1E"/>`;
       if (v) h += `<g class="${i === dropAt ? 'drop' : ''}">${stone(x, y, v)}</g>`;
       if (i === last.to && v) h += `<circle cx="${x}" cy="${y}" r=".07" fill="var(--lichen)"/>`; // 마지막으로 둔 돌
       if (hint.has(i)) h += v ? ring(x, y, s.rm ? 'var(--warn)' : 'var(--lichen)') : target(x, y);
@@ -176,7 +177,7 @@
       t.querySelector('small').textContent = `남은 ${s.pl[p]}개 · 판 위 ${M.countOn(s, p)}개`;
       t.querySelector('.slots').innerHTML = Array.from({ length: 9 }, (_, i) => i < s.pl[p]
         ? `<svg viewBox="-.5 -.5 1 1">${stone(0, 0, p)}</svg>`
-        : `<svg viewBox="-.5 -.5 1 1"><circle r=".34" fill="none" stroke="#4A565D" stroke-width=".05" stroke-dasharray=".14 .1"/></svg>`).join('');
+        : `<svg viewBox="-.5 -.5 1 1"><circle r=".34" fill="none" stroke="#A5762F" stroke-width=".05" stroke-dasharray=".14 .1"/></svg>`).join('');
     }
   }
 

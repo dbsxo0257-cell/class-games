@@ -8,7 +8,7 @@
   const INK = '#1C2528';
 
   const CSS = `
-.sc{--lichen:#C5D86D;--warn:#E5675B;--well:#222A2E;--slab:#5E6B73;color:#E9EDEF}
+.sc{--lichen:#E8710A;--warn:#D6322E;--well:#FFF3D1;--slab:#FFE9B0;color:#4A3012}
 .sc-svg{display:block;width:100%;max-width:680px;margin:0 auto;height:auto}
 .sc-beam,.sc-pan{transition:transform .55s cubic-bezier(.3,1.4,.5,1)}
 @media (prefers-reduced-motion:reduce){.sc-beam,.sc-pan{transition:none}}
@@ -16,19 +16,19 @@
 .sc.bad .sc-beam rect{fill:var(--warn)}
 .sc-sums{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:680px;margin:6px auto 12px}
 .sc-sum{background:var(--well);border-radius:12px;padding:8px 14px;text-align:center;box-shadow:inset 0 3px 6px rgba(0,0,0,.45)}
-.sc-sum span{display:block;color:#AEBAC1;font-size:15px}
+.sc-sum span{display:block;color:#7A5A2E;font-size:15px}
 .sc-sum b{font:800 34px "Batang","Noto Serif KR",serif}
 .sc-use{text-align:center;font-size:20px;margin:0 0 10px}
 .sc-use b{font:800 28px "Batang","Noto Serif KR",serif;color:var(--lichen)}
 .sc-panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:680px;margin:0 auto}
 .sc-side{background:var(--well);border-radius:12px;padding:10px 12px;box-shadow:inset 0 3px 6px rgba(0,0,0,.45)}
-.sc-side>h3{margin:0 0 8px;font:700 17px "Batang","Noto Serif KR",serif;color:#AEBAC1}
+.sc-side>h3{margin:0 0 8px;font:700 17px "Batang","Noto Serif KR",serif;color:#7A5A2E}
 .sc-kind{display:flex;align-items:center;gap:10px;padding:6px 0}
 .sc-kind+.sc-kind{border-top:1px solid #343f45}
 .sc-tok{flex:none;width:52px;height:56px;border-radius:9px 9px 6px 6px;display:grid;place-items:center;font:800 24px "Malgun Gothic",sans-serif;color:${INK}}
 .sc-cnt{flex:1;text-align:center;font:800 30px "Batang","Noto Serif KR",serif}
-.sc-cnt small{font:400 15px "Malgun Gothic",sans-serif;color:#AEBAC1}
-.sc-kind button{width:56px;height:56px;border:0;border-bottom:3px solid #20272B;border-radius:10px;background:#3F4B52;color:#E9EDEF;font:800 28px "Malgun Gothic",sans-serif;cursor:pointer;touch-action:manipulation}
+.sc-cnt small{font:400 15px "Malgun Gothic",sans-serif;color:#7A5A2E}
+.sc-kind button{width:56px;height:56px;border:0;border-bottom:3px solid #5A3A1A;border-radius:10px;background:#5BAEF0;color:#4A3012;font:800 28px "Malgun Gothic",sans-serif;cursor:pointer;touch-action:manipulation}
 .sc-kind button:disabled{opacity:.35;cursor:default}
 .sc-kind button:focus-visible{outline:3px solid var(--lichen);outline-offset:2px}
 @media (max-width:520px){.sc-panels{grid-template-columns:1fr}}
@@ -54,12 +54,12 @@
     S('rect', { x: 200, y: 340, width: 200, height: 18, rx: 6, fill: '#3b464c' }, svg);
     const beam = S('g', { class: 'sc-beam' }, svg);
     beam.style.transformOrigin = `${CX}px ${CY}px`;
-    S('rect', { x: CX - HALF, y: CY - 6, width: HALF * 2, height: 12, rx: 6, fill: '#AEBAC1' }, beam);
-    S('circle', { cx: CX, cy: CY, r: 12, fill: '#262E32', stroke: '#8E9CA6', 'stroke-width': 3 }, svg);
+    S('rect', { x: CX - HALF, y: CY - 6, width: HALF * 2, height: 12, rx: 6, fill: '#7A5A2E' }, beam);
+    S('circle', { cx: CX, cy: CY, r: 12, fill: '#5A3A1A', stroke: '#B98A4E', 'stroke-width': 3 }, svg);
     const pans = [0, 1].map(() => {
       const g = S('g', { class: 'sc-pan' }, svg);
-      S('path', { d: `M0 0 L-80 ${PLATE} M0 0 L80 ${PLATE}`, stroke: '#8E9CA6', 'stroke-width': 3, fill: 'none' }, g);
-      S('rect', { x: -90, y: PLATE, width: 180, height: 12, rx: 6, fill: '#5E6B73' }, g);
+      S('path', { d: `M0 0 L-80 ${PLATE} M0 0 L80 ${PLATE}`, stroke: '#B98A4E', 'stroke-width': 3, fill: 'none' }, g);
+      S('rect', { x: -90, y: PLATE, width: 180, height: 12, rx: 6, fill: '#FFE9B0' }, g);
       return { g, toks: S('g', {}, g) };
     });
     let prob = null;
