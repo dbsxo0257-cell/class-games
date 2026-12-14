@@ -5,25 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>저울 연산</title>
 <style>
-  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
   header { max-width: 900px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   header a { color: var(--mute); font-size: 16px; }
-  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
   #mode { color: var(--lichen); font-size: 15px; }
   main { max-width: 900px; margin: 0 auto; padding: 14px 20px 48px; }
-  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
-  h3 { margin: 16px 0 6px; font: 700 18px var(--serif); }
-  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 16px 0 6px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
   label > span { min-width: 6.5em; color: var(--mute); }
-  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
-  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
   button { cursor: pointer; touch-action: manipulation; }
   button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   button.big { font-size: 22px; padding: 14px 26px; }
   button.warn { background: #6b3a35; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
@@ -31,23 +29,22 @@
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .mute { color: var(--mute); }
   .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
-  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
-  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
   .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
   .plan { color: var(--lichen); margin: 12px 0 6px; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-  .qno { font: 800 24px var(--serif); }
-  .turn { font: 800 30px var(--serif); text-align: center; margin: 6px 0 2px; }
+  .qno { font: 400 24px var(--serif); }
+  .turn { font: 400 30px var(--serif); text-align: center; margin: 6px 0 2px; }
   .turn.me { color: var(--lichen); }
-  .timers { display: flex; gap: 22px; font: 800 30px var(--serif); color: var(--lichen); }
+  .timers { display: flex; gap: 22px; font: 400 30px var(--serif); color: var(--lichen); }
   .timers small { display: block; font: 400 14px var(--sans); color: var(--mute); }
   .timers .low { color: var(--warn); }
-  .banner { text-align: center; font: 800 28px var(--serif); margin: 6px 0; min-height: 1.4em; }
+  .banner { text-align: center; font: 400 28px var(--serif); margin: 6px 0; min-height: 1.4em; }
   .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
   .last { text-align: center; color: var(--mute); min-height: 1.4em; margin: 0 0 8px; }
-  .big-n { font: 800 56px var(--serif); color: var(--lichen); }
+  .big-n { font: 400 56px var(--serif); color: var(--lichen); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   table { border-collapse: collapse; margin: 8px 0 16px; }
   td, th { padding: 4px 16px 4px 0; text-align: left; font-weight: 400; }
@@ -55,9 +52,8 @@
   @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
   .opt { margin: 14px 0; } .opt > b { display: block; margin-bottom: 8px; color: var(--mute); font-weight: 400; }
   .seg { display: flex; gap: 8px; flex-wrap: wrap; }
-  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
   .bar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-  .timer { font: 800 34px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .timer { font: 400 34px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
   .ctl { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
   .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
   .qr svg { display: block; width: 100%; height: auto; }
@@ -111,7 +107,7 @@
   </section>
 
   <section id="end" class="card" hidden>
-    <h2>끝!</h2>
+    <h2>끝</h2>
     <p>맞힌 문제 <span class="big-n" id="rs"></span> <span id="rt"></span></p>
     <table id="tbl"></table>
     <div class="ctl" style="justify-content:flex-start"><button class="go big" id="again">다시 하기</button><button id="toSetup">설정으로</button></div>
@@ -194,8 +190,8 @@
     const used = Math.round((Date.now() - t0) / 1000);
     log.push({ ok: win, sec: used }); rep(false);
     lock();
-    if (win) banner('정답!', 'ok');
-    else { counts = Scale.solve(q.p) || counts; banner('이런! 정답은 이렇게 올리는 거예요', 'bad'); }
+    if (win) banner('정답', 'ok');
+    else { counts = Scale.solve(q.p) || counts; banner('이런 정답은 이렇게 올리는 거예요', 'bad'); }
     const last = cfg.count && idx >= cfg.count;
     $('next').textContent = last ? '결과 보기' : '다음 문제';
     view.update(counts, { canAct: false, mark: win ? 'ok' : 'bad' });

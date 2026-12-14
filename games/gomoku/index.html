@@ -5,26 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일반 오목</title>
 <style>
-  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); }
   main { max-width: 1120px; margin: 0 auto; padding: 24px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: center; min-height: 100vh; }
   #board { width: 100%; max-height: calc(100vh - 48px); display: block; touch-action: manipulation; }
   a { color: var(--mute); font-size: 16px; }
-  h1 { margin: 6px 0 18px; font: 800 34px/1.2 var(--serif); letter-spacing: .02em; text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
-  #status { margin: 0; font: 800 30px/1.2 var(--serif); display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  h1 { margin: 6px 0 18px; font: 400 34px/1.2 var(--serif); letter-spacing: .02em; }
+  #status { margin: 0; font: 400 30px/1.2 var(--serif); display: flex; align-items: center; gap: 10px; min-height: 40px; }
   #status i { flex: none; width: 0; height: 0; border-left: 16px solid var(--lichen); border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
   #hint { margin: 4px 0 6px 26px; font-size: 19px; color: var(--mute); min-height: 28px; }
   #count { margin: 0 0 14px 26px; font-size: 16px; color: var(--mute); }
-  .legend { margin: 12px 0; display: grid; gap: 2px; font-size: 16px; color: #C7D0D5; }
+  .legend { margin: 12px 0; display: grid; gap: 2px; font-size: 16px; }
   .legend div { display: flex; align-items: center; gap: 8px; }
   .legend svg { width: 40px; height: 40px; }
   .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-  .opt { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 16px; color: #C7D0D5; margin-top: 8px; }
+  .opt { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 16px; margin-top: 8px; }
   .opt label { display: flex; gap: 6px; align-items: center; }
-  select, button { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  select, button { font: inherit; font-size: 16px; padding: 7px 12px; cursor: pointer; }
   button:disabled, select:disabled, input:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--lichen); }
   [hidden] { display: none !important; }
   body.stu #mode, body.stu #level, body.stu #mySide, body.stu #restart, body.stu #opts { display: none; }
@@ -131,8 +129,8 @@
   function baseTexts() {
     if (s.w === 3) return ['무승부', '판이 가득 찼어요'];
     if (s.w) {
-      if (mode() === 'local') return [`${SPOT[s.w]} 승리!`, '5개가 이어졌어요'];
-      return s.w === mine() ? ['내가 이겼어요!', '5개가 이어졌어요'] : [`${who(s.w)}가 이겼어요`, '상대 돌 5개가 이어졌어요'];
+      if (mode() === 'local') return [`${SPOT[s.w]} 승리`, '5개가 이어졌어요'];
+      return s.w === mine() ? ['내가 이겼어요', '5개가 이어졌어요'] : [`${who(s.w)}가 이겼어요`, '상대 돌 5개가 이어졌어요'];
     }
     if (isOnline() && !online.connected) return ['온라인 대결', online.note || '방을 만들거나 코드를 입력하세요'];
     if (online.note) return [mode() === 'local' ? `${SPOT[s.t]} 차례` : s.t === mine() ? '내 차례' : `${who(s.t)} 차례`, online.note];

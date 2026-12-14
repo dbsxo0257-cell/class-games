@@ -5,66 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>충신과 역적</title>
 <style>
-  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
   header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   header a { color: var(--mute); font-size: 16px; }
-  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
   #mode { color: var(--lichen); font-size: 15px; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
-  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
-  h3 { margin: 4px 0 8px; font: 700 18px var(--serif); }
-  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
   label > span { min-width: 7em; color: var(--mute); }
-  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
-  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
   button { cursor: pointer; touch-action: manipulation; }
   button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   button.big { font-size: 22px; padding: 14px 26px; }
   button.warn { background: #6b3a35; }
-  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
   .mute { color: var(--mute); }
   .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
   .plan { color: var(--lichen); margin: 12px 0 6px; }
-  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
   .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
   .qr svg { display: block; width: 100%; height: auto; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
-  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
   .chip.jail { background: #6b3a35; }
   .chip.out { opacity: .55; }
   .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-  .turn { font: 800 28px var(--serif); }
-  .timer { font: 800 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
-  .banner { font: 800 30px var(--serif); text-align: center; margin: 8px 0; }
+  .turn { font: 400 28px var(--serif); }
+  .timer { font: 400 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 400 30px var(--serif); text-align: center; margin: 8px 0; }
   .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
   /* A·B 열 */
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .tab { background: var(--well); border-radius: 12px; padding: 10px 12px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); }
+  .tab { background: var(--well); border-radius: 12px; padding: 10px 12px; }
   .tab h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; font-size: 22px; }
   .tab h3 small { font: 400 15px var(--sans); color: var(--mute); }
   .tab ol { list-style: none; margin: 0; padding: 0; counter-reset: n; }
   .tab li { counter-increment: n; display: flex; align-items: baseline; gap: 10px; height: 31px; border-bottom: 1px solid #2f393e; padding: 0 6px; overflow: hidden; }
   .tab li::before { content: counter(n); color: var(--slab); width: 1.6em; font-size: 14px; }
-  .tab li b { font: 800 22px var(--serif); min-width: 2.6em; }
+  .tab li b { font: 400 22px var(--serif); min-width: 2.6em; }
   .tab li small { color: var(--mute); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .tab li.on b { color: var(--lichen); } .tab li.over b { color: var(--warn); }
   .big .tab li { height: 34px; } .big .tab li b { font-size: 26px; }
   /* 숫자 만들기 */
   .cardrow { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
-  .dg { font: 800 44px var(--serif); width: 70px; height: 92px; padding: 0; background: #E9EDEF; color: #20272B; border-bottom: 5px solid #9aa6ad; border-radius: 10px; }
+  .dg { font: 400 44px var(--serif); width: 70px; height: 92px; padding: 0; background: #E9EDEF; color: var(--edge); border-bottom: 5px solid #9aa6ad; border-radius: 10px; }
   .dg:disabled { opacity: .25; }
-  .made { text-align: center; font: 800 52px var(--serif); color: var(--lichen); min-height: 1.3em; letter-spacing: .08em; }
+  .made { text-align: center; font: 400 52px var(--serif); color: var(--lichen); min-height: 1.3em; letter-spacing: .08em; }
   .colbtn small { display: block; font: 400 14px var(--sans); }
   .colbtn { min-width: 150px; padding: 12px 18px; }
   .pad .row { justify-content: center; }
@@ -190,9 +186,9 @@
       numPad($('pad'), { cards, A, B, onSubmit(col, v) {
         const S = { A, B }; if (!Loyal.canForm(cards, v) || !Loyal.legal(S[col], v)) { msg = '등록할 수 없는 수예요'; return round(); }
         S[col].push([v, 'me']); ok++;
-        if (v > Loyal.LIMIT) { msg = '999를 넘었어요! 역적이 이기는 순간이에요. 새 판을 시작해요.'; A = []; B = []; }
-        else if (A.length >= Loyal.SLOTS && B.length >= Loyal.SLOTS) { msg = '40칸을 모두 채웠어요! 충신 승리! 새 판을 시작해요.'; A = []; B = []; }
-        else msg = `${col}열에 ${v} 등록!`;
+        if (v > Loyal.LIMIT) { msg = '999를 넘었어요 역적이 이기는 순간이에요. 새 판을 시작해요.'; A = []; B = []; }
+        else if (A.length >= Loyal.SLOTS && B.length >= Loyal.SLOTS) { msg = '40칸을 모두 채웠어요 충신 승리 새 판을 시작해요.'; A = []; B = []; }
+        else msg = `${col}열에 ${v} 등록`;
         round();
       } });
       $('rs').onclick = () => { A = []; B = []; ok = 0; msg = ''; round(); };
@@ -376,12 +372,12 @@
           ctl = '<button id="skip">차례 넘기기</button><button class="warn" id="stop">게임 끝내기</button>';
         } else if (S.st === 'vote' || S.st === 'final') {
           const v = votesOf(S, S.st);
-          head = `<div class="top"><span class="turn">${S.st === 'vote' ? `감옥 투표 (${S.pn}명이 감옥에 가요)` : `충신의 마지막 기회! ${esc(S.why || '')}`}</span><span class="turn">${Object.keys(v.got).length} / ${v.elig.length}명 투표</span></div>
+          head = `<div class="top"><span class="turn">${S.st === 'vote' ? `감옥 투표 (${S.pn}명이 감옥에 가요)` : `충신의 마지막 기회 ${esc(S.why || '')}`}</span><span class="turn">${Object.keys(v.got).length} / ${v.elig.length}명 투표</span></div>
             <p class="mute">${S.st === 'vote' ? '학생이 의심되는 한 명을 고르면 득표가 많은 순서대로 감옥에 가요.' : `충신이 역적이라고 생각하는 ${S.T}명을 골라요. ${S.T}명 중 ${S.need}명 이상이 역적이면 충신이 이겨요.`}</p>`;
           ctl = `<button class="go" id="close">투표 마감</button>`;
         } else {
           const r = S.res || {}, rs = r.roles || roles;
-          head = `<div class="banner ${r.win === 'L' ? 'ok' : 'bad'}">${r.win === 'L' ? '충신 승리!' : r.win === 'T' ? '역적 승리!' : '게임이 끝났어요'}</div><p class="mute" style="text-align:center">${esc(r.why || '')}</p>
+          head = `<div class="banner ${r.win === 'L' ? 'ok' : 'bad'}">${r.win === 'L' ? '충신 승리' : r.win === 'T' ? '역적 승리' : '게임이 끝났어요'}</div><p class="mute" style="text-align:center">${esc(r.why || '')}</p>
             ${r.picks ? `<p>지목된 사람: ${r.picks.map(p => `<span class="chip">${esc(nameOf(p))} ${rs[p] === 'T' ? '역적' : '충신'}</span>`).join(' ') || '없음'} — 역적 ${r.caught.length}명 적중 (필요 ${S.need}명)</p>` : ''}
             <p>역적: ${Object.keys(rs).filter(p => rs[p] === 'T').map(p => `<span class="chip jail">${esc(nameOf(p))}</span>`).join(' ')}</p>`;
           ctl = '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>';
@@ -415,7 +411,7 @@
         const S = gs(), mine = room.mine || {}, r = mine.r; if (!S) return;
         const chg = (key, val, fn) => { if (this.sig[key] !== val) { this.sig[key] = val; fn(); } };
         const jail = S.pris.includes(pid), res = S.res || {};
-        $('who').textContent = S.st === 'reg' ? (S.cur === pid ? '내 차례예요!' : nameOf(S.cur) + ' 차례') : S.st === 'vote' ? '감옥 투표' : S.st === 'final' ? '충신의 마지막 기회' : '게임 끝';
+        $('who').textContent = S.st === 'reg' ? (S.cur === pid ? '내 차례예요' : nameOf(S.cur) + ' 차례') : S.st === 'vote' ? '감옥 투표' : S.st === 'final' ? '충신의 마지막 기회' : '게임 끝';
         chg('role', this.show + ':' + r, () => {
           $('role').innerHTML = `<button id="rv">${this.show ? '가리기' : '내 역할 보기'}</button> ${this.show ? `<b style="font-size:24px;color:${r === 'T' ? 'var(--warn)' : 'var(--lichen)'}">${r === 'T' ? '역적' : r === 'L' ? '충신' : '…'}</b>` : ''}`;
           $('rv').onclick = () => { this.show = !this.show; this.refresh(); };
@@ -438,7 +434,7 @@
           } else if (S.st === 'final') act.innerHTML = '<h3>충신들이 역적을 지목하고 있어요</h3><p class="mute">결과를 기다려요…</p>';
           else {
             const rs = res.roles || {}, win = res.win, mineWin = win && win === r;
-            act.innerHTML = `<div class="banner ${win ? (mineWin ? 'ok' : 'bad') : ''}">${win ? (win === 'L' ? '충신 승리!' : '역적 승리!') : '게임이 끝났어요'}</div>
+            act.innerHTML = `<div class="banner ${win ? (mineWin ? 'ok' : 'bad') : ''}">${win ? (win === 'L' ? '충신 승리' : '역적 승리') : '게임이 끝났어요'}</div>
               <p class="mute" style="text-align:center">${esc(res.why || '')}${win ? (mineWin ? ' · 우리 편이 이겼어요' : ' · 아쉽게 졌어요') : ''}</p>
               <p>역적: ${Object.keys(rs).filter(p => rs[p] === 'T').map(p => `<span class="chip jail">${esc(nameOf(p))}</span>`).join(' ')}</p>`;
           }

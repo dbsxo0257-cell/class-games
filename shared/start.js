@@ -5,9 +5,9 @@
 
   // 첫 화면. o: {onTest, onRoom} 돌려주는 값: 이어하기 버튼을 넣는 함수
   function first(el, o) {
-    el.innerHTML = `<div class="st-wrap"><h2>무엇을 할까요?</h2><div class="st-grid">
-      <button class="st-choice" id="stTest"><b>테스트</b><span>선생님 혼자 해 보는 모드예요. 학생들이 연습할 수 있게 QR도 만들 수 있어요.</span></button>
-      <button class="st-choice" id="stRoom"><b>방 만들기</b><span>학생들과 함께 해요. 방을 만들면 학생이 찍을 QR이 나와요.</span></button></div>
+    el.innerHTML = `<div class="st-wrap"><h2>무엇을 할까요?</h2><div class="st-grid st-first">
+      <button class="st-choice st-main" id="stRoom"><b>방 만들기</b><span>학생과 함께 해요. 방을 만들면 학생이 찍을 QR이 나와요.</span></button>
+      <button class="st-choice st-side" id="stTest"><b>테스트</b><span>선생님 혼자 해 봐요. 학생 연습용 QR도 만들 수 있어요.</span></button></div>
       <div class="st-row" id="stRow"></div></div>`;
     el.querySelector('#stTest').onclick = o.onTest; el.querySelector('#stRoom').onclick = o.onRoom;
     return (label, fn) => { const row = el.querySelector('#stRow'); if (!row) return; const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.prepend(b); };

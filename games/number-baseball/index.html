@@ -5,48 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>숫자야구</title>
 <style>
-  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
   header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   header a { color: var(--mute); font-size: 16px; }
-  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
   #mode { color: var(--lichen); font-size: 15px; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
-  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
-  h3 { margin: 4px 0 8px; font: 700 18px var(--serif); }
-  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
   label > span { min-width: 7em; color: var(--mute); }
-  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
-  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
   button { cursor: pointer; touch-action: manipulation; }
   button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   button.big { font-size: 22px; padding: 14px 26px; }
   button.warn { background: #6b3a35; }
-  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
   .mute { color: var(--mute); }
   .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
   .plan { color: var(--lichen); margin: 12px 0 6px; }
-  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
   .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
   .qr svg { display: block; width: 100%; height: auto; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
-  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
   .chip.jail { background: #6b3a35; }
   .chip.out { opacity: .55; }
   .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-  .turn { font: 800 28px var(--serif); }
-  .timer { font: 800 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
-  .banner { font: 800 30px var(--serif); text-align: center; margin: 8px 0; }
+  .turn { font: 400 28px var(--serif); }
+  .timer { font: 400 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 400 30px var(--serif); text-align: center; margin: 8px 0; }
   .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
   table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
   table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
@@ -54,22 +50,22 @@
 
   /* 숫자야구 */
   .slots { display: flex; gap: 10px; justify-content: center; margin: 12px 0 4px; }
-  .slot { width: 66px; height: 82px; border-radius: 12px; border: 3px solid var(--slab); display: flex; align-items: center; justify-content: center; font: 800 46px var(--serif); background: rgba(255,255,255,.6); }
+  .slot { width: 66px; height: 82px; border-radius: 12px; border: 3px solid var(--slab); display: flex; align-items: center; justify-content: center; font: 400 46px var(--serif); background: rgba(255,255,255,.6); }
   .slot.on { outline: 4px solid var(--lichen); outline-offset: 2px; }
   .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 340px; margin: 8px auto 0; }
-  .keys button { font: 800 28px var(--serif); padding: 14px 0; }
+  .keys button { font: 400 28px var(--serif); padding: 14px 0; }
   .keys button.go { font-size: 22px; }
   .padmsg { min-height: 1.5em; text-align: center; color: var(--warn); margin: 4px 0 0; }
   .hist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
   .hrow { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.55); border: 2px solid var(--slab); border-radius: 10px; padding: 6px 14px; }
   .hrow .hn { color: var(--mute); min-width: 1.6em; }
-  .hrow b { font: 800 30px var(--serif); letter-spacing: .12em; }
+  .hrow b { font: 400 30px var(--serif); letter-spacing: .12em; }
   .hrow .who { color: var(--mute); font-size: 15px; margin-left: auto; }
-  .hrow em { font-style: normal; font-weight: 800; border-radius: 999px; padding: 2px 12px; color: #fff; }
+  .hrow em { font-style: normal; font-weight: 400; border-radius: 999px; padding: 2px 12px; color: #fff; }
   .hrow em.st { background: #2E9E5B; } .hrow em.bl { background: #E8710A; } .hrow em.out { background: #8a8f93; }
   .hrow.win { outline: 3px solid var(--lichen); }
-  .big-n { font: 800 40px var(--serif); color: var(--lichen); }
-  .ans { font: 800 28px var(--serif); letter-spacing: .15em; }
+  .big-n { font: 400 40px var(--serif); color: var(--lichen); }
+  .ans { font: 400 28px var(--serif); letter-spacing: .15em; }
   td.num, th.num { text-align: right; }
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .slot { width: 54px; height: 70px; font-size: 38px; } }
 </style>
@@ -197,10 +193,10 @@
       const play = $('play');
       if (done) {
         const won = G.res.filter(x => x.ok);
-        play.innerHTML = `<h2>끝!</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${G.res.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.n}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${x.secret})`}</li>`).join('')}</ul><button class="go big" id="again">다시 하기</button>`;
+        play.innerHTML = `<h2>끝</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${G.res.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.n}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${x.secret})`}</li>`).join('')}</ul><button class="go big" id="again">다시 하기</button>`;
         $('again').onclick = () => { start(); paint(); };
       } else if (G.over) {
-        play.innerHTML = `<div class="banner ${G.over.ok ? 'ok' : 'bad'}">${G.over.ok ? `맞혔어요! ${G.over.n}번 만에!` : `아쉬워요. 정답은 ${esc(G.over.secret)}`}</div><button class="go big" id="nx">${G.res.length >= c.rounds ? '결과 보기' : '다음 판'}</button>`;
+        play.innerHTML = `<div class="banner ${G.over.ok ? 'ok' : 'bad'}">${G.over.ok ? `맞혔어요 ${G.over.n}번 만에` : `아쉬워요. 정답은 ${esc(G.over.secret)}`}</div><button class="go big" id="nx">${G.res.length >= c.rounds ? '결과 보기' : '다음 판'}</button>`;
         $('nx').onclick = () => { G.r = G.res.length; G.secret = B.randomSecret(c.n); G.list = []; G.over = null; paint(); };
       } else {
         play.innerHTML = `<h3>${G.r + 1} / ${c.rounds}판 · ${list.length + 1}번째 추측${c.max ? ` (${c.max}번까지)` : ''}</h3><div id="pd"></div>`;
@@ -231,7 +227,7 @@
       app.innerHTML = `<section class="card"><h2>컴퓨터와 대결</h2><p class="mute">내 비밀 수를 정하면, 서로 상대의 수를 번갈아 맞혀요. 먼저 맞히는 쪽이 이겨요. 선공이 먼저 맞혀도 후공이 같은 횟수까지 해 볼 수 있어요.</p>
         <label><span>자릿수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label><span>컴퓨터</span><select id="cL">${opts(SEL.lv, c.lv)}</select></label>
         <label><span>횟수 제한</span><select id="cM">${opts(SEL.max, c.max)}</select></label><label><span>선공</span><select id="cF">${opts(SEL.first, c.first)}</select></label></section>
-        <section class="card"><h3>내 비밀 수를 정해요 (컴퓨터에게는 비밀!)</h3><div id="pd"></div><div class="row"><button id="rnd">아무 수나 정하기</button></div></section>${RULES}`;
+        <section class="card"><h3>내 비밀 수를 정해요 (컴퓨터에게는 비밀)</h3><div id="pd"></div><div class="row"><button id="rnd">아무 수나 정하기</button></div></section>${RULES}`;
       const rd = () => { c.n = +$('cN').value; c.lv = +$('cL').value; c.max = +$('cM').value; c.first = $('cF').value; };
       ['cN', 'cL', 'cM', 'cF'].forEach(id => { $(id).onchange = () => { rd(); setup(); }; });
       const go = s => { mine = s; begin(); };
@@ -253,7 +249,7 @@
     }
     function paint() {
       const my = D.g[me], cp = D.g[cpu];
-      const banner = D.over ? (D.winner === 'draw' ? '<div class="banner">무승부!</div>' : D.winner === me ? '<div class="banner ok">내가 이겼어요!</div>' : '<div class="banner bad">컴퓨터가 이겼어요</div>')
+      const banner = D.over ? (D.winner === 'draw' ? '<div class="banner">무승부</div>' : D.winner === me ? '<div class="banner ok">내가 이겼어요</div>' : '<div class="banner bad">컴퓨터가 이겼어요</div>')
         : `<div class="banner">${D.turn === me ? '내 차례예요' : '컴퓨터가 생각하는 중…'}</div>`;
       app.innerHTML = `${banner}<div class="grid2"><section class="card"><h3>내가 맞히는 중 (컴퓨터의 수${D.over ? ': <span class="ans">' + esc(cpuSecret) + '</span>' : ''})</h3>${hist(my, c.n)}<div id="pd"></div></section>
         <section class="card"><h3>컴퓨터의 추측 (내 수: <span class="ans">${esc(mine)}</span>)</h3>${hist(cp, c.n)}${D.over ? '<div class="row"><button class="go big" id="again">다시 하기</button></div>' : ''}</section></div>${RULES}`;
@@ -324,7 +320,7 @@
       const boards = s.stage === 'set' && !over ? '' : `<div class="grid2"><section class="tcard"><h3>내가 맞히는 중 (상대의 수)</h3>${hist(s.g[me], n, null, '아직 없어요')}</section><section class="tcard"><h3>상대의 추측 (내 수: <span class="ans">${esc(s.secrets[me])}</span>)</h3>${hist(s.g[op], n, null, '아직 없어요')}</section></div>`;
       if (over) {
         const won = over === side, draw = over === 3, why = TG.WHY[m.m.why] || '';
-        el.innerHTML = `<section class="tcard"><div class="banner ${draw ? '' : won ? 'ok' : 'bad'}">${draw ? '무승부!' : won ? '이겼어요!' : '졌어요'}</div>${why ? `<p class="tmute">${esc(why)}</p>` : ''}<p>상대의 수 <span class="ans">${esc(s.secrets[op] || '-')}</span> · 내 수 <span class="ans">${esc(s.secrets[me] || '-')}</span></p><p class="tmute">다음 라운드를 기다려요.</p></section>${boards}`;
+        el.innerHTML = `<section class="tcard"><div class="banner ${draw ? '' : won ? 'ok' : 'bad'}">${draw ? '무승부' : won ? '이겼어요' : '졌어요'}</div>${why ? `<p class="tmute">${esc(why)}</p>` : ''}<p>상대의 수 <span class="ans">${esc(s.secrets[op] || '-')}</span> · 내 수 <span class="ans">${esc(s.secrets[me] || '-')}</span></p><p class="tmute">다음 라운드를 기다려요.</p></section>${boards}`;
         return;
       }
       if (s.stage === 'set') {
@@ -512,7 +508,7 @@
       build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute" id="hint"></p><div class="chips" id="pl"></div></section>'; },
       refresh() {
         const g = kindOf() === 'group', t = groups()[pid];
-        $('who').textContent = g && t ? `${t}모둠이에요` : '들어왔어요!';
+        $('who').textContent = g && t ? `${t}모둠이에요` : '들어왔어요';
         $('hint').textContent = g && !t ? '선생님이 모둠을 정하고 있어요. 잠시 기다려요.' : '선생님이 게임을 시작할 때까지 기다려요.';
         $('pl').innerHTML = g && t ? Object.keys(players()).filter(p => groups()[p] === t).map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('') : '';
       } };
@@ -536,9 +532,9 @@
         const lastLine = last ? `<p class="mute">${run.rounds.length}판: ${last.ok ? `${last.list.length}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${B.secretFor(G.seed, run.rounds.length - 1, c.n)})`}</p>` : '';
         if (run.done) {
           const won = run.rounds.filter(r => r.ok);
-          $('pp').innerHTML = `<section class="card"><h2>${g ? team + '모둠 ' : ''}끝!</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${run.rounds.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.list.length}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${B.secretFor(G.seed, i, c.n)})`}</li>`).join('')}</ul><p class="mute">${won.length ? `추측 ${run.guesses}번 · ${fmtSec(run.secs)} · ` : ''}순위는 선생님 화면에서 확인해요.</p></section>`;
+          $('pp').innerHTML = `<section class="card"><h2>${g ? team + '모둠 ' : ''}끝</h2><p>맞힌 판 <span class="big-n">${won.length} / ${c.rounds}</span></p><ul>${run.rounds.map((x, i) => `<li>${i + 1}판: ${x.ok ? `${x.list.length}번 만에 맞혔어요` : `못 맞혔어요 (정답 ${B.secretFor(G.seed, i, c.n)})`}</li>`).join('')}</ul><p class="mute">${won.length ? `추측 ${run.guesses}번 · ${fmtSec(run.secs)} · ` : ''}순위는 선생님 화면에서 확인해요.</p></section>`;
         } else if (between) {
-          $('pp').innerHTML = `<section class="card"><div class="banner ${last.ok ? 'ok' : 'bad'}">${last.ok ? `맞혔어요! ${last.list.length}번 만에!` : '아쉬워요. 다음 판에서 만나요'}</div>${lastLine}<button class="go big" id="nx">${run.r + 1}판 시작</button></section>`;
+          $('pp').innerHTML = `<section class="card"><div class="banner ${last.ok ? 'ok' : 'bad'}">${last.ok ? `맞혔어요 ${last.list.length}번 만에` : '아쉬워요. 다음 판에서 만나요'}</div>${lastLine}<button class="go big" id="nx">${run.r + 1}판 시작</button></section>`;
           $('nx').onclick = () => { mineSub.st[run.r] = store.now(); saveMine(); this.sig = ''; schedule(); };
         } else {
           $('pp').innerHTML = `<div class="grid2"><section class="card"><div class="top"><b class="turn">${g ? esc(team) + '모둠' : esc(nameOf(pid))}</b><span class="mute">${run.r + 1} / ${c.rounds}판 · ${run.cur.length + 1}번째 추측${c.max ? ` (${c.max}번까지)` : ''}</span></div>${g ? '<p class="mute">모둠원 누구나 낼 수 있어요. 함께 의논해서 해 보세요.</p>' + lastLine : ''}<div id="pd"></div></section>

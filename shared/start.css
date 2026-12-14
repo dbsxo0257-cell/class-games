@@ -1,21 +1,27 @@
 /* 게임 첫 화면 공용 (돌판 디자인). 쪽의 :root에 --ink --mute --lichen --warn --well --slate --serif --sans가 있어야 한다. */
 .st-wrap { max-width: 1000px; margin: 0 auto; }
-.st-wrap h2 { margin: 0 0 10px; font: 800 26px var(--serif); }
+.st-wrap h2 { margin: 0 0 12px; font: 400 28px var(--serif); }
 .st-mute { color: var(--mute); font-size: 16px; margin: 4px 0 12px; }
-.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0; }
-.st-choice { text-align: left; width: 100%; padding: 22px; font: inherit; color: var(--ink); background: var(--well); border: 0; border-bottom: 4px solid #1A2124; border-radius: 12px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; }
-.st-choice b { display: block; font: 800 26px var(--serif); margin-bottom: 6px; }
-.st-choice span { color: var(--mute); font-size: 16px; line-height: 1.5; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 12px 0; align-items: stretch; }
+.st-first { grid-template-columns: 3fr 2fr; align-items: stretch; }
+@media (max-width: 640px) { .st-first { grid-template-columns: 1fr; } }
+.st-choice { text-align: left; width: 100%; padding: 24px; font: inherit; color: var(--ink); background: var(--well); border: 0; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.st-choice b { display: block; font: 400 28px var(--serif); margin-bottom: 8px; }
+.st-choice span { color: var(--mute); font-size: 18px; line-height: 1.5; }
+/* 방 만들기는 수업에서 주로 쓰는 쪽이라 왼쪽 주황 띠로 앞세운다. 테스트는 한 단계 조용하게 */
+.st-choice.st-main { box-shadow: var(--lift), inset 10px 0 0 #FF9A1A; padding-left: 34px; }
+.st-choice.st-main b { font-size: 34px; }
+.st-choice.st-side { background: #fff; }
 .st-choice:hover:not(.st-soon) { outline: 2px solid var(--lichen); }
-.st-choice.st-soon { opacity: .5; cursor: default; }
+.st-choice.st-soon small { color: var(--mute); }
+.st-choice.st-soon { opacity: .6; cursor: default; border-style: dashed; box-shadow: none; }
 .st-choice small { font: 400 14px var(--sans); color: var(--lichen); margin-left: 6px; }
 .st-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-.st-row button, .st-tab select, .st-row select { font: inherit; font-size: 16px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-.st-row button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
+.st-row button, .st-tab select, .st-row select { font: inherit; font-size: 16px; padding: 8px 14px; cursor: pointer; }
 .st-row button:disabled { opacity: .4; cursor: default; }
-.st-row label { display: flex; align-items: center; gap: 8px; color: #C7D0D5; }
-.st-card { background: var(--well); border-radius: 12px; padding: 16px 20px; margin: 14px 0; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); max-width: 420px; }
-.st-card h3 { margin: 0 0 6px; font: 700 18px var(--serif); }
+.st-row label { display: flex; align-items: center; gap: 8px; }
+.st-card { background: var(--well); border-radius: 12px; padding: 16px 20px; margin: 14px 0; max-width: 460px; }
+.st-card h3 { margin: 0 0 6px; font: 400 18px var(--serif); }
 .st-qr { width: min(100%, 260px); background: #fff; border-radius: 10px; margin: 6px auto; overflow: hidden; }
 .st-qr svg { display: block; width: 100%; height: auto; }
 .st-url { word-break: break-all; font-size: 13px; max-height: 3.6em; overflow: hidden; }
@@ -24,16 +30,18 @@
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
 
 /* 팀 칸(모둠 짜기) */
-.tb-top { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
+.tb-top { display: flex; gap: 10px 12px; flex-wrap: wrap; align-items: center; margin: 6px 0 12px; }
+.tb-top .st-mute { flex-basis: 100%; order: 3; margin: 0; }
 .tb-top label { display: flex; align-items: center; gap: 8px; }
-.tb-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.tb-col { min-height: 120px; border: 3px solid var(--edge, #20272B); border-radius: 12px; padding: 8px; background: rgba(255,255,255,.55); }
+.tb-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.tb-col { min-height: 140px; border: 3px solid var(--edge, var(--edge)); border-radius: 12px; padding: 8px; background: rgba(255,255,255,.55); }
+.tb-col:not(:has(.tb-chip))::after { content: "여기로 끌어요"; display: block; margin-top: 18px; text-align: center; color: var(--mute); opacity: .7; font-size: 15px; }
 .tb-col.tb-new { border-style: dashed; opacity: .75; }
 .tb-col.tb-over { outline: 4px solid var(--lichen); background: #FFF8DC; }
-.tb-col h4 { margin: 0 0 6px; font: 700 17px var(--serif); display: flex; justify-content: space-between; align-items: baseline; }
+.tb-col h4 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px dotted #C9B58A; font: 400 19px var(--serif); display: flex; justify-content: space-between; align-items: baseline; }
 .tb-col h4 small { font: 400 14px var(--sans); color: var(--mute); }
-.tb-chip { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 4px 0; padding: 6px 10px; background: #fff; color: var(--ink); border: 2px solid var(--edge, #20272B); border-radius: 10px; font-size: 17px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tb-chip { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 6px 0; padding: 9px 12px; min-height: 44px; background: #fff; color: var(--ink); border: 2px solid var(--edge, var(--edge)); border-radius: 10px; font-size: 17px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tb-chip.tb-sel { outline: 3px solid var(--lichen); }
 .tb-chip.tb-lift { opacity: .35; }
 .tb-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); box-shadow: 0 6px 14px rgba(0,0,0,.35); margin: 0; }
-.tb-x { padding: 0 6px; font-size: 14px; color: var(--mute); background: none; border: 0; box-shadow: none; text-shadow: none; cursor: pointer; }
+.tb-x { padding: 4px 8px; font-size: 16px; color: var(--mute); background: none; border: 0; box-shadow: none; text-shadow: none; cursor: pointer; }

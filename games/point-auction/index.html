@@ -5,48 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>포인트 경매</title>
 <style>
-  :root { --ink: #E9EDEF; --mute: #AEBAC1; --lichen: #C5D86D; --warn: #E5675B; --slate: #2C3438; --slab: #5E6B73; --well: #222A2E; --serif: "Batang", "Noto Serif KR", serif; --sans: "Malgun Gothic", system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
   header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
   header a { color: var(--mute); font-size: 16px; }
-  header h1 { margin: 0; font: 800 30px var(--serif); text-shadow: 0 -1px 0 rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.14); }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
   #mode { color: var(--lichen); font-size: 15px; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
-  h2 { margin: 0 0 10px; font: 700 22px var(--serif); }
-  h3 { margin: 4px 0 8px; font: 700 18px var(--serif); }
-  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; box-shadow: inset 0 3px 6px rgba(0,0,0,.45); margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
   label > span { min-width: 7em; color: var(--mute); }
-  select, button, input[type=text] { font: inherit; font-size: 17px; color: var(--ink); background: #3F4B52; border: 0; border-bottom: 3px solid #20272B; border-radius: 8px; padding: 9px 14px; }
-  input[type=text] { background: #2F383D; width: 100%; max-width: 320px; }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
   button { cursor: pointer; touch-action: manipulation; }
   button:disabled { opacity: .45; cursor: default; }
-  button.go { background: var(--lichen); color: #20272B; font-weight: 800; }
   button.big { font-size: 22px; padding: 14px 26px; }
   button.warn { background: #6b3a35; }
-  button[aria-pressed=true] { background: var(--lichen); color: #20272B; font-weight: 800; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
   .mute { color: var(--mute); }
   .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
   .plan { color: var(--lichen); margin: 12px 0 6px; }
-  .code { font: 800 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
+  .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
   .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
   .qr svg { display: block; width: 100%; height: auto; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { background: #3F4B52; border-radius: 999px; padding: 6px 14px; font-size: 17px; }
-  .chip.now { background: var(--lichen); color: #20272B; font-weight: 800; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
   .chip.jail { background: #6b3a35; }
   .chip.out { opacity: .55; }
   .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-  .turn { font: 800 28px var(--serif); }
-  .timer { font: 800 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
-  .banner { font: 800 30px var(--serif); text-align: center; margin: 8px 0; }
+  .turn { font: 400 28px var(--serif); }
+  .timer { font: 400 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 400 30px var(--serif); text-align: center; margin: 8px 0; }
   .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
   table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
   table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
@@ -57,7 +53,7 @@
   .board.big { max-width: 620px; gap: 8px; }
   .land { aspect-ratio: 1; border: 3px dashed var(--slab); border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; background: rgba(255,255,255,.55); }
   .land small { position: absolute; top: 3px; left: 7px; font-size: 14px; color: var(--mute); }
-  .land b { font: 800 34px var(--serif); }
+  .land b { font: 400 34px var(--serif); }
   .big .land b { font-size: 52px; } .big .land small { font-size: 17px; }
   .land.own { border-style: solid; border-color: var(--edge); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
   .land.own small { color: rgba(255,255,255,.9); }
@@ -65,11 +61,11 @@
   .land.cur { outline: 4px solid var(--lichen); outline-offset: 2px; background: #FFF8DC; }
   .t0 { background: #D6322E; } .t1 { background: #2F7FD0; } .t2 { background: #2E9E5B; } .t3 { background: #E8710A; }
   .t4 { background: #8B4FC4; } .t5 { background: #C0508A; } .t6 { background: #1C9AA0; } .t7 { background: #7A6A2A; }
-  .tag { display: inline-block; min-width: 1.9em; text-align: center; border-radius: 6px; color: #fff; padding: 0 6px; font-weight: 800; }
+  .tag { display: inline-block; min-width: 1.9em; text-align: center; border-radius: 6px; color: #fff; padding: 0 6px; font-weight: 400; }
   .chip.now { background: var(--lichen); color: #fff; }
   .bidpad .row { justify-content: center; }
-  .bidpad input[type=number] { font: 800 40px var(--serif); width: 5.2em; text-align: center; color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 12px; padding: 6px; }
-  .pts { font: 800 28px var(--serif); color: var(--lichen); }
+  .bidpad input[type=number] { font: 400 40px var(--serif); width: 5.2em; text-align: center; color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 12px; padding: 6px; }
+  .pts { font: 400 28px var(--serif); color: var(--lichen); }
   @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .code { font-size: 48px; } .land b { font-size: 28px; } .big .land b { font-size: 36px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
@@ -127,20 +123,20 @@
   }
   const resultLine = S => {
     const h = S.hist[S.hist.length - 1]; if (!h) return '';
-    return h.w ? `${esc(h.w)}팀이 ${h.b}포인트를 내고 ${h.land}번 땅을 얻었어요!` : `${h.land}번 땅은 주인이 없어요. 가장 높은 포인트가 같아서 아무도 얻지 못했어요.`;
+    return h.w ? `${esc(h.w)}팀이 ${h.b}포인트를 내고 ${h.land}번 땅을 얻었어요` : `${h.land}번 땅은 주인이 없어요. 가장 높은 포인트가 같아서 아무도 얻지 못했어요.`;
   };
   const teamTable = (S, pts, rv, members) => `<table class="tb"><tr><th>팀</th>${members ? '<th>팀원</th>' : ''}<th>땅</th><th>남은 포인트</th>${rv ? '<th>이번에 낸 포인트</th>' : ''}</tr>${S.teams.map(t =>
     `<tr><td>${tag(t)}</td>${members ? `<td>${esc(members(t))}</td>` : ''}<td>${Auction.landsOf(S, t).length}칸</td><td>${pts[t]}</td>${rv ? `<td>${rv[t]}</td>` : ''}</tr>`).join('')}</table>`;
   const endHtml = (S, pts, myTeam) => {
     const r = S.res || {}, win = r.win || [], mine = myTeam && win.includes(myTeam);
-    return `<div class="banner ${myTeam ? (mine ? 'ok' : 'bad') : 'ok'}">${win.length ? win.map(t => esc(t) + '팀').join(', ') + ' 승리!' : '게임이 끝났어요'}</div>
+    return `<div class="banner ${myTeam ? (mine ? 'ok' : 'bad') : 'ok'}">${win.length ? win.map(t => esc(t) + '팀').join(', ') + ' 승리' : '게임이 끝났어요'}</div>
       <p class="mute" style="text-align:center">${esc(r.why || '')}${myTeam ? (mine ? ' · 우리 팀이 이겼어요' : ' · 아쉽게 졌어요') : ''}</p>${teamTable(S, pts)}`;
   };
 
   // ── 입찰 입력 ── o: {max, last, sent(이미 낸 값|null), team(팀 안내), onSubmit(v)}
   function bidPad(el, o) {
     if (o.last) {
-      el.innerHTML = `<div class="bidpad"><p>마지막 땅이에요! 남은 <b>${o.max}</b>포인트를 전부 내요.</p><div class="row"><button class="go big" id="bgo"${o.sent != null ? ' disabled' : ''}>${o.sent != null ? '제출했어요' : '확인'}</button></div></div>`;
+      el.innerHTML = `<div class="bidpad"><p>마지막 땅이에요 남은 <b>${o.max}</b>포인트를 전부 내요.</p><div class="row"><button class="go big" id="bgo"${o.sent != null ? ' disabled' : ''}>${o.sent != null ? '제출했어요' : '확인'}</button></div></div>`;
       el.querySelector('#bgo').onclick = () => o.onSubmit(o.max);
       return;
     }
@@ -393,7 +389,7 @@
       build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute" id="hint"></p><div class="chips" id="pl"></div></section>'; },
       refresh() {
         const t = groups()[pid];
-        $('who').textContent = t ? `${t}팀이에요` : '들어왔어요!';
+        $('who').textContent = t ? `${t}팀이에요` : '들어왔어요';
         $('hint').textContent = t ? '선생님이 게임을 시작할 때까지 기다려요. 팀원과 작전을 세워 보세요.' : '선생님이 팀을 정하고 있어요. 잠시 기다려요.';
         const mates = Object.keys(players()).filter(p => t && groups()[p] === t);
         $('pl').innerHTML = mates.map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('');
@@ -417,7 +413,7 @@
             bidPad($('bp'), { max: mypts, last: Auction.isLast(S), sent, live: true, onSubmit: v => store.set(R(code) + '/subs/bid/' + pid, { d: JSON.stringify({ g: G.gid, r: S.r, v, t: store.now() }) }).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }) });
           } else if (S.st === 'reveal') {
             const h = S.hist[S.hist.length - 1], mine = h && h.w === team;
-            act.innerHTML = `<div class="banner ${mine ? 'ok' : ''}">${resultLine(S)}</div><p class="mute" style="text-align:center">${mine ? '우리 팀이 얻었어요!' : '선생님이 다음 땅으로 넘어갈 때까지 기다려요.'}</p>`;
+            act.innerHTML = `<div class="banner ${mine ? 'ok' : ''}">${resultLine(S)}</div><p class="mute" style="text-align:center">${mine ? '우리 팀이 얻었어요' : '선생님이 다음 땅으로 넘어갈 때까지 기다려요.'}</p>`;
           } else act.innerHTML = endHtml(S, G.pts, team);
         });
         chg('bd', JSON.stringify([S.owner, S.r, S.st]), () => { $('bd').innerHTML = `<h3>땅</h3>${boardHtml(S)}`; });

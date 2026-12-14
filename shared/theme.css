@@ -1,36 +1,56 @@
-/* 공통 디자인(메이플풍: 하늘색 바탕 + 나무색 테두리 + 반짝 버튼). 각 쪽의 <style> 뒤, 다른 공용 css 뒤에 마지막으로 연결한다. */
-@import url("https://fonts.googleapis.com/css2?family=Jua&display=swap");
-:root { --ink: #4A3012; --mute: #7A5A2E; --lichen: #E8710A; --warn: #D6322E; --slate: #CDEEFF; --slab: #B98A4E; --well: #FFF3D1; --edge: #5A3A1A;
-  --serif: "Jua", "Malgun Gothic", sans-serif; --sans: "Jua", "Malgun Gothic", sans-serif; }
+/* 공통 디자인(하늘색 바탕 + 나무색 테두리). 각 쪽의 <style> 뒤, 다른 공용 css 뒤에 마지막으로 연결한다.
+   색·글꼴 변수는 여기 한 곳에서만 정한다(쪽마다 따로 정하지 않는다). 글꼴 Jua는 굵기가 400 하나뿐이라 굵게(700·800)는 쓰지 않는다. */
+@font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+:root { --ink: #4A3012; --mute: #6B4E24; --lichen: #A84B00; --warn: #D6322E; --slate: #CDEEFF; --slab: #B98A4E; --well: #FFF3D1; --edge: #5A3A1A;
+  --serif: "Jua", "Malgun Gothic", sans-serif; --sans: "Jua", "Malgun Gothic", sans-serif;
+  --go: linear-gradient(#FFD24A 0 49%, #FF9A1A 50% 100%); --lift: 0 3px 0 rgba(90,58,26,.35); }
 body { background: linear-gradient(#9FDCFF, #DDF4FF 420px, #DDF4FF) fixed; color: var(--ink); font-family: var(--sans); }
-h1 { color: #fff; font-weight: 400; text-shadow: 2px 2px 0 var(--edge), -2px 2px 0 var(--edge), 2px -2px 0 var(--edge), -2px -2px 0 var(--edge), 0 4px 0 var(--edge); }
+h1, header h1 { color: var(--ink); font-weight: 400; text-shadow: none; }
 a { color: #1F6FB5; }
 #tour a.tback { color: #1F6FB5; }
-/* 카드·패널 */
-.st-choice, .st-card, .tcard, #tp { background: var(--well); border: 4px solid var(--edge); border-radius: 16px; box-shadow: 0 5px 0 rgba(90,58,26,.35), inset 0 3px 0 rgba(255,255,255,.8); }
+/* 카드·패널: 두꺼운 테두리 하나와 아래 그림자 하나 */
+.st-choice, .st-card, .tcard, #tp, .card, .tray, .tab { background: var(--well); border: 3px solid var(--edge); border-radius: 16px; box-shadow: var(--lift); }
 .st-choice:hover:not(.st-soon) { outline: 3px solid var(--lichen); }
 .st-choice small { color: var(--lichen); }
 .tnames span { background: #fff; border: 2px solid var(--edge); }
 .ttab td { border-top-color: #E3C99A; }
 .legend, .opt, .st-row label, .tcard label { color: var(--ink); }
-/* 버튼·선택상자 */
-button, select, .st-row button, .st-row select, .st-tab select, .tcard button, .tdash button { color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4); background: linear-gradient(#8FD0FF 0 49%, #3A9BF0 50% 100%); border: 3px solid var(--edge); border-radius: 14px; box-shadow: 0 4px 0 rgba(90,58,26,.45), inset 0 2px 0 rgba(255,255,255,.8); }
-button.go, .st-row button.go, .tcard button.go, .tdash button.go { color: #fff; background: linear-gradient(#FFD24A 0 49%, #FF9A1A 50% 100%); }
-select, .st-row select, .st-tab select, .tcard select, .tcard input[type=text] { color: var(--ink); text-shadow: none; background: #fff; }
+/* 버튼: 평소엔 흰 단색, 눌러야 할 버튼(.go)·선택된 버튼만 주황 입체 */
+button, select, .st-row button, .st-row select, .st-tab select, .tcard button, .tdash button { color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 12px; box-shadow: var(--lift); text-shadow: none; }
+button.go, .st-row button.go, .tcard button.go, .tdash button.go, button[aria-pressed=true], .chip.now { color: var(--ink); background: var(--go); }
+button.warn { color: #fff; background: var(--warn); }
+select, .st-row select, .st-tab select, .tcard select, .tcard input[type=text] { color: var(--ink); }
 select option { color: var(--ink); }
-.tcard input[type=text] { border: 3px solid var(--edge); border-radius: 14px; }
-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(90,58,26,.45), inset 0 2px 0 rgba(255,255,255,.8); }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(90,58,26,.35); }
+button { transition: transform .1s ease-out; }
 :focus-visible { outline-color: #1F6FB5; }
-/* 글 입력칸·칩·표시 버튼 */
-input[type=text], textarea, .tcard input[type=text] { color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 14px; }
-button.warn { background: linear-gradient(#FF9C93 0 49%, #E5484D 50% 100%); }
-button[aria-pressed=true] { color: #fff; background: linear-gradient(#FFD24A 0 49%, #FF9A1A 50% 100%); }
+/* 글 입력칸·칩 */
+input[type=text], textarea, .tcard input[type=text] { color: var(--ink); background: #fff; border: 3px solid var(--edge); border-radius: 12px; }
 .chip { color: var(--ink); background: #fff; border: 2px solid var(--edge); }
-.chip.now { color: #fff; background: linear-gradient(#FFD24A 0 49%, #FF9A1A 50% 100%); text-shadow: 0 1px 0 rgba(0,0,0,.4); }
 .chip.jail { background: #F7B9B3; }
 .chip.done { color: #2D5A12; background: #CDEFA6; }
 .tab li { border-bottom-color: #E3C99A !important; }
 .dg { color: var(--ink) !important; background: #fff !important; border: 3px solid var(--edge) !important; border-bottom-width: 5px !important; }
 .sw { border-color: var(--edge) !important; }
-button:disabled, select:disabled { color: #A08A62; text-shadow: none; background: #EADFC6; border-color: #C9B58A; box-shadow: none; opacity: 1; }
-.tab { border: 3px solid var(--edge); box-shadow: 0 4px 0 rgba(90,58,26,.3), inset 0 3px 0 rgba(255,255,255,.8); }
+button:disabled, select:disabled { color: #8A7448; background: #EADFC6; border-color: #C9B58A; box-shadow: none; opacity: 1; }
+/* 움직임 줄이기 설정을 켠 기기에서는 모든 움직임을 끈다 */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* 머리글: 돌아가기 링크는 작은 버튼 모양, 모드 표시는 알약 모양, 처음으로는 오른쪽 끝 */
+header { align-items: center; padding-bottom: 12px; }
+header > a, #start > a, #tour a.tback, #home { display: inline-block; padding: 5px 12px; color: var(--ink); background: #fff; border: 2px solid var(--edge); border-radius: 10px; text-decoration: none; font-size: 16px; }
+header > a:hover, #start > a:hover, #tour a.tback:hover { background: #FFE9B0; }
+header h1 { font-size: 30px; }
+#mode { padding: 3px 12px; color: var(--lichen); background: #FFE9B0; border: 2px solid var(--edge); border-radius: 999px; font-size: 15px; }
+#mode:empty { display: none; }
+#home { margin-left: auto; }
+#start > a, #tour a.tback { margin-bottom: 8px; }
+/* 방 입장 화면: QR은 테두리 안에, 방 코드는 흰 칸에 담아 멀리서도 눈에 띄게 */
+.qr, .st-qr, .tqr { border: 3px solid var(--edge); border-radius: 12px; }
+.qr { width: min(100%, 320px); }
+.code, .tcode { display: block; width: fit-content; margin: 10px auto; padding: 2px 22px; background: #fff; border: 3px solid var(--edge); border-radius: 14px; box-shadow: var(--lift); color: var(--ink); }
+/* 순위표·진행표: 머리줄은 진한 선 하나, 행은 연한 선, 숫자는 오른쪽 맞춤 */
+table.tb, table.prog, .ttab { font-variant-numeric: tabular-nums; }
+table.tb th, table.prog th, .ttab th { padding-bottom: 8px; color: var(--mute); font-size: 15px; border-bottom: 2px solid var(--edge); }
+table.tb td, table.prog td, .ttab td { padding-top: 8px; padding-bottom: 8px; border-top: 1px solid #E3C99A; }
+table td.num, table th.num { text-align: right; }
+[hidden] { display: none !important; }
