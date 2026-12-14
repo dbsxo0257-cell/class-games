@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="#5E6B73"/>
+<g font-family="Malgun Gothic,sans-serif" font-weight="800">
+<rect x="26" y="34" width="116" height="232" rx="10" fill="#222A2E"/><rect x="158" y="34" width="116" height="232" rx="10" fill="#222A2E"/>
+<text x="84" y="62" font-size="20" text-anchor="middle" fill="#AEBAC1">A</text><text x="216" y="62" font-size="20" text-anchor="middle" fill="#AEBAC1">B</text>
+<g font-size="22" fill="#C5D86D" text-anchor="middle"><text x="84" y="96">1</text><text x="84" y="126">4</text><text x="84" y="156">9</text><text x="84" y="186">15</text><text x="84" y="216">67</text>
+<text x="216" y="96">2</text><text x="216" y="126">5</text><text x="216" y="156">13</text><text x="216" y="186">98</text></g>
+<text x="216" y="238" font-size="26" text-anchor="middle" fill="#E5675B">1198</text>
+</g></svg>

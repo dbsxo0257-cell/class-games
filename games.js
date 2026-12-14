@@ -8,4 +8,5 @@ const GAMES = [
   { title: '그림 전화', desc: '그림을 보고 글로 맞히고, 글을 보고 다시 그려요. 태블릿으로 모둠전·단체전(QR).', path: 'games/picture-telephone/index.html', thumb: 'games/picture-telephone/thumb.svg' },
   { title: '저울 연산', desc: '추를 올려 양쪽 저울을 맞춰요. 학생이 QR로 각자 풀기(개인전), 모둠 평균 순위(모둠전).', path: 'games/scale/index.html', thumb: 'games/scale/thumb.svg' },
   { title: '컬러 코드', desc: '카드 속 2×2 색 칸이 판의 어디에서 왔는지 찾아요. 학생이 QR로 각자 풀기·동시 경쟁(개인전), 모둠 평균 순위(모둠전).', path: 'games/color-code/index.html', thumb: 'games/color-code/thumb.svg' },
+  { title: '충신과 역적', desc: '숫자 카드로 거짓말도 섞어 수를 등록하고, 역적을 찾아내요. 학생 QR 입장 단체 게임(감옥 투표·마지막 지목). 테스트는 숫자 만들기 연습.', path: 'games/loyal-traitor/index.html', thumb: 'games/loyal-traitor/thumb.svg' },
 ];
