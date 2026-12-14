@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그림 보관함 - 기억의 조각</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .mute { color: var(--mute); }
+  button { font: inherit; font-size: 17px; padding: 9px 14px; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  ol.how { margin: 0; padding-left: 1.3em; } ol.how li { margin: 6px 0; }
+  code, pre { font-family: Consolas, "D2Coding", monospace; font-size: 15px; }
+  pre { background: rgba(0,0,0,.35); padding: 12px 14px; border-radius: 8px; overflow: auto; margin: 8px 0; white-space: pre-wrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .pic { border: 2px solid var(--slab); border-radius: 10px; padding: 8px; cursor: pointer; text-align: left; background: rgba(255,255,255,.04); color: inherit; }
+  .pic:hover, .pic.on { border-color: var(--lichen); }
+  .pic img { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; display: block; background: #0004; }
+  .pic b { display: block; margin: 6px 0 2px; font-weight: 400; }
+  .pic small { color: var(--mute); display: block; font-size: 14px; }
+  .bad { color: var(--warn); } .ok { color: var(--lichen); }
+  .det { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .det img { width: 100%; border-radius: 8px; background: #0004; }
+  .qa { margin: 0 0 10px; padding: 8px 10px; border-left: 4px solid var(--slab); }
+  .qa .lv { color: var(--lichen); margin-right: 6px; } .qa .w { color: var(--mute); font-size: 15px; }
+  textarea { width: 100%; min-height: 220px; font: 15px/1.5 Consolas, "D2Coding", monospace; padding: 10px; background: rgba(0,0,0,.35); color: var(--ink); border: 2px solid var(--slab); border-radius: 8px; }
+  @media (max-width: 760px) { .det { grid-template-columns: 1fr; } }
+</style>
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body style="--c:#B8F23A">
+<header><a href="index.html">← 기억의 조각</a><h1>그림 보관함</h1></header>
+<main>
+  <section class="card"><h2>그림 넣는 법</h2>
+    <ol class="how">
+      <li><code>games/memory-pieces/pictures</code> 폴더에 <b>그림 파일</b>(jpg, png, webp, svg)을 넣어요. 한 장은 2.5MB보다 작게 해 주세요.</li>
+      <li>같은 이름으로 <b>문제 글(.txt)</b>을 만들어요. 예: <code>병원.png</code>와 <code>병원.txt</code>. 아래 "문제 글 쓰기 도우미"가 도와줘요. 메모장에서 저장할 때 인코딩을 <b>UTF-8</b>로 해요.</li>
+      <li>Claude에게 "그림 목록 갱신하고 올려 줘"라고 하면 목록(<code>list.json</code>)을 만들고 올려요. 직접 하려면 <code>node build.js</code>를 실행해요.</li>
+      <li>올린 뒤 1~2분 지나면 이 화면에 나타나요. 모든 기기에서 같은 그림이 보여요.</li>
+    </ol>
+    <p class="mute">그림은 TV(선생님 화면)에만 나오고, 학생 태블릿에는 문제와 보기만 가요. 이 저장소는 공개라서 올린 그림은 누구나 볼 수 있어요. 저작권이 있는 그림은 올리기 전에 확인하세요.</p>
+  </section>
+
+  <section class="card"><h2>들어 있는 그림 <span class="mute" id="cnt"></span></h2><div class="grid" id="grid"><p class="mute">불러오는 중…</p></div></section>
+  <section class="card" id="detail" hidden></section>
+
+  <section class="card"><h2>문제 글 쓰기 도우미</h2>
+    <p class="mute">여기에 쓰면 바로 검사해 줘요. 다 쓰면 [복사]를 눌러 메모장에 붙여넣고 그림과 같은 이름의 .txt로 저장하세요.</p>
+    <textarea id="ta" spellcheck="false"></textarea>
+    <p id="chk" role="status"></p>
+    <p><button id="cp">복사</button> <button id="smp">예시 불러오기</button></p>
+    <details><summary class="mute">쓰는 규칙</summary>
+      <pre>그림: 그림 이름
+등급: 하        (그림 등급: 하·중·상·최상·극한 중 하나. 안 써도 돼요)
+
+[난이도] 질문 글      (난이도: 하·중·상·최상·극한)
+O 정답               (정답은 한 줄)
+X 오답               (오답은 여러 줄. 게임할 때 이 중에서 뽑아요)
+X 오답
+# 이 줄은 메모라서 게임에 나오지 않아요</pre>
+      <p class="mute">보기 수는 난이도를 따라요: 하·중 4개, 상 5개, 최상·극한 6개. 그래서 상은 오답을 4개 이상, 최상·극한은 5개 이상 쓰면 좋아요. 모자라면 있는 만큼만 보기가 나와요.</p>
+    </details>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const LV = Memory.LV, url = f => 'pictures/' + encodeURIComponent(f);
+  const cnt = c => LV.map((l, i) => c[i] ? `${l} ${c[i]}` : '').filter(Boolean).join(' · ') || '문제 없음';
+  let pics = [], notes = [];
+
+  function showDetail(p) {
+    document.querySelectorAll('.pic').forEach(b => b.classList.toggle('on', b.dataset.id === p.id));
+    const d = $('detail'); d.hidden = false;
+    d.innerHTML = `<h2>${esc(p.title)} <span class="mute">(${esc(p.file)})</span></h2><div class="det"><img src="${url(p.file)}" alt="${esc(p.title)}">
+      <div>${p.errors.length ? `<p class="bad">쓸 수 없어요: ${p.errors.map(esc).join(' / ')}</p>` : ''}${p.warns.length ? `<p class="mute">알림: ${p.warns.map(esc).join(' / ')}</p>` : ''}
+      <p class="mute">그림 등급 ${LV[p.grade]} · 문제 ${p.qs.length}개 (${cnt(p.counts)})</p>
+      ${p.qs.map((q, i) => `<div class="qa"><span class="lv">${i + 1}. [${LV[q.lv]}]</span>${esc(q.q)}<br><b class="ok">○ ${esc(q.a)}</b><div class="w">× ${q.w.map(esc).join(' · ')}</div></div>`).join('')}</div></div>`;
+    d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function paint() {
+    const ok = pics.filter(p => !p.errors.length && p.qs.length).length;
+    $('cnt').textContent = pics.length ? `(${pics.length}장 중 ${ok}장 쓸 수 있어요)` : '';
+    $('grid').innerHTML = pics.length ? pics.map(p => `<button class="pic" data-id="${esc(p.id)}"><img loading="lazy" src="${url(p.file)}" alt=""><b>${esc(p.title)}</b>
+      <small class="${p.errors.length ? 'bad' : ''}">${p.errors.length ? '쓸 수 없어요: ' + esc(p.errors[0]) : `등급 ${LV[p.grade]} · 문제 ${p.qs.length}개`}</small>${p.errors.length ? '' : `<small>${cnt(p.counts)}</small>`}${p.warns.length ? '<small>알림 ' + p.warns.length + '개</small>' : ''}</button>`).join('')
+      : '<p class="mute">아직 그림이 없어요. 위의 "그림 넣는 법"을 따라 넣어 주세요.</p>';
+    if (notes.length) $('grid').insertAdjacentHTML('beforeend', `<p class="mute" style="grid-column:1/-1">${notes.map(esc).join('<br>')}</p>`);
+    document.querySelectorAll('.pic').forEach(b => { b.onclick = () => showDetail(pics.find(p => p.id === b.dataset.id)); });
+  }
+  fetch('pictures/list.json?v=' + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); })
+    .then(j => { pics = j.pics || []; notes = j.notes || []; paint(); })
+    .catch(() => { $('grid').innerHTML = '<p class="bad">그림 목록(list.json)을 불러오지 못했어요. node build.js를 실행했는지 확인하세요.</p>'; });
+
+  // 문제 글 쓰기 도우미
+  const SAMPLE = '그림: 병원\n등급: 중\n\n[하] 수술실에 있던 사람은 모두 몇 명이었나요?\nO 4명\nX 3명\nX 5명\nX 6명\n\n[중] 복도에서 파란 옷을 입은 사람은 무엇을 들고 있었나요?\nO 서류판\nX 컵\nX 가방\nX 우산\n';
+  const ta = $('ta');
+  function check() {
+    const r = Memory.parseTxt(ta.value);
+    $('chk').innerHTML = !ta.value.trim() ? '<span class="mute">아직 아무것도 안 썼어요.</span>'
+      : (r.errors.length ? `<span class="bad">고칠 곳 ${r.errors.length}개: ${r.errors.slice(0, 4).map(esc).join(' / ')}</span>` : `<span class="ok">문제 ${r.qs.length}개 (${cnt(Memory.countByLevel(r.qs))}) 쓸 수 있어요.</span>`)
+        + (r.warns.length ? `<br><span class="mute">알림: ${r.warns.slice(0, 3).map(esc).join(' / ')}</span>` : '');
+  }
+  ta.oninput = check;
+  $('smp').onclick = () => { ta.value = SAMPLE; check(); };
+  $('cp').onclick = async () => { try { await navigator.clipboard.writeText(ta.value); $('cp').textContent = '복사했어요'; } catch (e) { ta.select(); $('cp').textContent = '직접 복사하세요 (Ctrl+C)'; } };
+  check();
+})();
+</script>
+</body>
+</html>

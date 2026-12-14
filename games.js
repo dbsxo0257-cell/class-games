@@ -13,4 +13,5 @@ const GAMES = [
   { title: '투자와 기부', desc: '지폐를 투자와 기부로 나눠 비밀로 내요. 대주주는 모으고 구두쇠는 피해요', modes: '개인전 · 컴퓨터 연습', path: 'games/invest-donate/index.html', thumb: 'games/invest-donate/thumb.svg' },
   { title: '포인트 경매', desc: '비밀로 포인트를 써서 땅을 얻어요', modes: '모둠전 · 컴퓨터 연습', path: 'games/point-auction/index.html', thumb: 'games/point-auction/thumb.svg' },
   { title: '숫자야구', desc: '숫자 3개를 스트라이크·볼로 추리해요', modes: '혼자 풀기 · 대결전 · 개인전 · 모둠전', path: 'games/number-baseball/index.html', thumb: 'games/number-baseball/thumb.svg' },
+  { title: '기억의 조각', desc: '그림을 잠깐 보고, 기억으로 문제를 맞혀요', modes: '모둠전 · 혼자 연습', path: 'games/memory-pieces/index.html', thumb: 'games/memory-pieces/thumb.svg' },
 ];

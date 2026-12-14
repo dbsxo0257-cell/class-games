@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<rect width="800" height="500" fill="#bfe6ff"/>
+<circle cx="700" cy="70" r="40" fill="#ffd93b"/>
+<g fill="#fff"><ellipse cx="190" cy="70" rx="50" ry="24"/><ellipse cx="225" cy="58" rx="36" ry="22"/><ellipse cx="158" cy="62" rx="30" ry="18"/></g>
+<g fill="#fff"><ellipse cx="480" cy="115" rx="46" ry="20"/><ellipse cx="510" cy="104" rx="32" ry="19"/></g>
+<rect y="330" width="800" height="170" fill="#7ccf62"/>
+<g stroke="#555" stroke-width="2"><line x1="250" y1="215" x2="262" y2="300"/><line x1="335" y1="205" x2="328" y2="300"/><line x1="420" y1="215" x2="412" y2="300"/></g>
+<ellipse cx="250" cy="185" rx="26" ry="34" fill="#e53935"/><ellipse cx="335" cy="175" rx="26" ry="34" fill="#1e88e5"/><ellipse cx="420" cy="185" rx="26" ry="34" fill="#fdd835"/>
+<rect x="520" y="250" width="200" height="130" fill="#f3e2c0"/><polygon points="500,250 620,170 740,250" fill="#b5532f"/>
+<rect x="600" y="310" width="40" height="70" fill="#3aa84a"/><rect x="535" y="275" width="40" height="40" fill="#8fd3ff"/><rect x="665" y="275" width="40" height="40" fill="#8fd3ff"/>
+<rect x="90" y="260" width="30" height="100" fill="#8a5a2b"/><circle cx="105" cy="215" r="72" fill="#3f9d3f"/>
+<g fill="#e02929"><circle cx="75" cy="195" r="9"/><circle cx="122" cy="180" r="9"/><circle cx="142" cy="228" r="9"/><circle cx="88" cy="244" r="9"/><circle cx="112" cy="214" r="9"/></g>
+<rect x="200" y="350" width="110" height="10" fill="#8a5a2b"/><rect x="200" y="385" width="110" height="14" fill="#8a5a2b"/><rect x="208" y="399" width="8" height="26" fill="#6b4423"/><rect x="294" y="399" width="8" height="26" fill="#6b4423"/>
+<ellipse cx="255" cy="370" rx="22" ry="18" fill="#f2994a"/><circle cx="255" cy="345" r="14" fill="#f2994a"/><polygon points="244,336 248,322 254,334" fill="#f2994a"/><polygon points="266,336 262,322 256,334" fill="#f2994a"/>
+<g fill="#8b5a2b"><ellipse cx="440" cy="410" rx="40" ry="22"/><circle cx="485" cy="394" r="18"/><rect x="410" y="420" width="9" height="26"/><rect x="460" y="420" width="9" height="26"/><ellipse cx="496" cy="381" rx="7" ry="12"/></g>
+<circle cx="490" cy="391" r="3" fill="#222"/>
+<g stroke="#2e7d32" stroke-width="3"><line x1="340" y1="440" x2="340" y2="465"/><line x1="365" y1="440" x2="365" y2="465"/><line x1="390" y1="440" x2="390" y2="465"/><line x1="560" y1="445" x2="560" y2="470"/><line x1="590" y1="445" x2="590" y2="470"/></g>
+<g fill="#ff6fa5"><circle cx="340" cy="436" r="10"/><circle cx="365" cy="436" r="10"/><circle cx="390" cy="436" r="10"/></g>
+<g fill="#ffd93b"><circle cx="560" cy="441" r="10"/><circle cx="590" cy="441" r="10"/></g>
+</svg>
