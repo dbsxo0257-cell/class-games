@@ -4,6 +4,7 @@
 const GAMES = [
   { title: '나인 멘즈 모리스', desc: '말 3개를 한 줄로 만들어 상대 말을 없애요. 테스트(2명·컴퓨터) 또는 학생 개인전(QR, 짝짓기·리그전·토너먼트).', path: 'games/nine-mens-morris/index.html', thumb: 'games/nine-mens-morris/thumb.svg' },
   { title: '블라인드 오목', desc: '돌이 전부 같은 색! 내 돌이 어느 것인지 기억해서 5개를 이어 보세요. 테스트(컴퓨터·2명) 또는 학생 개인전(QR, 짝짓기·리그전·토너먼트).', path: 'games/blind-gomoku/index.html', thumb: 'games/blind-gomoku/thumb.svg' },
+  { title: '일반 오목', desc: '정식 렌주룰 오목. 흑은 삼삼·사사·장목 금수! 테스트(컴퓨터·2명) 또는 학생 개인전(QR).', path: 'games/gomoku/index.html', thumb: 'games/gomoku/thumb.svg' },
   { title: '그림 전화', desc: '그림을 보고 글로 맞히고, 글을 보고 다시 그려요. 태블릿으로 모둠전·단체전(QR).', path: 'games/picture-telephone/index.html', thumb: 'games/picture-telephone/thumb.svg' },
   { title: '저울 연산', desc: '추를 올려 양쪽 저울을 맞춰요. 학생이 QR로 각자 풀기(개인전), 모둠 평균 순위(모둠전).', path: 'games/scale/index.html', thumb: 'games/scale/thumb.svg' },
   { title: '컬러 코드', desc: '카드 속 2×2 색 칸이 판의 어디에서 왔는지 찾아요. 학생이 QR로 각자 풀기·동시 경쟁(개인전), 모둠 평균 순위(모둠전).', path: 'games/color-code/index.html', thumb: 'games/color-code/thumb.svg' },
