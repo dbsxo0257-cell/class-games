@@ -16,4 +16,5 @@ const GAMES = [
   { title: '기억의 조각', desc: '그림을 잠깐 보고, 기억으로 문제를 맞혀요', modes: '모둠전 · 혼자 연습', path: 'games/memory-pieces/index.html', thumb: 'games/memory-pieces/thumb.svg' },
   { title: '호러 레이스', desc: '응원 캐릭터를 몰래 정하고, 코인으로 12칸 레이스를 움직여요', modes: '개인전 · 컴퓨터 연습', path: 'games/horror-race/index.html', thumb: 'games/horror-race/thumb.svg' },
   { title: '오델로', desc: '상대 돌을 끼워서 뒤집고, 판 위의 돌을 더 많이 차지해요', modes: '컴퓨터·같은 화면 · 학생 대회', path: 'games/othello/index.html', thumb: 'games/othello/thumb.svg' },
+  { title: '체스', desc: '기물을 움직여 상대 킹을 체크메이트로 몰아요. 시계도 쓸 수 있어요', modes: '컴퓨터·같은 화면 · 학생 대회', path: 'games/chess/index.html', thumb: 'games/chess/thumb.svg' },
 ];

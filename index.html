@@ -88,10 +88,11 @@
     pad: ['VVVVVVVVVVV', 'VVWVVVVVYVV', 'VWWWVVVYVYV', 'VVWVVVVVYVV', 'VVVVVVVVVVV'],
     color: ['PPPYYY', 'PPPYYY', 'PPPYYY', 'BBBGGG', 'BBBGGG', 'BBBGGG'],
     disc: ['..WWWW..', '.WWWWWW.', 'WWWWWWWW', 'WWWWKKKK', 'WWWWKKKK', 'WWWWWWWW', '.WWWWWW.', '..WWWW..'],
+    chess: ['WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW'],
     pumpkin: ['....G....', '...GG....', '.OOOGOOO.', 'OOOOOOOOO', 'OKOOOOOKO', 'OOOKOKOOO', 'OOKKKKKOO', '.OOOOOOO.'],
     memory: ['GGGGGGGGG', 'G.......G', 'G..WWW..G', 'G.W...W.G', 'G.....W.G', 'G....W..G', 'G...W...G', 'G.......G', 'G...W...G', 'GGGGGGGGG'],
   };
-  const KEY = { 'nine-mens-morris': 'morris', 'blind-gomoku': 'blind', gomoku: 'omok', 'number-baseball': 'baseball', 'picture-telephone': 'phone', 'loyal-traitor': 'crown', 'invest-donate': 'coin', 'point-auction': 'flag', 'horror-race': 'pumpkin', othello: 'disc', scale: 'scale', 'color-code': 'color', 'memory-pieces': 'memory' };
+  const KEY = { 'nine-mens-morris': 'morris', 'blind-gomoku': 'blind', gomoku: 'omok', 'number-baseball': 'baseball', 'picture-telephone': 'phone', 'loyal-traitor': 'crown', 'invest-donate': 'coin', 'point-auction': 'flag', 'horror-race': 'pumpkin', othello: 'disc', chess: 'chess', scale: 'scale', 'color-code': 'color', 'memory-pieces': 'memory' };
   const sprite = (rows, extra) => { // extra: 'style=...' 같은 속성
     const w = Math.max(...rows.map(r => r.length)), h = rows.length;
     let r = ''; rows.forEach((row, y) => [...row].forEach((ch, x) => { if (COL[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`; }));

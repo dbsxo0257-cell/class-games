@@ -11,6 +11,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sel = (id, label, opts, cur) => `<label><span>${label}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const matchIdx = key => +/m(\d+)$/.exec(key)[1];
+  const mmss = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); // 체스 시계처럼 분이 넘는 시간은 분:초로
   const cleanCfg = c => ({ format: FMT[c && c.format] ? c.format : 'shuffle', moveSec: MOVE_SECS.some(o => o[0] === (c && c.moveSec)) ? c.moveSec : 0 });
 
   // ───────────── 선생님: 방 만들기 ─────────────
@@ -49,13 +50,14 @@
   }
 
   // ───────────── 선생님: 진행 (판정 + 화면) ─────────────
-  // adapter: {newState(), act(state, rawAction) -> 새 상태 | null}
+  // adapter: {newState(now), act(state, rawAction, now) -> 새 상태 | null}. 지금(now)은 서버 시각(ms)이다.
+  //   사람마다 남은 시간이 다른 시계(체스)가 필요하면 deadline(state)(차례인 사람의 시간이 끝나는 시각, 0이면 없음)과 timeout(state)(시간이 끝났을 때 이긴 쪽 1|2|무승부 3)도 준다. 그러면 "수마다 시간"은 쓰지 않으니 opts.noMoveSec: true
   // opts.watch(state, info) -> HTML: 있으면 "이번 라운드 대진"의 줄을 눌러 그 판의 현황을 볼 수 있다. info: {a, b(이름), mv, w, why, t(지금 차례 1|2), opt(data-wopt 버튼으로 켜고 끄는 옵션)}
   // adapter 자리에는 객체 대신 (설정)=>객체 함수도 넣을 수 있다 (설정에 따라 규칙이 달라지는 게임용)
   function host(store, code, adapterOrFn, el, opts) {
     const R = 'rooms/' + code, Match = root.Match;
     let adKey = '', adObj = null;
-    const adapter = { newState: () => ad().newState(), act: (st, a) => ad().act(st, a) };
+    const adapter = { newState: now => ad().newState(now), act: (st, a, now) => ad().act(st, a, now) };
     const ad = () => {
       if (typeof adapterOrFn !== 'function') return adapterOrFn;
       const k = JSON.stringify(room && room.cfg); if (k !== adKey) { adKey = k; adObj = adapterOrFn(room && room.cfg); }
@@ -65,10 +67,11 @@
     const seen = new Set();
     const cfg = () => cleanCfg(room && room.cfg);
     const name = id => esc(room && room.players && room.players[id] ? room.players[id].name : '?');
-    const dl = () => (cfg().moveSec ? store.now() + cfg().moveSec * 1000 : 0);
+    // 수마다 시간(moveSec). 체스처럼 어댑터에 deadline(상태, 지금)이 있으면 그 값을 쓴다 (사람마다 남은 시간이 다른 시계)
+    const dl = st => (ad().deadline ? ad().deadline(st, store.now()) : cfg().moveSec ? store.now() + cfg().moveSec * 1000 : 0);
     const put = patch => store.update(R, patch);
     const saveT = extra => { room.tour = JSON.stringify(T); return put(Object.assign({ tour: room.tour }, extra || {})); };
-    const fresh = (a, b, g) => ({ a, b, g, s: JSON.stringify(adapter.newState()), mv: 0, w: 0, dl: dl(), la: '', why: '' });
+    const fresh = (a, b, g) => { const st = adapter.newState(store.now()); return { a, b, g, s: JSON.stringify(st), mv: 0, w: 0, dl: dl(st), la: '', why: '' }; };
 
     // 한 판이 끝났을 때. w: 1 앞사람 승 / 2 뒷사람 승 / 3 무승부
     function settle(key, w, why, force) { // force: 라운드 종료처럼 더 기다릴 수 없을 때 (토너먼트는 바로 추첨)
@@ -97,10 +100,10 @@
         let d; try { d = JSON.parse(sub.d); } catch (e) { continue; }
         if (!d || d.g !== m.g || d.n !== m.mv) continue;
         seen.add(tag);
-        const next = adapter.act(st, d.a);
+        const next = adapter.act(st, d.a, store.now());
         if (!next) continue;
-        m.s = JSON.stringify(next); m.mv++; m.dl = dl(); m.la = JSON.stringify(d.a);
-        if (next.w) { m.dl = 0; settle(key, next.w, ''); } else put({ ['matches/' + key]: m });
+        m.s = JSON.stringify(next); m.mv++; m.dl = dl(next); m.la = JSON.stringify(d.a);
+        if (next.w) { m.dl = 0; settle(key, next.w, next.why || ''); } else put({ ['matches/' + key]: m });
       }
     }
 
@@ -108,9 +111,9 @@
       if (!room || !room.matches || !T || T.rs !== 'running') return;
       const now = store.now();
       for (const [key, m] of Object.entries(room.matches)) {
-        if (!m.w && m.dl && now > m.dl) settle(key, 3 - JSON.parse(m.s).t, '시간 초과');
+        if (!m.w && m.dl && now > m.dl) { const st = JSON.parse(m.s); settle(key, ad().timeout ? ad().timeout(st) : 3 - st.t, '시간 초과'); }
       }
-      el.querySelectorAll('[data-dl]').forEach(c => { const left = Math.max(0, Math.ceil((+c.dataset.dl - now) / 1000)); c.textContent = left + '초'; });
+      el.querySelectorAll('[data-dl]').forEach(c => { const left = Math.max(0, Math.ceil((+c.dataset.dl - now) / 1000)); c.textContent = c.dataset.ms ? mmss(left) : left + '초'; });
     }
 
     // ── 버튼 동작 ──
@@ -146,7 +149,7 @@
     // ── 화면 ──
     const lobbyHtml = () => `<div class="tlobby"><div class="tleft"><section class="tcard" id="tCfg"><h2>설정 <button type="button" class="tfold" aria-expanded="true" aria-controls="tCfgBody">접기</button></h2><div id="tCfgBody">
         ${sel('tFmt', '대진 방식', Object.entries(FMT), cfg().format)}<p class="tmute" id="tFmtInfo">${FMT_INFO[cfg().format]}</p>
-        ${sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
+        ${opts.noMoveSec ? '' : sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
         ${opts.extra ? opts.extra.html : ''}
         </div></section>
         <section class="tcard" id="tDyn"></section></div>
@@ -172,7 +175,7 @@
     }
     el.onchange = e => {
       if (!room || room.phase !== 'lobby' || !e.target.closest('#tCfg')) return;
-      const c = Object.assign({ format: el.querySelector('#tFmt').value, moveSec: +el.querySelector('#tSec').value }, opts.extra ? opts.extra.read() : {});
+      const c = Object.assign({ format: el.querySelector('#tFmt').value, moveSec: opts.noMoveSec ? 0 : +el.querySelector('#tSec').value }, opts.extra ? opts.extra.read() : {});
       el.querySelector('#tFmtInfo').textContent = FMT_INFO[c.format];
       put({ cfg: c });
     };
@@ -189,7 +192,7 @@
       const st = JSON.parse(m.s), pn = id => name(id);
       if (m.w === 3) return '무승부' + (m.why ? ` (${esc(m.why)})` : '');
       if (m.w) return `<b>${pn(m.w === 1 ? m.a : m.b)}</b> 승${m.why ? ` (${esc(m.why)})` : ''}`;
-      return `${m.mv}수 · ${pn(st.t === 1 ? m.a : m.b)} 차례${m.dl ? ` · <span data-dl="${m.dl}"></span>` : ''}${m.why === '재대결' ? ' · 재대결' : ''}`;
+      return `${m.mv}수 · ${pn(st.t === 1 ? m.a : m.b)} 차례${m.dl ? ` · <span data-dl="${m.dl}"${ad().deadline ? ' data-ms="1"' : ''}></span>` : ''}${m.why === '재대결' ? ' · 재대결' : ''}`;
     };
     const roundHtml = () => {
       const ms = room.matches || {}, rows = T.pairs.map(([a, b], i) => {
@@ -298,7 +301,7 @@
   function clock(el, ctl) {
     const c = el.querySelector('[data-dl]'); if (!c || !ctl) return;
     const left = Math.max(0, Math.ceil((+c.dataset.dl - ctl.now()) / 1000));
-    c.textContent = left + '초'; c.classList.toggle('low', left <= 5);
+    c.textContent = c.dataset.ms ? mmss(left) : left + '초'; c.classList.toggle('low', left <= 5);
   }
   function paintTp(el, v, sideName, ctl) {
     if (!v) return;
