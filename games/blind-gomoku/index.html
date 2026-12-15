@@ -32,6 +32,8 @@
   #prac { margin-top: 12px; }
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .hit { fill: transparent; cursor: pointer; outline: none; }
+  #place { font-size: 20px; padding: 12px 34px; margin: 4px 0 10px; }
+  @media (max-width: 900px) { #place { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 20; margin: 0; padding: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.6); } aside { padding-bottom: 90px; } } /* 좁은 화면(태블릿 세로 등)에서는 판 아래로 스크롤하지 않아도 착수를 누르도록 아래에 고정 */
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .1; }
   .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes drop { from { transform: scale(1.22); opacity: .5; } to { transform: scale(1); opacity: 1; } }
@@ -53,6 +55,7 @@
     <h1>블라인드 오목</h1>
     <p id="status" aria-live="polite"></p>
     <p id="hint"></p>
+    <button class="go" id="place" disabled>착수</button>
     <p id="count"></p>
     <div id="tp" hidden></div>
     <div class="legend" id="legend"></div>
@@ -97,7 +100,7 @@
   const G = Gomoku, N = G.N, PEEK_MS = 3000;
   const $ = id => document.getElementById(id);
   const SPOT = ['', '선공', '후공'];
-  let s, busy, dropAt, peeking, peeksLeft, cursor = (N >> 1) * N + (N >> 1), gameId = 0;
+  let s, busy, dropAt, peeking, peeksLeft, pick = -1, cursor = (N >> 1) * N + (N >> 1), gameId = 0; // pick: 고른(아직 놓지 않은) 자리
   let cfg = { last: true, peeks: 3 }; // peeks: 0 없음 / 3 / 5 / -1 무제한
   const online = { side: 0, connected: false, note: '' }; // 학생 대회에서 내 판의 정보. side: 1 선공 / 2 후공
 
@@ -125,7 +128,7 @@
   function newGame() {
     gameId++;
     if (tour.role !== 'student') cfg = readCfg(); // 학생 대회에서는 선생님이 정한 설정을 따른다
-    s = G.newGame(); busy = false; dropAt = null; peeking = false; online.note = '';
+    s = G.newGame(); busy = false; dropAt = null; pick = -1; peeking = false; online.note = '';
     peeksLeft = cfg.peeks < 0 ? Infinity : cfg.peeks;
     $('level').hidden = $('mySide').hidden = mode() !== 'ai';
     $('peekOpt').hidden = mode() === 'local'; // 같은 화면에서는 내 돌 보기를 쓸 수 없다 (상대도 같이 보게 되므로)
@@ -148,12 +151,13 @@
       if (!online.connected) return ['온라인 대결', online.note || '방을 만들거나 코드를 입력하세요'];
       if (online.note) return [`${who(s.t)} 차례`, online.note];
     }
-    if (mode() === 'local') return [`${SPOT[s.t]} 차례`, '빈 곳에 돌을 놓으세요'];
-    if (s.t === mine()) return ['내 차례', '빈 곳에 돌을 놓으세요'];
+    if (mode() === 'local') return [`${SPOT[s.t]} 차례`, '빈 곳을 눌러 고른 뒤 착수를 눌러요'];
+    if (s.t === mine()) return ['내 차례', '빈 곳을 눌러 고른 뒤 착수를 눌러요'];
     return [`${who(s.t)} 차례`, mode() === 'ai' ? '생각 중…' : '상대가 두는 중…'];
   }
 
   function render() {
+    if (pick >= 0 && (s.b[pick] || !canAct())) pick = -1; // 상대 차례가 되거나 그 자리에 돌이 생기면 고른 자리를 취소
     const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : undefined;
     const my = mine(), reveal = s.w === 1 || s.w === 2 || s.w === 3; // 끝나면 누구 돌인지 공개
     const win = new Set(G.winLine(s));
@@ -168,12 +172,14 @@
       if (v && cfg.last && i === s.last && !win.size) h += `<circle cx="${x}" cy="${y}" r=".1" fill="var(--lichen)"/>`;
       if (v && my && v === my && peeking) h += `<circle cx="${x}" cy="${y}" r=".56" fill="none" stroke="var(--lichen)" stroke-width=".1"/>`;
       if (win.has(i)) h += `<circle cx="${x}" cy="${y}" r=".56" fill="none" stroke="var(--lichen)" stroke-width=".12"/>`;
+      if (i === pick) h += `<g opacity=".55">${stone(x, y, 1)}</g><circle cx="${x}" cy="${y}" r=".58" fill="none" stroke="var(--warn)" stroke-width=".1" stroke-dasharray=".22 .16"/>`;
       h += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r=".5" tabindex="${i === cursor ? 0 : -1}" role="button" aria-label="${x + 1}열 ${y + 1}행 ${v ? '돌 있음' : '빈 자리'}"/>`;
     }
     const $b = $('board');
     $b.innerHTML = h;
     if (focused !== undefined) { const f = $b.querySelector(`[data-i="${cursor}"]`); if (f) f.focus(); }
     dropAt = null;
+    const pl = $('place'); pl.disabled = pick < 0 || !canAct(); pl.textContent = pick < 0 ? '착수 (자리를 먼저 골라요)' : '착수';
 
     const [st, hi] = texts();
     $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
@@ -185,6 +191,26 @@
     pk.disabled = peeking || peeksLeft <= 0 || !!s.w || (isOnline() && !online.connected);
   }
 
+  // 선생님 대진표에서 한 판의 현황을 그린다 (읽기 전용). 돌 색은 학생이 보는 것과 같게(모두 같은 색)
+  // 보이고, 선생님이 "돌 주인 색 보기"를 눌러야 선공·후공 색이 나온다. (선생님 화면을 학생에게 보여 줄 때 정답이 새지 않게)
+  function watchHtml(st, info) {
+    const win = new Set(G.winLine(st)), real = st.w || (info.opt && info.opt.owners);
+    let h = DEFS + `<rect x="-.9" y="-.9" width="15.8" height="15.8" rx=".5" fill="#F0C675"/>`, g = '';
+    for (let k = 0; k < N; k++) g += `<path d="M0 ${k}H${N - 1}M${k} 0V${N - 1}"/>`;
+    h += `<g stroke="#7A4E1E" stroke-width=".09" stroke-linecap="round">${g}</g>`;
+    for (const [x, y] of [[3, 3], [3, 11], [7, 7], [11, 3], [11, 11]]) h += `<circle cx="${x}" cy="${y}" r=".14" fill="#7A4E1E"/>`;
+    for (let i = 0; i < N * N; i++) {
+      const x = i % N, y = (i / N) | 0, v = st.b[i];
+      if (v) h += stone(x, y, real ? v : 1);
+      if (v && i === st.last && !win.size) h += `<circle cx="${x}" cy="${y}" r=".1" fill="var(--lichen)"/>`;
+      if (win.has(i)) h += `<circle cx="${x}" cy="${y}" r=".56" fill="none" stroke="var(--lichen)" stroke-width=".12"/>`;
+    }
+    h = h.replace(/(["#])(gW|gK|grain)\b/g, '$1w$2'); // 숨겨진 본 판의 그라데이션·필터 id와 겹치지 않게
+    const who = p => (p === 1 ? info.a : info.b), txt = st.w === 3 ? '무승부' : st.w ? `${who(st.w)} 승` : `${who(st.t)} 차례`;
+    const btn = st.w ? '' : `<p class="twtxt"><button data-wopt="owners">${info.opt && info.opt.owners ? '돌 색 가리기' : '돌 주인 색 보기'}</button></p>`;
+    return `<svg viewBox="-.9 -.9 15.8 15.8" role="img" aria-label="블라인드 오목 판 현황">${h}</svg><p class="twtxt">${SPOT[1]} ${info.a} · ${SPOT[2]} ${info.b}${real ? ' (선공 흰 돌 · 후공 검은 돌)' : ''}</p><p class="twtxt"><b>${txt}</b> · ${info.mv}수${info.why ? ` · ${info.why}` : ''}</p>${btn}`;
+  }
+
   function play(i) {
     const n = G.act(s, i);
     if (!n) return false;
@@ -193,15 +219,23 @@
     return true;
   }
 
+  // 자리를 고르고(choose) 착수 버튼(place)을 눌러야 그 자리에 놓인다
   function choose(i) {
-    if (!canAct()) return;
-    if (isOnline()) { if (G.act(s, i)) sendMove(i); return; } // 학생 대회: 내 화면에 먼저 두지 않고 선생님 판정이 돌아오면 반영
+    if (!canAct() || s.b[i] || !G.act(s, i)) return;
+    pick = i; cursor = i; online.note = ''; render();
+  }
+  function place() {
+    if (pick < 0 || !canAct()) return;
+    const i = pick; pick = -1;
+    if (!G.act(s, i)) { render(); return; }
+    if (isOnline()) { sendMove(i); render(); return; } // 학생 대회: 내 화면에 먼저 두지 않고 선생님 판정이 돌아오면 반영
     if (play(i)) maybeAI();
   }
   $('board').addEventListener('click', e => { if (e.target.dataset.i !== undefined) choose(+e.target.dataset.i); });
+  $('place').onclick = place;
   $('board').addEventListener('keydown', e => {
     if (e.target.dataset.i === undefined) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return choose(+e.target.dataset.i); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return +e.target.dataset.i === pick ? place() : choose(+e.target.dataset.i); } // 고른 자리에서 한 번 더 누르면 착수 (키보드)
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!d) return;
     e.preventDefault();
@@ -271,7 +305,7 @@
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'gomoku-host-room', extra, onClose: () => tourSetup(true) });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'gomoku-host-room', extra, watch: watchHtml, onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';

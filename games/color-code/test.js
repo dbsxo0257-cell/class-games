@@ -58,6 +58,23 @@ assert.strictEqual(Room.paramCode('?room=ABCI0'), null, 'I,0 같은 헷갈리는
 assert.strictEqual(Room.paramCode(''), null);
 assert.strictEqual(Room.linkFor('ABCDE', 'https://x.io/class-games/games/color-code/index.html?room=OLD#h'), 'https://x.io/class-games/games/color-code/index.html?room=ABCDE');
 for (let i = 0; i < 200; i++) assert(Room.CODE_RE.test(Room.newCode()));
+
+// 방 다시 들어오기: 같은 기기(uid)·같은 이름이면 시작한 뒤에도 원래 자리로
+(async () => {
+  global.sessionStorage = global.sessionStorage || { setItem() {}, getItem() { return null; } };
+  const db = { 'rooms/ABCDE/phase': 'play', 'rooms/ABCDE/game': 'g', 'rooms/ABCDE/players': { p1: { name: '가', uid: 'u1' }, p2: { name: '나', uid: 'u2' } } };
+  const mk = uid => ({ uid, now: () => 1, get: async k => (db[k] === undefined ? null : db[k]), set: async (k, v) => { db[k] = v; } });
+  const J = (uid, name) => Room.join(mk(uid), { game: 'g', code: 'abcde', name, meKey: 'k' });
+  let r = await J('u1', '가'); assert.strictEqual(r.pid, 'p1', '같은 기기·같은 이름이면 시작한 뒤에도 원래 자리'); assert(r.back);
+  r = await J('u1', ''); assert.strictEqual(r.pid, 'p1', '이름을 비워도 이 기기의 자리가 하나면 돌아옴');
+  await assert.rejects(() => J('u3', '다'), /이미 시작된/, '모르는 사람은 시작한 뒤 못 들어옴');
+  await assert.rejects(() => J('u2', '가'), /이미 시작된/, '다른 기기가 남의 이름으로는 못 들어옴');
+  await assert.rejects(() => J('u3', ''), /이름을 써/, '빈 이름 + 자리 없음');
+  db['rooms/ABCDE/phase'] = 'lobby';
+  r = await J('u1', '가'); assert.strictEqual(r.pid, 'p1', '대기실에서 다시 들어와도 새 자리를 만들지 않음');
+  r = await J('u3', '가'); assert.strictEqual(r.name, '가2', '이름이 겹치면 번호가 붙음(처음 들어오는 사람)');
+  console.log('OK room rejoin');
+})().catch(e => { console.error(e); process.exit(1); });
 assert.strictEqual(Room.qr('https://x'), '', 'QR 라이브러리가 없으면 빈 문자열');
 globalThis.qrcode = require('../../shared/qrcode.js');
 const svg = Room.qr('https://dbsxo0257-cell.github.io/class-games/games/color-code/index.html?room=ABCDE');

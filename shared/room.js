@@ -36,17 +36,22 @@
     throw new Error('방을 만들지 못했어요. 잠시 뒤 다시 해 보세요.');
   }
 
-  // 방에 참가한다. 실패하면 학생에게 보여 줄 한국어 문구가 담긴 Error를 던진다
+  // 방에 참가한다. 실패하면 학생에게 보여 줄 한국어 문구가 담긴 Error를 던진다.
+  // 나갔다 다시 온 학생: 같은 기기·브라우저(uid가 같음)이고 처음에 쓴 이름이면 새로 만들지 않고 원래 자리로 돌아온다(게임이 시작된 뒤에도).
+  // 이름을 비워 두면 이 기기로 들어온 자리가 하나일 때 그 자리로 돌아온다.
   async function join(store, o) {
     const name = clean(o.name, 8), c = String(o.code || '').trim().toUpperCase(), R = 'rooms/' + c;
-    if (!name) throw new Error('이름을 써 주세요');
     if (!CODE_RE.test(c)) throw new Error('방 코드는 5글자예요');
     let phase, game, cur;
     try { [phase, game] = await Promise.all([store.get(R + '/phase'), store.get(R + '/game')]); cur = (await store.get(R + '/players')) || {}; }
     catch (e) { console.error(e); throw new Error('참가하지 못했어요. 인터넷을 확인하세요'); }
     if (phase == null) throw new Error('방을 찾을 수 없어요. 코드를 다시 확인하세요');
     if (game !== o.game) throw new Error('다른 게임의 방이에요. 이 게임의 방 코드를 확인하세요');
-    if (phase !== 'lobby') throw new Error('이미 시작된 게임이에요');
+    const mine = Object.entries(cur).filter(([, p]) => p && p.uid === store.uid);
+    const back = name ? mine.find(([, p]) => p.name === name) : mine.length === 1 ? mine[0] : null;
+    if (back) { sessionStorage.setItem(o.meKey, JSON.stringify({ code: c, pid: back[0] })); return { code: c, pid: back[0], name: back[1].name, back: true }; }
+    if (!name) throw new Error('이름을 써 주세요');
+    if (phase !== 'lobby') throw new Error('이미 시작된 게임이에요. 나갔다 다시 들어올 때는 처음에 쓴 이름으로, 같은 기기에서 들어와야 해요');
     let nm = name; for (let n = 2; Object.values(cur).some(p => p.name === nm); n++) nm = name + n;
     const pid = 'p' + Math.random().toString(36).slice(2, 8);
     try { await store.set(R + '/players/' + pid, { name: nm, uid: store.uid, t: store.now() }); }

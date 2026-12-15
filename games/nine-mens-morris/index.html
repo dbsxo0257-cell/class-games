@@ -108,6 +108,21 @@
   $('legend').innerHTML =
     `<div>${mini(stone(0, 0, 1) + ring(0, 0, 'var(--lichen)'))}고른 돌</div><div>${mini(target(0, 0))}갈 수 있는 곳</div><div>${mini(stone(0, 0, 2) + cross(0, 0))}없앨 돌</div>`;
 
+  // 선생님 대진표에서 한 판의 현황을 그린다 (읽기 전용)
+  function watchHtml(st, info) {
+    const groove = M.MILLS.map(m => { const [x1, y1] = M.COORDS[m[0]], [x2, y2] = M.COORDS[m[2]]; return `<path d="M${x1} ${y1}L${x2} ${y2}"/>`; }).join('');
+    let h = DEFS + `<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" fill="#F0C675"/><g stroke="#7A4E1E" stroke-width=".11" stroke-linecap="round">${groove}</g>`;
+    for (let i = 0; i < 24; i++) {
+      const [x, y] = M.COORDS[i], v = st.b[i];
+      h += `<circle cx="${x}" cy="${y}" r=".11" fill="#7A4E1E"/>`;
+      if (v) h += stone(x, y, v);
+    }
+    h = h.replace(/(["#])(gW|gK|grain)\b/g, '$1w$2'); // 숨겨진 본 판의 그라데이션·필터 id와 겹치지 않게
+    const who = p => (p === 1 ? info.a : info.b), ph = st.w ? '' : { place: '돌 놓는 중', move: '돌 옮기는 중', fly: '돌이 날아다니는 중' }[M.phase(st, st.t)] || '';
+    const txt = st.w === 3 ? '무승부' : st.w ? `${who(st.w)} 승` : `${who(st.t)} 차례${st.rm ? ' · 상대 돌 없애는 중' : ''}`;
+    return `<svg viewBox="-.7 -.7 7.4 7.4" role="img" aria-label="나인 멘즈 모리스 판 현황">${h}</svg><p class="twtxt">${NAME[1]} ${info.a} ${M.total(st, 1)}개 : ${M.total(st, 2)}개 ${info.b} ${NAME[2]}</p><p class="twtxt"><b>${txt}</b> · ${info.mv}수${ph ? ` · ${ph}` : ''}${info.why ? ` · ${info.why}` : ''}</p>`;
+  }
+
   function newGame() {
     gameId++; s = M.newGame(); selected = null; last = { to: null, gone: null }; busy = false; dropAt = null;
     online.note = '';
@@ -263,7 +278,7 @@
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'morris-host-room', onClose: () => tourSetup(true) });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'morris-host-room', watch: watchHtml, onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';
