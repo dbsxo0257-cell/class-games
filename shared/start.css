@@ -25,6 +25,9 @@
 .st-card { background: var(--well); border-radius: 12px; padding: 16px 20px; margin: 14px 0; max-width: 460px; }
 .st-card h3 { margin: 0 0 6px; font: 400 18px var(--serif); }
 .st-qr { width: min(100%, 260px); margin: 6px auto; overflow: hidden; }
+.st-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px; align-items: start; margin-top: 8px; }
+.st-two .st-card { margin: 0; max-width: none; }
+@media (max-width: 720px) { .st-two { grid-template-columns: 1fr; } }
 .st-qr svg { display: block; width: 100%; height: auto; }
 .st-tab { border-collapse: collapse; margin: 10px 0 4px; }
 .st-tab td { padding: 4px 18px 4px 0; font-size: 17px; }
