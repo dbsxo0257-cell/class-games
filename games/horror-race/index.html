@@ -359,7 +359,7 @@
     const hostLobby = { id: 'hostLobby',
       build() {
         this.sig = '';
-        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
           <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
           <section class="card"><h2>들어온 학생 <span id="cnt" class="mute"></span></h2><p class="mute">✔는 응원 캐릭터를 고른 학생이에요. 모두 골라야 시작할 수 있어요.</p><div class="chips" id="pl"></div></section>${RULES}`;
         for (const id of ['cS', 'cT', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };

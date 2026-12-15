@@ -456,7 +456,7 @@
       build() {
         this.sig = '';
         const g = kindOf() === 'group';
-        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
           <section class="card"><h2>${TITLE[kindOf()]} 설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
           <section class="card"><h2>${g ? '모둠 짜기' : '들어온 학생'} <span id="cnt" class="mute"></span></h2><div id="tm"></div><p class="mute" id="tsum"></p></section>`;
         for (const id of ['cN', 'cM', 'cR']) $(id).onchange = () => { const nc = { ...(room.cfg || {}), ...readCfg() }; room.cfg = nc; store.set(R(code) + '/cfg', nc); };

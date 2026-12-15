@@ -21,7 +21,7 @@
 .hw-badge { text-align: center; font: 400 34px var(--serif); color: var(--lichen); margin-top: 6px; }
 .hw-in { opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; } .hw-in.on { opacity: 1; transform: none; }
 .hw-big { position: fixed; inset: 0; z-index: 30; max-width: none; margin: 0; border-width: 0; overflow: auto; background: var(--slate); font-size: 24px; padding: 18px 28px 28px; }
-.hw-big .hw-stage { min-height: 56vh; } .hw-big .hw-cap { font-size: 30px; } .hw-big .hw-ctl button, .hw-big .hw-head button { font-size: 20px; }
+.hw-big .hw-stage { min-height: calc(56vh / var(--z, 1)); } .hw-big .hw-cap { font-size: 30px; } .hw-big .hw-ctl button, .hw-big .hw-head button { font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .hw-tap { animation: none; } .hw-in { transition: none; } }
 .hw-open { font: inherit; font-size: 16px; padding: 6px 14px; cursor: pointer; touch-action: manipulation; margin-left: auto; }
 .hw-host { padding: 0 20px; }

@@ -376,7 +376,7 @@
     id: 'hostSolo',
     build() {
       const c = cfg(), g = c.kind === 'group'; this.gsig = '';
-      app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}
+      app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
         <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
         <section class="card"><h2>설정</h2>${settingsHtml(c)}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>

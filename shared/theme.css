@@ -73,3 +73,12 @@ table td.num, table th.num { text-align: right; }
 #start { max-width: 1100px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 #start > h1 { margin: 0; font-size: 30px; }
 #start > #stBox { flex-basis: 100%; margin-top: 8px; }
+/* 방 대기실: 설정은 왼쪽, QR은 오른쪽 (QR 카드가 첫 칸이라 순서만 바꾼다) */
+.lobby > :first-child { order: 2; }
+/* 큰 화면(교실 프로젝터·데스크톱): 화면 전체를 키운다. px로 짠 폭·글자·판이 함께 커진다.
+   zoom은 vh 단위도 같이 키우므로, 높이를 vh로 잡는 곳은 var(--z)로 나눈다. 기억의 조각 TV 창은 자체 크기를 쓴다. */
+html { --z: 1; }
+@media (min-width: 1500px) { html { zoom: 1.2; --z: 1.2; } }
+@media (min-width: 1800px) { html { zoom: 1.4; --z: 1.4; } }
+@media (min-width: 2300px) { html { zoom: 1.7; --z: 1.7; } }
+html:has(body.tv) { zoom: 1 !important; --z: 1 !important; }

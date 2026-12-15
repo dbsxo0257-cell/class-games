@@ -55,7 +55,7 @@
   .opt { text-align: left; font-size: 22px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
   .opt b { min-width: 1.4em; color: var(--lichen); font-weight: 400; }
   .opt.gone { opacity: .35; text-decoration: line-through; }
-  .pv { text-align: center; margin: 8px 0; } .pv img { max-width: 100%; max-height: 72vh; background: #0004; }
+  .pv { text-align: center; margin: 8px 0; } .pv img { max-width: 100%; max-height: calc(72vh / var(--z, 1)); background: #0004; }
   .ans { margin: 0 0 12px; padding: 6px 12px; border-left: 4px solid var(--slab); } .ans .a { color: var(--lichen); } .ans .w { color: var(--mute); font-size: 15px; }
   .hint { color: var(--lichen); min-height: 1.4em; margin: 4px 0; }
 
@@ -202,7 +202,7 @@
         el.innerHTML = `<section class="card"><div class="banner ${all ? 'ok' : ''}">${all ? '모두 맞혔어요!' : T.h <= 0 ? '하트를 다 썼어요' : '끝났어요'}</div>
           <p style="text-align:center">맞힌 문제 <b>${T.ok}</b> / ${G.Q.length} · 남은 하트 <span class="hearts">${hearts(T.h, 0) || '없음'}</span></p>
           <div class="row" style="justify-content:center"><button class="go big" id="again">다시 하기</button><button id="rv">${G.rev ? '정답 숨기기' : '정답 보기'}</button></div>
-          ${G.rev ? `<div class="pv"><img src="${picUrl(G.pic.file)}" alt="그림" style="max-height:50vh"></div>${ansHtml(G.Q)}` : ''}</section>`;
+          ${G.rev ? `<div class="pv"><img src="${picUrl(G.pic.file)}" alt="그림" style="max-height:calc(50vh / var(--z, 1))"></div>${ansHtml(G.Q)}` : ''}</section>`;
         $('again').onclick = () => { start(); paint(); };
         $('rv').onclick = () => { G.rev = !G.rev; paint(); };
       }
@@ -362,7 +362,7 @@
     const hostLobby = { id: 'hostLobby', lib: null,
       build() {
         this.lib = null; this.sig = '';
-        app.innerHTML = `<div class="grid2"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go" id="tv">TV 창 열기</button><button class="warn" id="close">방 닫기</button></div>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go" id="tv">TV 창 열기</button><button class="warn" id="close">방 닫기</button></div>
           <p class="mute">TV 창은 프로젝터에 띄워요. 그림과 순위가 나와요.</p></section>
           <section class="card"><h2>설정</h2><div id="cfgbox"><p class="mute">그림 목록을 불러오는 중…</p></div><p class="hint" id="hint"></p><button class="go big" id="start" disabled>게임 시작</button></section></div>
           <section class="card"><h2>들어온 모둠 <span id="cnt" class="mute"></span></h2><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;

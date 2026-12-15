@@ -259,7 +259,7 @@
     build() {
       freshGame(); this.gsig = ''; this.gsize = 4;
       const c = cfg(), group = c.kind === 'group';
-      app.innerHTML = `<div class="grid2">
+      app.innerHTML = `<div class="grid2 lobby">
         <section class="card"><h2>학생 입장</h2>${qrBox()}
           <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
           <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>

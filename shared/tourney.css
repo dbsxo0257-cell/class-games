@@ -21,6 +21,9 @@
 .tdash header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
 .tdash header h2 { margin: 0; font: 400 34px/1.2 var(--serif); }
 .tdash header .tbtns { margin: 0 0 0 auto; }
+.tlobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 0 24px; align-items: start; }
+.tlobby .tcard { max-width: none; }
+@media (max-width: 720px) { .tlobby { grid-template-columns: 1fr; } }
 .tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 20px; align-items: start; }
 .ttab { width: 100%; border-collapse: collapse; font-size: 19px; }
 .ttab th { text-align: left; color: var(--mute); font-weight: 400; font-size: 15px; padding: 2px 8px 6px; }
