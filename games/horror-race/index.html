@@ -212,13 +212,13 @@
     const cheerAll = () => { const o = { A: my }; ids.slice(1).forEach(p => { const a = Math.floor(Math.random() * 5); let b; do b = Math.floor(Math.random() * 5); while (b === a); o[p] = [a, b]; }); return o; };
     const run = () => { let g = 0; while (S && S.st === 'play' && H.cur(S) !== 'A' && g++ < 200) { const p = H.cur(S), a = H.cpu(S, p); S = H.act(S, p, a) || H.act(S, p, { t: 'skip' }) || S; } };
     function pickView() {
-      app.innerHTML = `<section class="card"><h2>호러 레이스 연습</h2><p class="mute">컴퓨터 ${k}명과 해 봐요. 컴퓨터는 무작위로 두어요. 기록은 남지 않아요.</p><h3>응원할 캐릭터를 2개 골라요</h3><div id="cp"></div></section>${RULES}`;
+      app.innerHTML = `<section class="card"><h2>호러 레이스 연습</h2><p class="mute">컴퓨터 ${k}명과 해 봐요. 기록은 남지 않아요.</p><h3>응원할 캐릭터를 2개 골라요</h3><div id="cp"></div></section>${RULES}`;
       cheerPicker($('cp'), my, sel => { my = sel; S = H.newState(ids, cheerAll(), Math.random, {}); moved = new Set(); run(); paint(); });
     }
     function paint() {
       const hdr = `<section class="card"><div class="top"><span class="turn">${S.r + 1}라운드</span><span class="mine">${my.map(tagOf).join('')}</span></div><div id="act"></div></section>`;
       app.innerHTML = `${hdr}<section class="card"><h3>트랙</h3>${trackHtml(S.pos, moved)}</section>
-        <section class="card"><h3>구역에 놓인 코인</h3>${zonesHtml(S.zones)}<p class="mute">구역마다 테두리가 있는 캐릭터가 지금 이기고 있어요.</p></section>
+        <section class="card"><h3>구역에 놓인 코인</h3>${zonesHtml(S.zones)}<p class="mute">테두리가 있는 캐릭터가 지금 이기고 있어요.</p></section>
         <section class="card"><h3>차례</h3>${orderHtml(S, nm, 'A')}</section>${RULES}`;
       const a = $('act');
       if (S.st === 'play') {
@@ -359,9 +359,10 @@
     const hostLobby = { id: 'hostLobby',
       build() {
         this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
-          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
-          <section class="card"><h2>들어온 학생 <span id="cnt" class="mute"></span></h2><p class="mute">✔는 응원 캐릭터를 고른 학생이에요. 모두 골라야 시작할 수 있어요.</p><div class="chips" id="pl"></div></section>${RULES}`;
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section>
+          <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
+          <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><p class="mute">✔ = 캐릭터를 고른 학생 (모두 골라야 시작)</p><div class="chips" id="pl"></div></section>${RULES}`;
+        Start.fold($('cfgCard'));
         for (const id of ['cS', 'cT', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => Promise.resolve(startGame()).catch(e => { console.error(e); toast('시작하지 못했어요'); });
@@ -371,7 +372,7 @@
         const sig = JSON.stringify(ids.map(p => [p, nameOf(p), !!chOf(p)]));
         if (sig !== this.sig) {
           this.sig = sig;
-          $('pl').innerHTML = ids.map(p => `<span class="chip${chOf(p) ? ' now' : ''}">${esc(nameOf(p))}${chOf(p) ? ' ✔' : ''}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 QR을 찍으면 여기에 나와요</span>';
+          $('pl').innerHTML = ids.map(p => `<span class="chip${chOf(p) ? ' now' : ''}">${esc(nameOf(p))}${chOf(p) ? ' ✔' : ''}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 여기에 나와요</span>';
           $('pl').querySelectorAll('button').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.id); });
         }
         $('info').textContent = ids.length < 3 ? '학생이 3명 이상 들어오면 시작할 수 있어요' : ready < ids.length ? `응원 캐릭터를 고른 학생 ${ready}/${ids.length}명` : `${ids.length}명이 겨뤄요`;
@@ -429,7 +430,7 @@
     // ───────────── 학생 ─────────────
     const playerLobby = { id: 'playerLobby',
       build() {
-        app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">응원할 캐릭터 2개를 비밀로 골라요. 선생님이 게임을 시작할 때까지 바꿀 수 있어요.</p><div id="cp"></div><p id="saved" class="banner ok"></p></section><section class="card"><h3>들어온 학생</h3><div class="chips" id="pl"></div></section>';
+        app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">응원할 캐릭터 2개를 비밀로 골라요. 시작 전에는 바꿀 수 있어요.</p><div id="cp"></div><p id="saved" class="banner ok"></p></section><section class="card"><h3>들어온 학생</h3><div class="chips" id="pl"></div></section>';
         cheerPicker($('cp'), chOf(pid), sel => store.set(R(code) + '/players/' + pid + '/ch', sel).then(() => toast('정했어요')).catch(e => { console.error(e); toast('보내지 못했어요. 다시 눌러 주세요'); }));
       },
       refresh() {
@@ -441,7 +442,7 @@
       build() {
         this.sig = {}; this.z = null;
         app.innerHTML = `<section class="card"><div class="top"><b class="turn" id="who"></b><span class="mine" id="my"></span><span class="timer" id="tm"></span></div><div id="act"></div></section>
-          <section class="card"><h3>트랙</h3><div id="tk"></div></section><section class="card"><h3>구역에 놓인 코인</h3><div id="zn"></div><p class="mute">구역마다 테두리가 있는 캐릭터가 지금 이기고 있어요.</p></section><section class="card"><h3>차례</h3><div id="od"></div></section>`;
+          <section class="card"><h3>트랙</h3><div id="tk"></div></section><section class="card"><h3>구역에 놓인 코인</h3><div id="zn"></div><p class="mute">테두리가 있는 캐릭터가 지금 이기고 있어요.</p></section><section class="card"><h3>차례</h3><div id="od"></div></section>`;
         const t = setInterval(() => { const G = gs(), el = $('tm'); if (G && el) el.textContent = clockText(G.S); }, 1000);
         stopLocal = () => clearInterval(t);
       },

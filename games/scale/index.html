@@ -170,7 +170,7 @@
   }
   function qrMenu() {
     closeHow(); cleanup(); cleanup = () => {}; current = 'menu'; $('home').hidden = true;
-    Start.qrScreen(app, { desc: '학생이 QR을 찍으면 아래 설정 그대로 혼자 연습해요. 기록은 남지 않아요.', fields: [{ k: 'count', label: '문제 수', v: 5, opts: [[5, '5문제'], [10, '10문제'], [20, '20문제'], [0, '무한']] }, { k: 'level', label: '난이도 (추 종류 수)', v: 1, opts: [[1, '쉬움 · 2종류'], [2, '보통 · 3~4종류'], [3, '어려움 · 5~6종류'], [4, '도전 · 7~8종류']] }, { k: 'sec', label: '문제당 시간', v: 0, opts: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초'], [120, '120초']] }], make: v => ({ count: v.count, level: v.level, sec: v.sec }), onBack: goMenu });
+    Start.qrScreen(app, { desc: '학생이 아래 설정 그대로 혼자 연습해요. 기록은 남지 않아요.', fields: [{ k: 'count', label: '문제 수', v: 5, opts: [[5, '5문제'], [10, '10문제'], [20, '20문제'], [0, '무한']] }, { k: 'level', label: '난이도 (추 종류 수)', v: 1, opts: [[1, '쉬움 · 2종류'], [2, '보통 · 3~4종류'], [3, '어려움 · 5~6종류'], [4, '도전 · 7~8종류']] }, { k: 'sec', label: '문제당 시간', v: 0, opts: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초'], [120, '120초']] }], make: v => ({ count: v.count, level: v.level, sec: v.sec }), onBack: goMenu });
   }
   function testSolo() { // 테스트: 선생님 혼자 해 보기 + 학생 연습용 QR
     closeHow(); cleanup(); current = 'test'; $('home').hidden = false;
@@ -196,7 +196,7 @@
     const f = { count: pk(o.count, [0, 5, 10, 20], 5), level: pk(o.level, [1, 2, 3, 4], 1), qSec: pk(o.sec, [0, 30, 60, 90, 120], 0) };
     current = 'test';
     app.innerHTML = `<section class="card"><h2>연습하기</h2><p>${LV[f.level]} · ${f.count ? f.count + '문제' : '끝없이'} · 문제 시간 ${f.qSec ? f.qSec + '초' : '제한 없음'}</p>
-      <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 연습이라 기록은 남지 않아요.</p><div class="row"><button class="go big" id="go">시작</button><button type="button" id="how">게임 방법</button></div></section>`;
+      <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 기록은 남지 않아요.</p><div class="row"><button class="go big" id="go">시작</button><button type="button" id="how">게임 방법</button></div></section>`;
     $('how').onclick = toggleHow;
     $('go').onclick = () => { cleanup = soloMode(f, {}); };
   }
@@ -379,9 +379,10 @@
       app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
         <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
-        <section class="card"><h2>설정</h2>${settingsHtml(c)}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>
-        ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
+        <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(c)}</section></div>
+        ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
+        Start.fold($('cfgCard'));
       $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
       for (const id of ['cCount', 'cLevel', 'cQ']) $(id).onchange = () => { const nc = readCfg(cfg().kind, cfg().gsize); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };
@@ -403,7 +404,7 @@
             onSize: n => { const nc = { ...cfg(), gsize: n }; room.cfg = nc; store.set(R(code) + '/cfg', nc); } });
         }
         const gr = Match.groupRank(ids, gs, stat);
-        $('gr').innerHTML = gr.length ? `<table class="prog"><tr><th>순위</th><th>모둠</th><th>인원</th><th>평균 맞힌 수</th><th>평균 시간</th></tr>${gr.map(r => `<tr><td>${r.rank}</td><td>${r.g}모둠</td><td>${r.size}명</td><td><b style="color:var(--lichen)">${Math.round(r.avg * 10) / 10}</b> / ${tot}</td><td>${r.secs === Infinity ? '-' : Math.round(r.secs) + '초'}</td></tr>`).join('')}</table><p class="mute">시작하지 않은 학생은 0점으로 계산해요. 모둠이 없는 학생은 빠져요.</p>` : '<p class="mute">모둠을 짜면 순위가 나와요.</p>';
+        $('gr').innerHTML = gr.length ? `<table class="prog"><tr><th>순위</th><th>모둠</th><th>인원</th><th>평균 맞힌 수</th><th>평균 시간</th></tr>${gr.map(r => `<tr><td>${r.rank}</td><td>${r.g}모둠</td><td>${r.size}명</td><td><b style="color:var(--lichen)">${Math.round(r.avg * 10) / 10}</b> / ${tot}</td><td>${r.secs === Infinity ? '-' : Math.round(r.secs) + '초'}</td></tr>`).join('')}</table><p class="mute">시작 안 한 학생은 0점, 모둠 없는 학생은 빠져요.</p>` : '<p class="mute">모둠을 짜면 순위가 나와요.</p>';
       }
       $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th>${g ? '<th>모둠</th>' : ''}<th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td>${g ? `<td>${r.gn ? r.gn + '모둠' : '-'}</td>` : ''}<td>${r.d ? r.d.n : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
     }
@@ -412,7 +413,7 @@
     id: 'playerWait',
     build() {
       app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 어서 와요</h2>${cfg().kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}
-        <p>선생님이 시작할 때까지 기다려요.</p><p class="mute">시작하면 화면이 저절로 바뀌어요.</p></section>`;
+        <p>선생님이 시작할 때까지 기다려요.</p></section>`;
     },
     refresh() { playerSolo.refresh(); }
   };
@@ -421,7 +422,7 @@
     build() {
       const c = cfg();
       app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2>${c.kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}<p>${OPT.level.find(l => l[0] === c.level)[1]} · ${c.count}문제 · 문제 시간 ${secText(c.qSec)}</p>
-        <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요. 선생님 화면에 내 진행 상황이 보여요.</p></section>`;
+        <p class="mute">양쪽 접시에 추를 올려 무게를 같게 만드세요.</p></section>`;
       { stopLocal = soloMode({ ...cfg() }, { report: o => store.set(R(code) + '/subs/solo/' + pid, { t: 'act', d: JSON.stringify({ ...o, ts: store.now() }) }).catch(e => console.error(e)) }); };
     },
     refresh() { const e = $('mygrp'); if (e) { const n = json(room.groups, {})[pid]; e.textContent = n ? `내 모둠: ${n}모둠` : '모둠은 선생님이 정해 줄 거예요'; } }

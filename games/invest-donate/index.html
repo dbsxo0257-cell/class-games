@@ -181,7 +181,7 @@
     const ids = () => ['A', ...'BCDEFGH'.slice(0, cfg.k).split('')], nm = p => p === 'A' ? '나' : '컴퓨터 ' + p;
     const start = () => { S = V.newState(ids(), { n: cfg.n }); };
     function paint() {
-      app.innerHTML = `<section class="card"><h2>투자와 기부 연습</h2><p class="mute">컴퓨터 ${cfg.k}명과 해 봐요. 컴퓨터는 무작위로 내요. 기록은 남지 않아요.</p>
+      app.innerHTML = `<section class="card"><h2>투자와 기부 연습</h2><p class="mute">컴퓨터 ${cfg.k}명과 해 봐요. 기록은 남지 않아요.</p>
         ${withQr ? `<label><span>컴퓨터 수</span><select id="cK">${opts([2, 3, 4, 5, 6, 7].map(n => [n, n + '명']), cfg.k)}</select></label>
           <label><span>라운드 수</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label>` : ''}
         <div class="row"><button id="rs">새로 시작</button></div></section>
@@ -324,9 +324,10 @@
     const hostLobby = { id: 'hostLobby',
       build() {
         this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
-          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
-          <section class="card"><h2>들어온 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>${RULES}`;
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section>
+          <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
+          <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>${RULES}`;
+        Start.fold($('cfgCard'));
         for (const id of ['cN', 'cS', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
@@ -336,7 +337,7 @@
         const sig = JSON.stringify(ids.map(p => [p, nameOf(p)]));
         if (sig !== this.sig) {
           this.sig = sig;
-          $('pl').innerHTML = ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 QR을 찍으면 여기에 나와요</span>';
+          $('pl').innerHTML = ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 여기에 나와요</span>';
           $('pl').querySelectorAll('button').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.id); });
         }
         $('info').textContent = ids.length < 3 ? '학생이 3명 이상 들어오면 시작할 수 있어요' : `${ids.length}명이 겨뤄요`;
@@ -404,7 +405,7 @@
         chg('act', [G.gid, S.st, S.r, sent ? sent.i + '|' + sent.d : '', V.sum(hold)].join('/'), () => {
           const act = $('act');
           if (S.st === 'play') {
-            act.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p class="mute">가진 지폐로 투자금과 기부금을 정해요. 거스름돈은 없고, 낸 지폐는 사라져요. 모두가 내면 결과가 나와요.${sent ? ' <b>제출했어요. 바꾸려면 다시 제출해요.</b>' : ''}</p><div id="bp"></div>`;
+            act.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p class="mute">가진 지폐로 투자금과 기부금을 정해요. 거스름돈은 없고, 낸 지폐는 사라져요.${sent ? ' <b>제출했어요. 바꾸려면 다시 제출해요.</b>' : ''}</p><div id="bp"></div>`;
             billPad($('bp'), { hold, sent, onSubmit: (i, d) => store.set(R(code) + '/subs/s/' + pid, { d: JSON.stringify({ g: G.gid, r: S.r, i, d, t: store.now() }) }).then(() => toast('제출했어요')).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }) });
           } else if (S.st === 'reveal') {
             const h = S.hist[S.hist.length - 1];

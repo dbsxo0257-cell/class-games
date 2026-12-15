@@ -381,10 +381,10 @@
     const hostLobby = { id: 'hostLobby', lib: null,
       build() {
         this.lib = null; this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go" id="tv">TV 창 열기</button><button class="warn" id="close">방 닫기</button></div>
-          <p class="mute">TV 창은 프로젝터에 띄워요. 그림과 순위가 나와요.</p></section>
-          <section class="card"><h2>설정</h2><div id="cfgbox"><p class="mute">그림 목록을 불러오는 중…</p></div><p class="hint" id="hint"></p><button class="go big" id="start" disabled>게임 시작</button></section></div>
-          <section class="card"><h2>들어온 모둠 <span id="cnt" class="mute"></span></h2><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start" disabled>게임 시작</button><button class="go" id="tv" title="프로젝터에 띄워요. 그림과 순위가 나와요.">TV 창 열기</button><button class="warn" id="close">방 닫기</button></div><p class="hint" id="hint"></p></section>
+          <section class="card" id="cfgCard"><h2>설정</h2><div id="cfgbox"><p class="mute">그림 목록을 불러오는 중…</p></div></section></div>
+          <section class="card"><h2>참가한 모둠 <span id="cnt" class="mute"></span></h2><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;
+        Start.fold($('cfgCard'));
         $('tv').onclick = openTv; $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
         loadLib().then(lib => {
@@ -464,7 +464,7 @@
 
     // ───────────── 학생 ─────────────
     const playerLobby = { id: 'playerLobby',
-      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">선생님이 게임을 시작할 때까지 기다려요. 모둠원과 인사해요.</p></section>'; },
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">선생님이 시작할 때까지 기다려요.</p></section>'; },
       refresh() { $('who').textContent = `${nameOf(pid)} 모둠이에요`; } };
     const playerPlay = { id: 'playerPlay',
       build() { this.sig = ''; app.innerHTML = '<section class="card"><div class="top"><b class="turn" id="who"></b></div><div id="act"></div></section>'; stopLocal = makeClock(nowS); },

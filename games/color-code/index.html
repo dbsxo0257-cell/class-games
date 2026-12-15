@@ -196,7 +196,7 @@
     host.innerHTML = `<div class="top"><span class="qno" id="p_q"></span><div class="timers" id="p_t"></div></div>
       <div class="turn" id="p_turn"></div><div class="banner" id="p_banner" role="status"></div>
       <div class="cc-layout"><div id="p_board"></div>
-        <aside class="cc-side"><div class="card"><h3>목표 카드</h3><div id="p_card"></div><div id="p_rotBox" style="display:none"><div class="row" style="justify-content:center"><button type="button" id="p_rotL" aria-label="카드를 왼쪽으로 돌리기">↶ 왼쪽</button><button type="button" id="p_rotR" aria-label="카드를 오른쪽으로 돌리기">오른쪽 ↷</button></div><p class="mute" style="text-align:center;margin:6px 0 0">카드가 돌아가 있을 수 있어요. 돌려서 판과 같은 곳을 찾아요.</p></div></div>
+        <aside class="cc-side"><div class="card"><h3>목표 카드</h3><div id="p_card"></div><div id="p_rotBox" style="display:none"><div class="row" style="justify-content:center"><button type="button" id="p_rotL" aria-label="카드를 왼쪽으로 돌리기">↶ 왼쪽</button><button type="button" id="p_rotR" aria-label="카드를 오른쪽으로 돌리기">오른쪽 ↷</button></div><p class="mute" style="text-align:center;margin:6px 0 0">카드를 돌려서 판과 맞춰 봐요.</p></div></div>
         <div class="card"><h3 id="p_sth">점수</h3><div id="p_scores"></div></div></aside></div>
       <div class="ctl"><button class="go big" id="p_ok" disabled ${h.noConfirm ? 'hidden' : ''}>여기예요</button><span id="p_ex" class="row"></span></div><p class="last" id="p_last"></p>`;
     let canAct = false;
@@ -280,7 +280,7 @@
     const pk = (v, list, d) => (list.includes(+v) ? +v : d);
     const c = { level: pk(o.level, [1, 2, 3, 4], 1), rounds: pk(o.rounds, [0, 5, 10, 20, 30], 10), rotate: o.rotate ? 1 : 0, coords: o.coords ? 1 : 0, shapes: o.shapes ? 1 : 0, qSec: pk(o.qSec, [0, 15, 30, 60, 90], 0) }, L = CC.LEVELS[c.level];
     app.innerHTML = `<section class="card"><h2>연습하기</h2><p>판 ${L.h}×${L.w} · ${c.rounds ? c.rounds + '라운드' : '끝없이'} · 라운드 시간 ${secText(c.qSec)}</p>
-      <p class="mute">카드가 판의 어디에서 왔는지 찾아서 누르고 "여기예요"를 눌러요. 연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
+      <p class="mute">카드와 같은 곳을 판에서 찾아 누르고 "여기예요"를 눌러요. 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
     $('go').onclick = () => localGame(c, ['나'], { embedded: true, back: false });
   }
 
@@ -454,11 +454,10 @@
     build() {
       const local = { ...cfg(), way: 'race' };
       app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
-        <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
-        <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card" id="cfgCard"><h2 class="cfg-h">게임 설정 ${foldBtn}</h2><div class="cfg-body">${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}</div>
-        <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
-      foldInit($('cfgCard'));
+        <div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="err" id="e"></p></section>
+        <section class="card" id="cfgCard"><h2>설정</h2>${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}<p class="plan" id="plan"></p></section></div>
+        <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="chips"></div></section>`;
+      Start.fold($('cfgCard'));
       const sync = () => { $('wt').textContent = WAY[local.way]; };
       fillOpts(app, local, () => { const c = withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
       $('start').onclick = () => start(withWay(local));
@@ -481,8 +480,8 @@
       app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
         <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
-        <section class="card" id="cfgCard"><h2 class="cfg-h">설정 ${foldBtn}</h2><div class="cfg-body">${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}<p class="mute">시작하기 전에 정해요. 게임 중에는 바꿀 수 없고, 다시 시작하면 바꿀 수 있어요.</p></div></section></div>
-        ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
+        <section class="card" id="cfgCard"><h2 class="cfg-h">설정 ${foldBtn}</h2><div class="cfg-body">${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}</div></section></div>
+        ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
       foldInit($('cfgCard'));
       const sync = () => { if ($('wt')) $('wt').textContent = WAY[local.way]; };
@@ -515,9 +514,9 @@
       const started = !!room.go, st = this.stage();
       $('goBtn').textContent = { wait: '게임 시작', run: '멈추기', done: '다시 시작', stop: '다시 시작' }[st];
       $('goBtn').className = st === 'run' ? 'warn big' : 'go big';
-      $('goMsg').textContent = { wait: '학생이 모이면 눌러요. 누르기 전에는 학생이 시작할 수 없어요.', run: '학생들이 풀고 있어요. 시작한 뒤에 들어온 학생도 바로 시작해요.',
-        done: '모든 학생이 끝냈어요. 다시 시작하면 기록이 지워지고 대기로 돌아가요. 설정을 바꾼 뒤 게임 시작을 눌러요.',
-        stop: '멈췄어요. 학생 화면에는 지금까지의 내 기록이 나와요. 다시 시작하면 기록이 지워지고 대기로 돌아가요.' }[st];
+      $('goMsg').textContent = { wait: '학생이 모이면 눌러요.', run: '학생들이 풀고 있어요.',
+        done: '모두 끝냈어요. 다시 시작하면 기록이 지워져요.',
+        stop: '멈췄어요. 다시 시작하면 기록이 지워져요.' }[st];
       app.querySelectorAll('.card select, .card .seg button').forEach(e => { e.disabled = started; });
       if (g) {
         const sig = JSON.stringify([ids, room.groups, cfg().gsize]);
@@ -528,7 +527,7 @@
             onSize: n => { this.local.gsize = n; room.cfg = { ...this.local }; store.set(R(code) + '/cfg', this.local); } });
         }
         const gr = Match.groupRank(ids, gs, stat);
-        $('gr').innerHTML = gr.length ? `<table class="prog"><tr><th>순위</th><th>모둠</th><th>인원</th><th>평균 맞힌 수</th><th>평균 시간</th></tr>${gr.map(r => `<tr><td>${r.rank}</td><td>${r.g}모둠</td><td>${r.size}명</td><td><b style="color:var(--lichen)">${Math.round(r.avg * 10) / 10}</b> / ${tot}</td><td>${r.secs === Infinity ? '-' : Math.round(r.secs) + '초'}</td></tr>`).join('')}</table><p class="mute">시작하지 않은 학생은 0점으로 계산해요. 모둠이 없는 학생은 빠져요.</p>` : '<p class="mute">모둠을 짜면 순위가 나와요.</p>';
+        $('gr').innerHTML = gr.length ? `<table class="prog"><tr><th>순위</th><th>모둠</th><th>인원</th><th>평균 맞힌 수</th><th>평균 시간</th></tr>${gr.map(r => `<tr><td>${r.rank}</td><td>${r.g}모둠</td><td>${r.size}명</td><td><b style="color:var(--lichen)">${Math.round(r.avg * 10) / 10}</b> / ${tot}</td><td>${r.secs === Infinity ? '-' : Math.round(r.secs) + '초'}</td></tr>`).join('')}</table><p class="mute">시작 안 한 학생은 0점, 모둠 없는 학생은 빠져요.</p>` : '<p class="mute">모둠을 짜면 순위가 나와요.</p>';
       }
       $('prog').innerHTML = rows.length ? `<table class="prog"><tr><th>이름</th>${g ? '<th>모둠</th>' : ''}<th>진행</th><th>맞힌 수</th><th>걸린 시간</th><th>상태</th></tr>${rows.map(r => `<tr><td>${esc(r.name)}</td>${g ? `<td>${r.gn ? r.gn + '모둠' : '-'}</td>` : ''}<td>${r.d ? Math.max(0, r.d.n) : 0} / ${tot}</td><td><b style="color:var(--lichen)">${r.d ? r.d.right : 0}</b></td><td>${r.d ? r.d.secs + '초' : '-'}</td><td>${!r.d ? '시작 전' : r.d.done ? '끝냈어요' : '푸는 중'}</td></tr>`).join('')}</table>` : '<p class="mute">아직 아무도 없어요. QR을 보여 주세요.</p>';
     }
@@ -537,14 +536,14 @@
     id: 'playerWait',
     build() {
       app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 어서 와요</h2>${cfg().kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}
-        <p>선생님이 시작할 때까지 기다려요.</p><p class="mute">시작하면 화면이 저절로 바뀌어요.</p></section>`;
+        <p>선생님이 시작할 때까지 기다려요.</p></section>`;
     },
     refresh() { playerSolo.refresh(); }
   };
   const playerStop = {
     id: 'playerStop',
     build() {
-      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 선생님이 게임을 멈췄어요</h2><p class="plan" id="myrec"></p><p class="mute">선생님이 다시 시작하면 화면이 저절로 바뀌어요.</p></section>`;
+      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 선생님이 게임을 멈췄어요</h2><p class="plan" id="myrec"></p><p class="mute">선생님이 다시 시작하면 화면이 바뀌어요.</p></section>`;
       store.get(R(code) + '/subs/solo/' + pid).then(e => { const d = e && json(e.d, null), el = $('myrec'); if (el && d) el.textContent = `내 기록: ${d.right}개 맞힘 · ${d.n}라운드 · ${d.secs}초`; }).catch(() => {});
     },
     refresh() {}
@@ -555,7 +554,7 @@
       const c = cfg(), L = CC.LEVELS[c.level];
       app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 혼자 풀어요</h2>${c.kind === 'group' ? '<p class="plan" id="mygrp"></p>' : ''}
         <p>판 ${L.h}×${L.w} · ${c.rounds}라운드 · 라운드 시간 ${c.qSec ? c.qSec + '초' : '제한 없음'}</p>
-        <p class="mute">카드가 판의 어디에서 왔는지 찾아서 누르고 "여기예요"를 눌러요. 선생님 화면에 내 진행 상황이 보여요.</p>
+        <p class="mute">카드와 같은 곳을 판에서 찾아 누르고 "여기예요"를 눌러요.</p>
       </section>`;
       {
         const run = { ...cfg() };

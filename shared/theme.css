@@ -78,6 +78,17 @@ table td.num, table th.num { text-align: right; }
 #start > #stBox { flex-basis: 100%; margin-top: 8px; }
 /* 방 대기실: 설정은 왼쪽, QR은 오른쪽 (QR 카드가 첫 칸이라 순서만 바꾼다) */
 .lobby > :first-child { order: 2; }
+/* 카드·제목·설명 글 규격: 모든 게임이 같은 값을 쓴다(페이지 안의 .card 값보다 body .card가 우선) */
+body .card, body .tcard { padding: 14px 16px; margin-bottom: 12px; }
+body .tcard { margin-top: 12px; margin-bottom: 12px; }
+body .card h2, body .tcard h2 { font-size: 20px; margin: 0 0 8px; }
+body p.mute, body p.plan, body p.tmute, body p.st-mute { font-size: 14px; margin: 6px 0; }
+body .opt { margin: 10px 0; }
+/* 접을 수 있는 설정 카드 (Start.fold) */
+.cfg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cfg-h button { font-size: 15px; padding: 4px 12px; }
+.folded > .cfg-body { display: none; }
+.folded > .cfg-h { margin-bottom: 0; }
 /* QR 칸은 QR 폭(320) + 안쪽 여백·테두리(46)에 딱 맞추고, 남는 폭은 설정 칸이 쓴다 */
 .grid2.lobby { grid-template-columns: minmax(0, 1fr) 366px; }
 @media (max-width: 820px) { .grid2.lobby { grid-template-columns: minmax(0, 1fr); } }

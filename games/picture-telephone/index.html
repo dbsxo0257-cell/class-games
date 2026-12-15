@@ -279,12 +279,13 @@
       const c = cfg(), group = c.kind === 'group';
       app.innerHTML = `<div class="grid2 lobby">
         <section class="card"><h2>학생 입장</h2>${qrBox()}
-          <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
-          <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>${group ? '모둠전' : '단체전'} 설정</h2>
+          <div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="err" id="e"></p></section>
+        <section class="card" id="cfgCard"><h2>설정</h2>
           ${settingsHtml(c)}
-          <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>
-        ${group ? '<section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">모둠마다 3명 이상이어야 해요. 시작하면 모둠이 정해져요.</p></section>' : ''}`;
+          <p class="plan" id="plan"></p></section></div>
+        <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="chips"></div></section>
+        ${group ? '<section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">모둠마다 3명 이상이어야 해요.</p></section>' : ''}`;
+        Start.fold($('cfgCard'));
       let t; const save = () => store.set(R(code) + '/cfg', readCfg(c.kind));
       for (const id of ['cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
       $('cMode').onchange = () => { save(); this.refresh(); };
@@ -622,13 +623,13 @@
   }
   const qrView = {
     id: 'qr', noHome: true,
-    build() { Start.qrScreen(app, { desc: '학생이 QR을 찍으면 제시어 하나를 받아 혼자 그려 봐요. 기록은 남지 않아요.', fields: [{ k: 'draw', label: '그리기 시간', v: 30, opts: OPT.draw }], make: v => ({ draw: v.draw }), onBack: () => { pre = home; route(); } }); }
+    build() { Start.qrScreen(app, { desc: '학생이 제시어 하나를 받아 혼자 그려 봐요. 기록은 남지 않아요.', fields: [{ k: 'draw', label: '그리기 시간', v: 30, opts: OPT.draw }], make: v => ({ draw: v.draw }), onBack: () => { pre = home; route(); } }); }
   };
   const testView = {
     id: 'test',
     build() {
       let sec = 30;
-      app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요. 그림 도구를 확인하는 용도예요.</p>
+      app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요.</p>
         <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, sec)}</select></label><button class="go big" id="start">시작</button></section>`;
       $('cDraw').onchange = () => { sec = +$('cDraw').value; };
       $('start').onclick = () => practiceStart(sec, false);
@@ -637,7 +638,7 @@
   function practiceIntro(o) { // 학생이 연습 QR로 들어왔을 때 (?test=...)
     const sec = DRAW_SECS.includes(+o.draw) ? +o.draw : 30;
     return { id: 'practice', noHome: true, build() {
-      app.innerHTML = `<section class="card"><h2>그림 연습</h2><p>제시어 하나를 받아 그려 봐요 · 그리기 ${secText(sec)}</p><p class="mute">연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
+      app.innerHTML = `<section class="card"><h2>그림 연습</h2><p>제시어 하나를 받아 그려 봐요 · 그리기 ${secText(sec)}</p><p class="mute">기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
       $('go').onclick = () => practiceStart(sec, true);
     } };
   }

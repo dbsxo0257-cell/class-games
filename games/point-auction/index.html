@@ -332,9 +332,10 @@
     const hostLobby = { id: 'hostLobby',
       build() {
         this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
-          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p><button class="go big" id="start">게임 시작</button></section></div>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section>
+          <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
           <section class="card"><h2>팀 짜기 <span id="cnt" class="mute"></span></h2><div id="tm"></div><p class="mute" id="tsum"></p></section>`;
+        Start.fold($('cfgCard'));
         for (const id of ['cTn', 'cP', 'cN', 'cO']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); this.refresh(); };
         $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('auction-host-room'); await store.remove(R(code)); } };
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });

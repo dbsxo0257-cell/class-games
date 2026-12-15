@@ -347,7 +347,7 @@
   function goQr() { // 학생 연습 QR: 컴퓨터 대결 설정을 고르면 QR이 나온다
     studentSide = false; leaveTour(); document.body.classList.remove('prac'); show('start');
     const of = id => [...$(id).options].map(o => [o.value, o.textContent]);
-    Start.qrScreen($('stBox'), { desc: '학생이 QR을 찍으면 컴퓨터와 혼자 대결해요. 기록은 남지 않아요.', fields: [{ k: 'level', label: '컴퓨터 난이도', v: 'medium', opts: of('level') }, { k: 'side', label: '학생 순서', v: '1', opts: of('mySide') }, { k: 'show', label: '금수 자리 표시', v: true, opts: [[true, '표시 (흑 차례에 ✕)'], [false, '표시 안 함']] }], make: v => ({ level: v.level, side: +v.side, show: v.show }), onBack: goStart });
+    Start.qrScreen($('stBox'), { desc: '학생이 컴퓨터와 혼자 대결해요. 기록은 남지 않아요.', fields: [{ k: 'level', label: '컴퓨터 난이도', v: 'medium', opts: of('level') }, { k: 'side', label: '학생 순서', v: '1', opts: of('mySide') }, { k: 'show', label: '금수 자리 표시', v: true, opts: [[true, '표시 (흑 차례에 ✕)'], [false, '표시 안 함']] }], make: v => ({ level: v.level, side: +v.side, show: v.show }), onBack: goStart });
   }
   function goTest() { // 선생님 혼자 해 보는 모드 (컴퓨터 대결, 같은 화면). 컴퓨터 대결은 학생 연습용 QR도 있다
     studentSide = false; leaveTour(); document.body.classList.remove('prac');

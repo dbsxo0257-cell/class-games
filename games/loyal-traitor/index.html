@@ -164,7 +164,7 @@
   }
 
   // ───────────── 첫 화면 ─────────────
-  function qrMenu() { cleanup(); cleanup = () => {}; current = 'menu'; Start.qrScreen(app, { desc: '학생이 QR을 찍으면 카드로 수를 만들어 열에 등록하는 연습을 해요. 기록은 남지 않아요.', fields: [], make: () => ({ p: 1 }), onBack: goMenu }); }
+  function qrMenu() { cleanup(); cleanup = () => {}; current = 'menu'; Start.qrScreen(app, { desc: '학생이 카드로 수를 만들어 열에 등록하는 연습을 해요. 기록은 남지 않아요.', fields: [], make: () => ({ p: 1 }), onBack: goMenu }); }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
@@ -333,10 +333,10 @@
     // ───────────── 선생님: 대기실 ─────────────
     const hostLobby = { id: 'hostLobby',
       build() {
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="warn" id="close">방 닫기</button></div></section>
-          <section class="card"><h2>설정</h2>${settingsHtml(cfg())}<p class="mute" id="info"></p>
-          <button class="go big" id="start">게임 시작</button></section></div>
-          <section class="card"><h2>들어온 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>`;
+        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section>
+          <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
+          <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>`;
+        Start.fold($('cfgCard'));
         for (const id of ['cPn', 'cTs']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('loyal-host-room'); await store.remove(R(code)); } };
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
