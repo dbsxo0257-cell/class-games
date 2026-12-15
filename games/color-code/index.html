@@ -68,7 +68,7 @@
   table.prog { width: 100%; border-collapse: collapse; } table.prog th { color: var(--mute); font-weight: 400; }
   table.prog td, table.prog th { padding: 6px 10px 6px 0; text-align: left; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
-  @media (max-width: 820px) { .cc-layout { grid-template-columns: 1fr; } .cc-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid2, .grid3 { grid-template-columns: 1fr; } .code { font-size: 48px; } }
+  @media (max-width: 820px) { .cc-layout { grid-template-columns: minmax(0, 1fr); } .cc-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } .code { font-size: 48px; } }
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
 <link rel="stylesheet" href="../../shared/howto.css">

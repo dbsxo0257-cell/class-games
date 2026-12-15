@@ -144,11 +144,11 @@
     };
 
     // ── 화면 ──
-    const lobbyHtml = () => `<div class="tlobby"><div class="tleft"><section class="tcard" id="tCfg"><h2>방 설정</h2>
+    const lobbyHtml = () => `<div class="tlobby"><div class="tleft"><section class="tcard" id="tCfg"><h2>방 설정 <button type="button" class="tfold" aria-expanded="true" aria-controls="tCfgBody">접기</button></h2><div id="tCfgBody">
         ${sel('tFmt', '대진 방식', Object.entries(FMT), cfg().format)}<p class="tmute" id="tFmtInfo">${FMT_INFO[cfg().format]}</p>
         ${sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
         ${opts.extra ? opts.extra.html : ''}
-        <p class="tmute">대회를 시작하기 전까지 바꿀 수 있어요. 학생 화면에도 바로 반영돼요.</p></section>
+        <p class="tmute">대회를 시작하기 전까지 바꿀 수 있어요. 학생 화면에도 바로 반영돼요.</p></div></section>
         <section class="tcard" id="tDyn"></section></div>
         <div class="tright"><section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div>
         <p class="tmute">QR을 찍으면 입장해요.</p></section></div></div>`;
@@ -161,6 +161,8 @@
     function renderLobby() { // 설정 칸은 한 번만 그려서, 학생이 들어와도 고르던 목록이 닫히지 않게 한다
       if (!el.querySelector('#tCfg')) {
         el.innerHTML = lobbyHtml();
+        const fb = el.querySelector('.tfold'); // 설정을 접으면 참가한 학생이 QR 옆에 바로 보인다
+        fb.onclick = () => { const f = el.querySelector('#tCfg').classList.toggle('folded'); fb.textContent = f ? '펼치기' : '접기'; fb.setAttribute('aria-expanded', String(!f)); };
         if (opts.extra && opts.extra.write) opts.extra.write(room.cfg || {});
       }
       el.querySelector('#tDyn').innerHTML = dynHtml();

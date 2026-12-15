@@ -4,6 +4,9 @@
 .tcard { background: var(--well); border-radius: 12px; padding: 18px 22px; margin: 14px 0; max-width: 560px; }
 .tdash .tcard { max-width: none; }
 .tcard h2 { margin: 0 0 12px; font: 400 24px/1.2 var(--serif); }
+.tcard h2:has(.tfold) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tcard.folded h2 { margin-bottom: 0; }
+.tcard.folded #tCfgBody { display: none; }
 .tcard h3 { margin: 4px 0 6px; font: 400 17px var(--serif); }
 .tcard label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-size: 17px; }
 .tcard select, .tcard input[type=text] { font: inherit; font-size: 17px; padding: 7px 12px; max-width: 60%; }
@@ -23,7 +26,7 @@
 .tdash header .tbtns { margin: 0 0 0 auto; }
 .tlobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 0 24px; align-items: start; }
 .tlobby .tcard { max-width: none; }
-@media (max-width: 720px) { .tlobby { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .tlobby { grid-template-columns: minmax(0, 1fr); } }
 .tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 20px; align-items: start; }
 .ttab { width: 100%; border-collapse: collapse; font-size: 19px; }
 .ttab th { text-align: left; color: var(--mute); font-weight: 400; font-size: 15px; padding: 2px 8px 6px; }
