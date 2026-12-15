@@ -50,6 +50,7 @@
 
   // ───────────── 선생님: 진행 (판정 + 화면) ─────────────
   // adapter: {newState(), act(state, rawAction) -> 새 상태 | null}
+  // opts.watch(state, info) -> HTML: 있으면 "이번 라운드 대진"의 줄을 눌러 그 판의 현황을 볼 수 있다. info: {a, b(이름), mv, w, why, t(지금 차례 1|2)}
   // adapter 자리에는 객체 대신 (설정)=>객체 함수도 넣을 수 있다 (설정에 따라 규칙이 달라지는 게임용)
   function host(store, code, adapterOrFn, el, opts) {
     const R = 'rooms/' + code, Match = root.Match;
@@ -60,7 +61,7 @@
       const k = JSON.stringify(room && room.cfg); if (k !== adKey) { adKey = k; adObj = adapterOrFn(room && room.cfg); }
       return adObj;
     };
-    let room = null, T = null, stopped = false;
+    let room = null, T = null, stopped = false, watchKey = '';
     const seen = new Set();
     const cfg = () => cleanCfg(room && room.cfg);
     const name = id => esc(room && room.players && room.players[id] ? room.players[id].name : '?');
@@ -188,9 +189,17 @@
     const roundHtml = () => {
       const ms = room.matches || {}, rows = T.pairs.map(([a, b], i) => {
         const m = ms['r' + T.round + 'm' + i], x = m ? m.a : a, y = m ? m.b : b;
-        return `<tr><td>${name(x)} <small>vs</small> ${name(y)}</td><td>${T.rs === 'ready' ? '대기' : matchText(m)}</td></tr>`;
+        const key = 'r' + T.round + 'm' + i, w = opts.watch && m ? ` data-w="${key}" tabindex="0" role="button" aria-pressed="${key === watchKey}"` : '';
+        return `<tr${w}${w && key === watchKey ? ' class="on"' : ''}><td>${name(x)} <small>vs</small> ${name(y)}</td><td>${T.rs === 'ready' ? '대기' : matchText(m)}</td></tr>`;
       }).join('');
-      return `<table class="ttab">${rows}</table>${T.bye.length ? `<p class="tmute">쉬는 사람: ${T.bye.map(name).join(', ')}</p>` : ''}`;
+      return `<table class="ttab">${rows}</table>${watchHtml()}${T.bye.length ? `<p class="tmute">쉬는 사람: ${T.bye.map(name).join(', ')}</p>` : ''}`;
+    };
+    // 대진 줄을 누른 판의 현황 (선생님 화면이 다시 그려질 때마다 최신 상태로 그린다)
+    const watchHtml = () => {
+      const m = opts.watch && watchKey && room.matches && room.matches[watchKey];
+      if (!m) { watchKey = ''; return opts.watch && room.matches && Object.keys(room.matches).length ? '<p class="tmute">대진 줄을 누르면 그 판의 현황을 볼 수 있어요.</p>' : ''; }
+      const st = JSON.parse(m.s);
+      return `<div class="twatch"><div class="twhead"><b>${name(m.a)} <small>vs</small> ${name(m.b)}</b><button data-a="unwatch" aria-label="현황 닫기">닫기</button></div>${opts.watch(st, { a: name(m.a), b: name(m.b), mv: m.mv, w: m.w, why: m.why || '', t: st.t })}</div>`;
     };
     const bracketHtml = () => T.fmt !== 'knockout' ? '' : `<div class="tbr">${T.hist.map(h => `<div><h3>${h.r}라운드</h3>${h.m.map(([a, b, w]) => `<p>${w === 1 ? '<b>' + name(a) + '</b>' : name(a)} <small>vs</small> ${w === 2 ? '<b>' + name(b) + '</b>' : name(b)}</p>`).join('')}</div>`).join('')}</div>`;
     const btns = () => {
@@ -209,7 +218,13 @@
         ${done ? '' : `<section class="tcard"><h2>이번 라운드 대진</h2>${roundHtml()}</section>`}</div></div>`;
       tick();
     }
-    el.onclick = e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](); };
+    el.onclick = e => {
+      const b = e.target.closest('[data-a]');
+      if (b && !b.disabled && b.dataset.a === 'unwatch') { watchKey = ''; render(); return; }
+      if (b && !b.disabled && A[b.dataset.a]) { A[b.dataset.a](); return; }
+      const r = e.target.closest('[data-w]'); if (r) { watchKey = r.dataset.w === watchKey ? '' : r.dataset.w; render(); }
+    };
+    el.onkeydown = e => { const r = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('tr[data-w]'); if (r) { e.preventDefault(); watchKey = r.dataset.w === watchKey ? '' : r.dataset.w; render(); } };
 
     const off = store.on(R, r => {
       if (stopped) return;

@@ -180,6 +180,21 @@
     $('count').textContent = `${s.n}번째 수` + (mode() === 'local' ? '' : mine() ? ` · 나는 ${SPOT[mine()]}` : '') + ` · ${cfgText(cfg)}`;
   }
 
+  // 선생님 대진표에서 한 판의 현황을 그린다 (읽기 전용, 판 + 돌 수 + 차례)
+  function watchHtml(st, info) {
+    let h = DEFS + `<rect x="-.35" y="-.35" width="8.7" height="8.7" rx=".25" fill="#0F4D32"/><rect x="0" y="0" width="8" height="8" fill="#1B7A4C"/>`, g = '';
+    for (let k = 0; k <= N; k++) g += `<path d="M0 ${k}H${N}M${k} 0V${N}"/>`;
+    h += `<g stroke="#0D3D27" stroke-width=".05" stroke-linecap="round">${g}</g>`;
+    for (let i = 0; i < N * N; i++) {
+      const v = st.b[i], cx = (i % N) + .5, cy = ((i / N) | 0) + .5;
+      if (v) h += disc(cx, cy, v) + (i === st.last && !st.w ? `<circle cx="${cx}" cy="${cy}" r=".08" fill="var(--warn)"/>` : '');
+    }
+    const [k, q] = G.count(st.b), who = p => (p === 1 ? info.a : info.b);
+    const txt = st.w === 3 ? '무승부' : st.w ? `${who(st.w)} 승` : `${who(st.t)} 차례`;
+    h = h.replace(/(["#])g([WK])/g, '$1wg$2'); // 숨겨진 본 판의 그라데이션 id와 겹치지 않게
+    return `<svg viewBox="-.35 -.35 8.7 8.7" role="img" aria-label="오델로 판 현황">${h}</svg><p class="twtxt">${SPOT[1]} ${info.a} ${k} : ${q} ${info.b} ${SPOT[2]}</p><p class="twtxt"><b>${txt}</b> · ${info.mv}수${info.why ? ` · ${info.why}` : ''}</p>`;
+  }
+
   function play(i) {
     const n = G.act(s, i);
     if (!n) return false;
@@ -259,7 +274,7 @@
   }
   function runHost(code) {
     tour.role = 'host';
-    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'othello-host-room', extra, onClose: () => tourSetup(true) });
+    tour.ctl = TG.host(tour.store, code, adapter, body, { hostKey: 'othello-host-room', extra, watch: watchHtml, onClose: () => tourSetup(true) });
   }
   async function tourJoin(code) { // 학생: 이름 쓰고 참가
     studentSide = true; leaveTour(); showTour(true); $('mode').value = 'online';

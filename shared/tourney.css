@@ -29,6 +29,14 @@
 .ttab th { text-align: left; color: var(--mute); font-weight: 400; font-size: 15px; padding: 2px 8px 6px; }
 .ttab td { padding: 6px 8px; border-top: 1px solid #343F45; }
 .ttab small { color: var(--mute); }
+.ttab tr[data-w] { cursor: pointer; }
+.ttab tr[data-w]:hover td, .ttab tr.on td { background: #2c363b; }
+.ttab tr[data-w]:focus-visible { outline: 2px solid var(--lichen); outline-offset: -2px; }
+.twatch { background: #1d2529; border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+.twhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 18px; }
+.twhead small { color: var(--mute); }
+.twatch svg { display: block; width: min(100%, 400px); margin: 8px auto 0; }
+.twatch .twtxt { margin: 6px 0 0; font-size: 17px; text-align: center; }
 .tbr { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
 .tbr p { margin: 2px 0; font-size: 17px; }
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }

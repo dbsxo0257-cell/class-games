@@ -32,6 +32,15 @@
   .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
   .code { font: 400 64px/1.1 var(--serif); letter-spacing: .2em; color: var(--lichen); margin: 4px 0; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lives { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+  .lives[hidden] { display: none; }
+  .lives figure { margin: 0; cursor: pointer; }
+  .lives canvas { box-shadow: none; max-width: 100%; }
+  .lives figcaption { font-size: 15px; color: var(--mute); margin-top: 4px; }
+  .lives figure.done figcaption { color: var(--lichen); }
+  .lives figure.done figcaption::after { content: ' · 제출'; }
+  .lives figure.big { grid-column: 1 / -1; }
+  .lives figure.big canvas { max-width: 640px; }
   .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
   .chip.done { background: #4d6a3a; color: #eaf5c8; }
   .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
@@ -111,7 +120,7 @@
 
   // ── 상태 ──
   let code = null, role = null, pid = null, curKey = null, advancing = false, lastAdv = '', pre = null;
-  let room = {}, seen = new Set(), unsubs = [], unDone = null, rafId = 0, editor = null;
+  let room = {}, seen = new Set(), unsubs = [], unDone = null, unLive = null, liveRound = -1, rafId = 0, editor = null;
   const sentRound = new Set();
   let practiceTimer = 0;
 
@@ -137,7 +146,7 @@
   }
 
   // ── 방 연결 ──
-  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unDone) unDone(); unDone = null; }
+  function detach() { unsubs.forEach(f => f()); unsubs = []; if (unDone) unDone(); unDone = null; if (unLive) unLive(); unLive = null; liveRound = -1; }
   function attach(c) {
     code = c; room = { done: {} }; seen = new Set(); curKey = null; lastAdv = '';
     detach();
@@ -151,6 +160,8 @@
     if (unDone) unDone();
     room.done = {};
     unDone = store.on(R(code) + '/done/' + (room.round || 0), v => { room.done = v || {}; schedule(); });
+    if (unLive) unLive(); unLive = null; room.live = {};
+    if (role === 'host' && E.stepType(room.round || 0) === 'draw') unLive = store.on(R(code) + '/subs/' + room.round, v => { room.live = v || {}; schedule(); }); // 그리는 단계에서만, 학생들의 그림을 받아 본다
   }
   function leave(msg) {
     clearInterval(practiceTimer); detach(); code = role = pid = null; curKey = null; editor = null;
@@ -349,6 +360,7 @@
     build() {
       app.innerHTML = `<section class="card"><p class="step" id="st"></p><div class="timer" id="tm"></div><div class="bar"><i id="tb"></i></div>
         <h3>제출 <span id="pg"></span></h3><div class="chips" id="chips"></div>
+        <div class="lives" id="live" hidden></div>
         <div class="row" style="margin-top:18px"><button id="force">지금 마감</button><button class="warn" id="abort">게임 취소</button></div></section>`;
       $('force').onclick = () => store.update(R(code), { deadline: store.now() });
       $('abort').onclick = async () => { if (confirm('게임을 취소하고 로비로 돌아갈까요?')) { lastAdv = ''; await backToLobby(); } };
@@ -358,9 +370,27 @@
       $('st').textContent = r === 0 ? '제시어 쓰는 중' : `${r} / ${room.steps} 단계 · ${E.stepType(r) === 'draw' ? '그리기' : '추측하기'}`;
       $('pg').textContent = `${done} / ${ids.length}`;
       $('chips').innerHTML = chips(ids);
+      paintLive(ids);
       paintTimer();
     }
   };
+
+  // 그리는 단계에서 학생별 작은 그림 칸. 그림이 바뀐 칸만 다시 그린다. 칸을 누르면 크게/작게
+  function paintLive(ids) {
+    const box = $('live'); if (!box) return;
+    const on = E.stepType(room.round) === 'draw';
+    box.hidden = !on;
+    if (!on) return;
+    if (liveRound !== room.round) { liveRound = room.round; box.innerHTML = ''; }
+    for (const p of ids) {
+      let f = box.querySelector(`[data-p="${p}"]`);
+      if (!f) { f = document.createElement('figure'); f.dataset.p = p; f.innerHTML = '<canvas width="320"></canvas><figcaption></figcaption>'; f.onclick = () => f.classList.toggle('big'); box.appendChild(f); }
+      const d = ((room.live || {})[p] || {}).d || '';
+      if (f.dataset.d !== d || !f.dataset.d) { f.dataset.d = d; Draw.render(f.firstChild, Draw.parse(d)); }
+      f.classList.toggle('done', !!(room.done && room.done[p]));
+      f.lastChild.textContent = nameOf(p);
+    }
+  }
 
   function paintTimer() {
     const tm = $('tm'); if (!tm) return;
@@ -422,7 +452,7 @@
 
   function buildPad(r, practice) {
     const draftKey = `tele-draft-${code}-${r}`;
-    editor = Draw.edit($('cv'), practice ? null : () => sessionStorage.setItem(draftKey, editor.json()));
+    editor = Draw.edit($('cv'), practice ? null : () => { sessionStorage.setItem(draftKey, editor.json()); liveSoon(r); });
     const draft = practice ? null : sessionStorage.getItem(draftKey); if (draft) editor.load(draft); // 새로고침해도 그리던 그림 복구
     let color = 0, width = 1, eraser = false;
     const t = $('tools');
@@ -446,10 +476,21 @@
     paint();
   }
 
+  // 그리는 모습을 선생님 화면에 보여 주려고 지금까지 그린 그림을 임시로 저장한다 (제출하면 최종 그림이 덮어쓴다)
+  let liveTimer = 0;
+  function liveSoon(r) {
+    if (liveTimer) return;
+    liveTimer = setTimeout(() => {
+      liveTimer = 0;
+      if (!editor || room.round !== r || sentRound.has(code + r) || (room.done && room.done[pid])) return;
+      store.update(R(code), { [`subs/${r}/${pid}`]: { t: 'draw', d: editor.json() } }).catch(() => {});
+    }, 2000);
+  }
+
   async function submit() {
     const r = room.round;
     if (sentRound.has(code + r) || (room.done && room.done[pid])) return;
-    sentRound.add(code + r);
+    sentRound.add(code + r); clearTimeout(liveTimer); liveTimer = 0;
     const type = E.stepType(r);
     const d = type === 'draw' ? (editor ? editor.json() : '[]') : E.cleanText($('tx') ? $('tx').value : '', 30);
     try { await store.update(R(code), { [`subs/${r}/${pid}`]: { t: type, d }, [`done/${r}/${pid}`]: 1 }); }
@@ -474,7 +515,8 @@
     advancing = true; lastAdv = tag;
     try {
       const type = E.stepType(r), patch = {};
-      for (const p of Object.keys(players())) if (!(room.done && room.done[p])) { patch[`subs/${r}/${p}`] = { t: type, d: '' }; patch[`done/${r}/${p}`] = 1; } // 못 낸 사람은 빈칸
+      const cur = type === 'draw' ? (await store.get(R(code) + '/subs/' + r)) || {} : {};
+      for (const p of Object.keys(players())) if (!(room.done && room.done[p])) { patch[`subs/${r}/${p}`] = { t: type, d: (cur[p] && cur[p].d) || '' }; patch[`done/${r}/${p}`] = 1; } // 못 낸 사람은 임시로 그린 그림, 없으면 빈칸
       if (Object.keys(patch).length) await store.update(R(code), patch);
       const c = cfg();
       if (r === 0) {
