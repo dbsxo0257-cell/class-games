@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>헥사곤</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 4px 0 8px; font: 400 18px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 7em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip.now { background: var(--lichen); color: #fff; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .turn { font: 400 28px var(--serif); }
+  .pts { font: 400 26px var(--serif); color: var(--lichen); }
+  .timer { font: 400 32px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; } .timer.low { color: var(--warn); }
+  .banner { font: 400 26px var(--serif); text-align: center; margin: 8px 0; }
+  .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
+  table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
+  table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
+  table.tb tr.me td { color: var(--lichen); }
+  table.tb .num { text-align: center; }
+  details { margin: 10px 0; } summary { cursor: pointer; color: var(--mute); }
+  .scroll { overflow-x: auto; }
+
+  /* 헥사곤 판 */
+  .hexbd { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; }
+  .hc polygon { fill: var(--well); stroke: var(--slab); stroke-width: 3; }
+  .hc[role=button] { cursor: pointer; } .hc[role=button]:hover polygon { stroke: var(--lichen); }
+  .hc.on polygon { fill: var(--lichen); stroke: var(--lichen); }
+  .hc:focus-visible { outline: none; } .hc:focus-visible polygon { stroke: var(--lichen); stroke-width: 7; }
+  .ht text { font: 400 34px var(--serif); text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+  .hexbd.let .ht text { font-size: 30px; }
+  .goal { font: 400 30px var(--serif); text-align: center; margin: 6px 0; } .goal b { font-size: 48px; color: var(--lichen); }
+  .play { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .log { margin: 6px 0; padding: 0; list-style: none; } .log li { padding: 4px 0; } .log .ok { color: var(--lichen); } .log .bad { color: var(--warn); }
+  @media (max-width: 760px) { .grid2, .play { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
+<link rel="stylesheet" href="../../shared/theme.css">
+</head>
+<body>
+<header>
+  <a href="../../index.html">← 게임 목록</a>
+  <h1>헥사곤</h1><span class="mute" id="sub"></span>
+  <span id="mode"></span>
+  <a href="#" id="home" hidden>처음으로</a>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="engine.js"></script>
+<script src="board.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/start.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $('app'), H = Hexagon, B = HexBoard;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+  const R = c => 'rooms/' + c, rid = () => Math.random().toString(36).slice(2, 8), sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), tot = n => (n < 0 ? '−' : '') + Math.abs(n);
+  let current = null, cleanup = () => {}, storeP = null;
+  const ensureStore = () => storeP || (storeP = Store.open());
+  const SEL = {
+    n: [3, 5, 7, 10].map(n => [n, n + '라운드']),
+    lv: ['쉬움 (숫자 1~5)', '보통 (숫자 1~7)', '어려움 (숫자 1~9)'].map((t, i) => [i, t]),
+    look: [['auto', '자동 (난이도에 맞춰요)']].concat([10, 15, 20, 30, 45, 60].map(n => [n, n + '초'])),
+    find: [['auto', '자동 (난이도에 맞춰요)']].concat([30, 45, 60, 90, 120, 180].map(n => [n, n + '초']))
+  };
+  const DEF = { n: 5, lv: 1, look: 'auto', find: 'auto' };
+  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
+  const stOpts = c => ({ n: +c.n, lv: +c.lv, look: c.look === 'auto' ? 0 : +c.look, find: c.find === 'auto' ? 0 : +c.find });
+  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
+    <li>숫자 19칸을 외우면 칸이 뒤집혀 글자만 보여요. 목표 숫자가 나와요.</li>
+    <li>일직선(가로, 대각선)으로 이웃한 세 칸의 합이 목표가 되는 조합을 찾아 제출해요. 순서는 상관없어요.</li>
+    <li>정답 +1점, 오답 −1점. 일직선이 아니거나, 합이 다르거나, 이미 낸 조합이면 오답이에요. 정답 개수는 알려 주지 않아요.</li>
+    <li>라운드가 끝날 때까지 점수를 더해서 가장 높은 사람이 우승해요.</li></ul></details>`;
+
+  // ── 화면 조각 ──
+  const COLORS = ['#e0a526', '#2f7fd0', '#d6322e'];
+  const solLines = S => S.sols.map((k, i) => ({ cells: k.split('-').map(Number), color: COLORS[i % 3] }));
+  const goalHtml = S => `<div class="goal">목표 <b>${S.tg}</b></div>`;
+  const nameCells = k => k.split('-').map(i => H.LETTERS[+i]).join(' ');
+  function bindCells(root, on) {
+    root.querySelectorAll('.hc[role=button]').forEach(g => {
+      g.onclick = () => on(+g.dataset.i);
+      g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on(+g.dataset.i); } };
+    });
+  }
+  const logHtml = F => F.length ? `<ul class="log">${F.map(e => `<li class="${e.ok ? 'ok' : 'bad'}">${e.k.split('-').map(i => H.LETTERS[+i]).join(' ')} · ${e.ok ? '정답 +1' : e.why + ' −1'}</li>`).join('')}</ul>` : '<p class="mute">아직 낸 답이 없어요.</p>';
+  const rankHtml = (S, nm, me, round) => `<div class="scroll"><table class="tb"><tr><th class="num">순위</th><th>이름</th>${round ? '<th class="num">이번 라운드</th>' : ''}<th class="num">합계</th></tr>
+    ${H.rank(S).map(e => `<tr${e.id === me ? ' class="me"' : ''}><td class="num">${e.rank}</td><td>${esc(nm(e.id))}${e.id === me ? ' (나)' : ''}</td>${round ? `<td class="num">${sg(S.pts[e.id] || 0)}</td>` : ''}<td class="num">${tot(e.sc)}</td></tr>`).join('')}</table></div>`;
+  const solsText = S => `<p>정답: <b>${S.sols.map(nameCells).map(esc).join(' / ')}</b></p>`;
+  const myLines = (S, pid) => (S.F[pid] || []).filter(e => e.ok).map(e => ({ cells: e.k.split('-').map(Number), color: '#3f9b57' }));
+
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; current = 'menu';
+    Start.qrScreen(app, { fields: [{ k: 'lv', label: '난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '라운드 수', v: 5, opts: SEL.n }], make: v => ({ p: 1, lv: v.lv, n: v.n }), onBack: goMenu });
+  }
+  function goMenu() {
+    cleanup(); cleanup = () => {}; current = null;
+    $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
+    const add = Start.first(app, { onTest: testView, onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
+    const saved = localStorage.getItem('hexagon-host-room');
+    if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+      if (u !== st.uid || !$('stRow')) return;
+      add(`이어서 진행하기 (${saved})`, () => enter({ resume: saved }));
+    })).catch(() => {});
+  }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function enter(entry) { cleanup(); cleanup = () => {}; current = 'room'; $('home').hidden = false; $('sub').textContent = ''; roomMode(entry); }
+
+  // ───────────── 테스트 / 학생 연습: 혼자 풀기 ─────────────
+  function practiceView(withSet, c0) {
+    current = 'test'; $('home').hidden = !withSet;
+    const c = c0 || {}, cfg = { lv: [0, 1, 2].includes(+c.lv) ? +c.lv : 1, n: [3, 5, 7, 10].includes(+c.n) ? +c.n : 5 };
+    let S = null, sel = [], seq = 0, msg = null;
+    const ME = ['me'], nm = () => '나';
+    const start = () => { S = H.newState(ME, { n: cfg.n, lv: cfg.lv }, Date.now()); sel = []; msg = null; seq = 0; };
+    const left = () => Math.max(0, Math.ceil((S.dl - Date.now()) / 1000));
+    function paint() {
+      const own = S.F.me || [];
+      let body = '';
+      if (S.st === 'look') body = `<div class="top"><span class="turn">${S.r + 1}라운드 / ${S.n}</span><span class="timer" id="tm">${left()}초</span></div><p class="mute">숫자를 외워요. 곧 뒤집혀요.</p>${B.svg({ mode: 'num', vals: S.bd })}<div class="row"><button class="go" id="flip">다 외웠어요</button></div>`;
+      else if (S.st === 'find') body = `<div class="top"><span class="turn">${S.r + 1}라운드 / ${S.n}</span><span class="timer" id="tm">${left()}초</span></div>${goalHtml(S)}
+        <div class="play"><div>${B.svg({ mode: 'let', vals: S.bd, sel, tap: true, lines: myLines(S, 'me') })}</div>
+        <div>${msg ? `<p class="banner ${msg.ok ? 'ok' : 'bad'}">${esc(msg.t)}</p>` : ''}<p class="mute">세 칸을 눌러요: ${sel.length ? sel.map(i => H.LETTERS[i]).join(' ') : '고른 칸 없음'}</p>
+        <div class="row"><button class="go big" id="sb"${sel.length === 3 ? '' : ' disabled'}>제출</button><button id="dn">다 찾았어요</button></div>${logHtml(own)}</div></div>`;
+      else if (S.st === 'rev') body = `<div class="top"><span class="turn">${S.r + 1}라운드 결과</span><span class="pts">${sg(S.pts.me || 0)}점 (합계 ${tot(S.sc.me)}점)</span></div>${goalHtml(S)}
+        <div class="play"><div>${B.svg({ mode: 'num', vals: S.bd, lines: solLines(S) })}</div><div>${solsText(S)}<h3>내가 낸 답</h3>${logHtml(own)}
+        <div class="row"><button class="go big" id="nx">${S.r + 1 >= S.n ? '최종 결과 보기' : '다음 라운드'}</button></div></div></div>`;
+      else body = `<h2>끝!</h2><p class="banner ok">모두 ${tot(S.sc.me)}점</p><div class="row"><button class="go big" id="ag">다시 하기</button></div>`;
+      app.innerHTML = `${withSet ? `<section class="card"><h2>헥사곤 연습</h2><div class="row"><label><span>난이도</span><select id="cL">${opts(SEL.lv, cfg.lv)}</select></label><label><span>라운드 수</span><select id="cN">${opts(SEL.n, cfg.n)}</select></label><button id="rs">새로 시작</button></div></section>` : ''}
+        <section class="card">${body}</section>${withSet ? RULES : ''}`;
+      const on = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
+      bindCells(app, i => { const k = sel.indexOf(i); if (k >= 0) sel.splice(k, 1); else if (sel.length < 3) sel.push(i); else return toast('세 칸까지만 고를 수 있어요'); paint(); });
+      on('flip', () => { S = H.flip(S, Date.now()); paint(); });
+      on('sb', submit); on('dn', () => { S = H.reveal(H.done(S, 'me')); paint(); });
+      on('nx', () => { S = H.next(S, Date.now()); sel = []; msg = null; paint(); });
+      on('ag', () => { start(); paint(); }); on('rs', () => { start(); paint(); });
+      if (withSet) { const upd = () => { cfg.lv = +$('cL').value; cfg.n = +$('cN').value; start(); paint(); }; $('cL').onchange = upd; $('cN').onchange = upd; }
+    }
+    function submit() {
+      if (sel.length !== 3) return;
+      const before = (S.F.me || []).length;
+      S = H.submit(S, 'me', sel.slice(), 'p' + (seq++));
+      const e = (S.F.me || [])[before]; msg = e ? { ok: e.ok, t: e.ok ? '정답! +1점' : e.why + ' −1점' } : null;
+      sel = []; paint();
+    }
+    const t = setInterval(() => {
+      if (current !== 'test') return clearInterval(t);
+      if (S.st === 'look' && Date.now() >= S.dl) { S = H.flip(S, Date.now()); paint(); }
+      else if (S.st === 'find' && Date.now() >= S.dl) { S = H.reveal(S); paint(); }
+      const el = $('tm'); if (el) { el.textContent = left() + '초'; el.classList.toggle('low', left() <= 5); }
+    }, 250);
+    cleanup = () => clearInterval(t);
+    start(); paint();
+  }
+  const testView = () => { cleanup(); cleanup = () => {}; practiceView(true, {}); };
+
+  // ───────────── 방 (개인전: 학생 모두가 같은 문제를 동시에) ─────────────
+  // entry: {setup:1} 선생님 방 만들기 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function roomMode(entry) {
+    const GAME = 'hexagon', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs'];
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    let store;
+    try { store = await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    if (current !== 'room') return;
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+    let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {};
+    let room = {}, seen = new Set(), unsubs = [];
+    const players = () => room.players || {};
+    const nameOf = p => (players()[p] && players()[p].name) || '?';
+    const cfg = () => ({ ...DEF, ...(room.cfg || {}) });
+    const gs = () => json(room.gs, null);
+    const order = () => Object.keys(players()).sort((a, b) => (players()[a].t || 0) - (players()[b].t || 0));
+
+    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function attach(c) {
+      code = c; room = {}; seen = new Set(); curKey = null; detach();
+      for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
+      if (role === 'host') unsubs.push(store.on(R(c) + '/subs/h', v => { room.subs = v; schedule(); }));
+      else unsubs.push(store.on(R(c) + '/subs/h/' + pid, v => { room.mine = v; schedule(); }));
+    }
+    function leave(msg) { sessionStorage.removeItem('hexagon-me'); goMenu(); if (msg) toast(msg); }
+    let pend = 0;
+    const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+    cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
+
+    function route() {
+      if (current !== 'room') return;
+      let v;
+      if (!code) v = pre;
+      else if (seen.size < BASE.length) return;
+      else if (room.phase == null) return leave('방이 닫혔어요');
+      else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+      else if (role === 'host') v = room.phase === 'lobby' ? hostLobby : hostPlay;
+      else v = room.phase === 'lobby' ? playerLobby : playerPlay;
+      if (!v) return;
+      if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
+      if (v.refresh) v.refresh();
+      $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join');
+      if (role === 'host') apply();
+    }
+
+    // ── 진행: 선생님 탭이 학생의 제출을 판정한다 ──
+    function push(G2) {
+      const gsText = JSON.stringify(G2); room.gs = gsText;
+      store.update(R(code), { gs: gsText }).catch(e => { console.error(e); toast('저장하지 못했어요. 인터넷을 확인하세요'); });
+      schedule();
+    }
+    // 학생이 낸 답(subs/h/<학생>: {g 게임, r 라운드, L 낸 칸들, dn 다 찾았어요})을 엔진에 넣는다. 같은 답은 한 번만 처리된다.
+    function apply() {
+      const G = gs(); if (!G || room.phase !== 'play' || G.S.st !== 'find') return;
+      let S = G.S;
+      for (const [p, e] of Object.entries(room.subs || {})) {
+        const v = e && json(e.d, null);
+        if (!v || v.g !== G.gid || v.r !== S.r || !S.ids.includes(p)) continue;
+        (v.L || []).forEach(l => { S = H.submit(S, p, l.c, l.i); }); // 답마다 고유 번호(i): 새로고침해도 겹치지 않는다
+        if (v.dn) S = H.done(S, p);
+      }
+      if (H.allDone(S)) S = H.reveal(S);
+      if (S !== G.S) push({ ...G, S });
+    }
+    const act = fn => { apply(); const G = gs(); if (G) { const S = fn(G.S); if (S !== G.S) push({ ...G, S }); } };
+    async function startGame() {
+      const ids = order(); if (!ids.length) return toast('학생이 들어와야 시작해요');
+      room.gs = JSON.stringify({ S: H.newState(ids, stOpts(cfg()), store.now()), gid: rid() });
+      await store.update(R(code), { phase: 'play', gs: room.gs, subs: null });
+    }
+    const remain = S => Math.max(0, Math.ceil((S.dl - store.now()) / 1000));
+    const clockText = S => (S.st === 'look' || S.st === 'find') ? remain(S) + '초' : '';
+
+    // ───────────── 방 만들기 / 참가 ─────────────
+    const settingsHtml = c => `<label><span>라운드 수</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
+      <label><span>난이도</span><select id="cL">${opts(SEL.lv, c.lv)}</select></label>
+      <label><span>외우는 시간</span><select id="cLo">${opts(SEL.look, c.look)}</select></label>
+      <label><span>찾는 시간</span><select id="cF">${opts(SEL.find, c.find)}</select></label>`;
+    const readCfg = () => ({ n: +$('cN').value, lv: +$('cL').value, look: $('cLo').value === 'auto' ? 'auto' : +$('cLo').value, find: $('cF').value === 'auto' ? 'auto' : +$('cF').value });
+    const qrBox = () => `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div>`;
+    const setupView = { id: 'setup', build() {
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'hexagon-host-room', cfg: DEF }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
+    } };
+    const joinView = c0 => ({ id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0, name: $('nm').value, meKey: 'hexagon-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } });
+
+    // ───────────── 선생님: 대기실 ─────────────
+    const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('hexagon-host-room'); await store.remove(R(code)); } };
+    const hostLobby = { id: 'hostLobby',
+      build() {
+        this.sig = '';
+        app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section>
+          <section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section></div>
+          <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><div class="chips" id="pl"></div></section>${RULES}`;
+        Start.fold($('cfgCard'));
+        for (const id of ['cN', 'cL', 'cLo', 'cF']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
+        $('close').onclick = closeRoom;
+        $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
+      },
+      refresh() {
+        const ids = order(); $('cnt').textContent = `(${ids.length}명)`;
+        const sig = JSON.stringify(ids.map(p => [p, nameOf(p)]));
+        if (sig !== this.sig) {
+          this.sig = sig;
+          $('pl').innerHTML = ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 여기에 나와요</span>';
+          $('pl').querySelectorAll('button').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.id); });
+        }
+        $('info').textContent = ids.length ? `${ids.length}명이 겨뤄요` : '학생이 들어오면 시작할 수 있어요';
+        $('start').disabled = !ids.length;
+      } };
+
+    // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
+    const hostPlay = { id: 'hostPlay',
+      build() {
+        app.innerHTML = '<div id="hp"></div>';
+        const t = setInterval(() => {
+          const G = gs(); if (!G || room.phase !== 'play') return; const S = G.S, now = store.now();
+          if (S.st === 'look' && now >= S.dl) act(s => H.flip(s, now));
+          else if (S.st === 'find' && now >= S.dl) act(H.reveal);
+          const el = $('tm'); if (el) { el.textContent = clockText(S); el.classList.toggle('low', (S.st === 'find' || S.st === 'look') && remain(S) <= 5); }
+        }, 1000);
+        stopLocal = () => clearInterval(t);
+      },
+      refresh() {
+        const G = gs(); if (!G) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
+        const S = G.S, nm = nameOf;
+        let head = '', ctl = '', body = '';
+        const chips = `<section class="card"><div class="chips">${S.ids.map(p => `<span class="chip${S.dn[p] ? ' now' : ''}">${esc(nm(p))} ${S.st === 'find' ? H.found(S, p) + '개' : ''}${S.dn[p] ? ' 끝' : ''}</span>`).join('')}</div></section>`;
+        if (S.st === 'look') {
+          head = `<div class="top"><span class="turn">${S.r + 1}라운드 / ${S.n}</span><span class="turn">숫자를 외워요</span><span class="timer" id="tm">${clockText(S)}</span></div>`;
+          body = `<section class="card">${B.svg({ mode: 'num', vals: S.bd })}</section>`;
+          ctl = '<button class="go big" id="flip">바로 뒤집기</button><button class="warn" id="stop">게임 끝내기</button>';
+        } else if (S.st === 'find') {
+          head = `<div class="top"><span class="turn">${S.r + 1}라운드 / ${S.n}</span><span class="turn">${S.ids.filter(p => S.dn[p]).length} / ${S.ids.length}명 끝</span><span class="timer" id="tm">${clockText(S)}</span></div>`;
+          body = `<section class="card">${goalHtml(S)}${B.svg({ mode: 'let', vals: S.bd })}</section>${chips}`;
+          ctl = '<button class="go" id="rv">지금 정답 공개</button><button class="warn" id="stop">게임 끝내기</button>';
+        } else if (S.st === 'rev') {
+          head = `<div class="top"><span class="turn">${S.r + 1}라운드 결과</span></div>`;
+          body = `<section class="card">${goalHtml(S)}${B.svg({ mode: 'num', vals: S.bd, lines: solLines(S) })}${solsText(S)}</section>`;
+          ctl = `<button class="go big" id="nx">${S.r + 1 >= S.n ? '최종 결과 보기' : '다음 라운드'}</button><button class="warn" id="stop">게임 끝내기</button>`;
+        } else {
+          body = '<section class="card"><h2>게임 끝</h2></section>';
+          ctl = '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>';
+        }
+        $('hp').innerHTML = `${head}${body}<div class="grid2"><section class="card"><h3>점수 순위</h3>${rankHtml(S, nm, null, S.st === 'rev')}</section><section class="card"><div class="row">${ctl}</div></section></div>`;
+        const on = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
+        on('flip', () => act(s => H.flip(s, store.now()))); on('rv', () => act(H.reveal)); on('nx', () => act(s => H.next(s, store.now())));
+        on('stop', () => { if (confirm('게임을 끝낼까요?')) act(H.end); });
+        on('again', () => store.update(R(code), { phase: 'lobby', gs: null, subs: null }));
+        on('close2', closeRoom);
+      } };
+
+    // ───────────── 학생 ─────────────
+    const playerLobby = { id: 'playerLobby',
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p class="mute">선생님이 게임을 시작할 때까지 기다려요.</p><div class="chips" id="pl"></div></section>'; },
+      refresh() {
+        $('who').textContent = `${nameOf(pid)} 님, 들어왔어요`;
+        $('pl').innerHTML = order().map(p => `<span class="chip">${esc(nameOf(p))}${p === pid ? ' (나)' : ''}</span>`).join('');
+      } };
+    const playerPlay = { id: 'playerPlay',
+      build() {
+        this.key = ''; this.sel = []; this.L = []; this.dn = 0; this.seen = 0;
+        app.innerHTML = '<section class="card"><div class="top"><b class="turn" id="who"></b><span class="pts" id="pt"></span><span class="timer" id="tm"></span></div><div id="act"></div></section>';
+        const t = setInterval(() => { const G = gs(), el = $('tm'); if (G && el) { el.textContent = clockText(G.S); el.classList.toggle('low', remain(G.S) <= 5 && (G.S.st === 'find' || G.S.st === 'look')); } }, 500);
+        stopLocal = () => clearInterval(t);
+      },
+      refresh() {
+        const G = gs(); if (!G) return;
+        const S = G.S, me = pid, self = this;
+        if (!S.ids.includes(me)) { $('act').innerHTML = '<p class="mute">이 게임에는 참가하지 못했어요.</p>'; return; }
+        const key = G.gid + '/' + S.r;
+        if (key !== this.key) { // 새 라운드: 내가 이미 낸 답이 있으면(새로고침) 이어받는다
+          this.key = key; this.sel = []; this.seen = (S.F[me] || []).length;
+          const m = json(room.mine && room.mine.d, null);
+          const same = m && m.g === G.gid && m.r === S.r; this.L = same ? (m.L || []) : []; this.dn = S.dn[me] || (same && m.dn) ? 1 : 0;
+        }
+        const own = S.F[me] || [];
+        $('who').textContent = nameOf(me); $('pt').textContent = `${tot(S.sc[me])}점`; $('tm').textContent = clockText(S);
+        const send = () => { // 서버에 이미 있는 내 답과 합쳐서 보낸다(새로고침 직후에도 앞의 답을 덮어쓰지 않게)
+          const m = json(room.mine && room.mine.d, null), have = new Set(this.L.map(x => x.i));
+          if (m && m.g === G.gid && m.r === S.r) this.L = (m.L || []).filter(x => !have.has(x.i)).concat(this.L);
+          return store.set(R(code) + '/subs/h/' + me, { d: JSON.stringify({ g: G.gid, r: S.r, L: this.L, dn: this.dn }) })
+            .catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); });
+        };
+        const el = $('act');
+        if (S.st === 'look') el.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p class="mute">숫자를 외워요. 곧 뒤집혀요.</p>${B.svg({ mode: 'num', vals: S.bd })}`;
+        else if (S.st === 'find') {
+          const last = own[own.length - 1], pending = this.L.length > own.length;
+          const banner = pending ? '<p class="banner mute">확인 중…</p>' : last && this.L.length ? `<p class="banner ${last.ok ? 'ok' : 'bad'}">${last.ok ? '정답! +1점' : esc(last.why) + ' −1점'}</p>` : '';
+          el.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3>${goalHtml(S)}<div class="play"><div>${B.svg({ mode: 'let', vals: S.bd, sel: this.dn ? [] : this.sel, tap: !this.dn, lines: myLines(S, me) })}</div>
+            <div>${banner}${this.dn ? '<p class="banner">다 찾았어요. 다른 친구를 기다려요.</p>' : `<p class="mute">세 칸을 눌러요: ${this.sel.length ? this.sel.map(i => H.LETTERS[i]).join(' ') : '고른 칸 없음'}</p>
+            <div class="row"><button class="go big" id="sb"${this.sel.length === 3 ? '' : ' disabled'}>제출</button><button id="dn">다 찾았어요</button></div>`}${logHtml(own)}</div></div>`;
+          bindCells(el, i => { const k = self.sel.indexOf(i); if (k >= 0) self.sel.splice(k, 1); else if (self.sel.length < 3) self.sel.push(i); else return toast('세 칸까지만 고를 수 있어요'); self.refresh(); });
+          const sb = $('sb'), dn = $('dn');
+          if (sb) sb.onclick = () => { if (self.sel.length !== 3) return; self.L.push({ i: rid(), c: self.sel.slice() }); self.sel = []; send(); self.refresh(); };
+          if (dn) dn.onclick = () => { self.dn = 1; send(); self.refresh(); };
+        } else if (S.st === 'rev') {
+          el.innerHTML = `<h3>${S.r + 1}라운드 결과: ${sg(S.pts[me] || 0)}점</h3>${goalHtml(S)}<div class="play"><div>${B.svg({ mode: 'num', vals: S.bd, lines: solLines(S) })}</div><div>${solsText(S)}<h3>내가 낸 답</h3>${logHtml(own)}${rankHtml(S, nameOf, me, true)}<p class="mute">선생님이 다음으로 넘어갈 때까지 기다려요.</p></div></div>`;
+        } else {
+          const r = H.rank(S).find(e => e.id === me);
+          el.innerHTML = `<h2>게임 끝</h2><p class="banner ${r && r.rank === 1 ? 'ok' : ''}">${r ? r.rank + '등 · ' + tot(r.sc) + '점' : ''}</p>${rankHtml(S, nameOf, me, false)}`;
+        }
+      } };
+
+    // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+    if (entry.setup) pre = setupView;
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try {
+        const me = JSON.parse(sessionStorage.getItem('hexagon-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+    }
+    route();
+  }
+
+  const tp = Start.readTest();
+  if (Room.paramCode()) enter({ join: Room.paramCode() }); else if (tp && tp.p) practiceView(false, tp); else goMenu();
+})();
+</script>
+</body>
+</html>
