@@ -46,6 +46,7 @@
   .prompt b { font: 400 34px var(--serif); display: block; }
   canvas { width: 100%; max-width: 900px; aspect-ratio: 4 / 3; background: #fff; border-radius: 10px; display: block; touch-action: none; box-shadow: 0 0 0 4px var(--slab); }
   canvas.ro { touch-action: auto; }
+  #ref { max-width: 420px; margin-bottom: 12px; }
   .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; max-width: 900px; }
   .tools .sep { width: 2px; height: 30px; background: #4a565d; }
   .sw { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--edge); padding: 0; }
@@ -98,8 +99,8 @@
   const R = c => 'rooms/' + c;
   const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
   const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }; // 받침 있으면 을, 없으면 를
-  const DEFAULT_CFG = { kind: 'whole', wordMode: 'list', words: '', steps: 0, drawSec: 30, guessSec: 20 };
-  const DRAW_SECS = [0, 10, 15, 20, 25, 30], GUESS_SECS = [0, 5, 10, 15, 20]; // 0 = 제한 없음
+  const DEFAULT_CFG = { kind: 'whole', wordMode: 'list', words: '', steps: 0, drawSec: 30, guessSec: 30 };
+  const DRAW_SECS = [0, 30, 40, 50, 60], GUESS_SECS = [0, 30, 40, 50, 60]; // 0 = 제한 없음
   const LISTEN = ['hostUid', 'phase', 'round', 'deadline', 'cfg', 'players', 'groups', 'gmap', 'words', 'steps'];
 
   let store;
@@ -230,8 +231,8 @@
 
   // ───────────── 로비 ─────────────
   const OPT = {
-    draw: [[10, '10초'], [15, '15초'], [20, '20초'], [25, '25초'], [30, '30초'], [0, '제한 없음']],
-    guess: [[5, '5초'], [10, '10초'], [15, '15초'], [20, '20초'], [0, '제한 없음']],
+    draw: [[30, '30초'], [40, '40초'], [50, '50초'], [60, '60초'], [0, '제한 없음']],
+    guess: [[30, '30초'], [40, '40초'], [50, '50초'], [60, '60초'], [0, '제한 없음']],
     steps: [[0, '자동 (최대 6)'], [3, '3단계'], [4, '4단계'], [5, '5단계'], [6, '6단계'], [7, '7단계'], [8, '8단계']]
   };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
@@ -389,7 +390,17 @@
       if (type === 'draw') {
         let text;
         if (r === 1) { const w = (room.words || {})[pid] || ''; text = `<b>${esc(w)}</b>${eul(w)} 그려요. 말로 알려 주면 안 돼요`; }
-        else { const s = await store.get(R(code) + `/subs/${r - 1}/${prev}`); if (curKey !== k) return; const w = (s && s.d) || '(앞 친구가 쓰지 못했어요)'; text = `<b>${esc(w)}</b>${eul(w)} 그려요.`; }
+        let ref = ''; // 3단계부터는 추측 글을 보여 주지 않고, 그 앞 그림(두 단계 전)만 보고 다시 그린다
+        if (r > 1) {
+          const two = g[(g.indexOf(pid) - 2 + g.length * 2) % g.length];
+          const s = await store.get(R(code) + `/subs/${r - 2}/${two}`); if (curKey !== k) return;
+          text = '앞 친구의 그림을 보고 똑같이 그려요'; ref = `<canvas id="ref" class="ro" aria-label="앞 친구의 그림"></canvas>`;
+          app.innerHTML = head + `<div class="prompt">${text}</div>${ref}<canvas id="cv"></canvas>
+          <div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
+          const rc = $('ref'); rc.width = 800; Draw.render(rc, Draw.parse(s && s.d));
+          buildPad(r); $('sub').onclick = () => submit();
+          return;
+        }
         app.innerHTML = head + `<div class="prompt">${text}</div><canvas id="cv"></canvas>
           <div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
         buildPad(r);
