@@ -98,7 +98,8 @@
   const R = c => 'rooms/' + c;
   const ga = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이' : '가'; };
   const eul = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }; // 받침 있으면 을, 없으면 를
-  const DEFAULT_CFG = { kind: 'whole', wordMode: 'list', words: '', steps: 0, drawSec: 60, guessSec: 30 };
+  const DEFAULT_CFG = { kind: 'whole', wordMode: 'list', words: '', steps: 0, drawSec: 30, guessSec: 20 };
+  const DRAW_SECS = [0, 10, 15, 20, 25, 30], GUESS_SECS = [0, 5, 10, 15, 20]; // 0 = 제한 없음
   const LISTEN = ['hostUid', 'phase', 'round', 'deadline', 'cfg', 'players', 'groups', 'gmap', 'words', 'steps'];
 
   let store;
@@ -118,7 +119,12 @@
   const groups = () => { try { return room.groups ? JSON.parse(room.groups) : []; } catch (e) { return []; } };
   const myGroup = () => groups().find(g => g.includes(pid)) || [];
   const gmap = () => { try { return room.gmap ? JSON.parse(room.gmap) : {}; } catch (e) { return {}; } };
-  const cfg = () => ({ ...DEFAULT_CFG, ...(room.cfg || {}) });
+  const cfg = () => { // 예전 방의 시간 값이 새 목록에 없으면 기본값으로 (화면과 실제 값이 어긋나지 않게)
+    const c = { ...DEFAULT_CFG, ...(room.cfg || {}) };
+    if (!DRAW_SECS.includes(+c.drawSec)) c.drawSec = DEFAULT_CFG.drawSec;
+    if (!GUESS_SECS.includes(+c.guessSec)) c.guessSec = DEFAULT_CFG.guessSec;
+    return c;
+  };
   const dl = sec => (sec ? store.now() + sec * 1000 : 0);
   const stepSec = r => (r === 0 ? cfg().guessSec : E.stepType(r) === 'draw' ? cfg().drawSec : cfg().guessSec);
   const remaining = () => (room.deadline ? Math.ceil((room.deadline - store.now()) / 1000) : null);
@@ -224,8 +230,8 @@
 
   // ───────────── 로비 ─────────────
   const OPT = {
-    draw: [[30, '30초'], [45, '45초'], [60, '60초'], [90, '90초'], [120, '120초'], [0, '제한 없음']],
-    guess: [[15, '15초'], [20, '20초'], [30, '30초'], [45, '45초'], [60, '60초'], [0, '제한 없음']],
+    draw: [[10, '10초'], [15, '15초'], [20, '20초'], [25, '25초'], [30, '30초'], [0, '제한 없음']],
+    guess: [[5, '5초'], [10, '10초'], [15, '15초'], [20, '20초'], [0, '제한 없음']],
     steps: [[0, '자동 (최대 6)'], [3, '3단계'], [4, '4단계'], [5, '5단계'], [6, '6단계'], [7, '7단계'], [8, '8단계']]
   };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
@@ -563,12 +569,12 @@
   }
   const qrView = {
     id: 'qr', noHome: true,
-    build() { Start.qrScreen(app, { desc: '학생이 QR을 찍으면 제시어 하나를 받아 혼자 그려 봐요. 기록은 남지 않아요.', fields: [{ k: 'draw', label: '그리기 시간', v: 60, opts: OPT.draw }], make: v => ({ draw: v.draw }), onBack: () => { pre = home; route(); } }); }
+    build() { Start.qrScreen(app, { desc: '학생이 QR을 찍으면 제시어 하나를 받아 혼자 그려 봐요. 기록은 남지 않아요.', fields: [{ k: 'draw', label: '그리기 시간', v: 30, opts: OPT.draw }], make: v => ({ draw: v.draw }), onBack: () => { pre = home; route(); } }); }
   };
   const testView = {
     id: 'test',
     build() {
-      let sec = 60;
+      let sec = 30;
       app.innerHTML = `<section class="card"><h2>테스트: 그림 연습</h2><p class="mute">제시어 하나를 받아 혼자 그려 봐요. 그림 도구를 확인하는 용도예요.</p>
         <label><span>그리기 시간</span><select id="cDraw">${opts(OPT.draw, sec)}</select></label><button class="go big" id="start">시작</button></section>`;
       $('cDraw').onchange = () => { sec = +$('cDraw').value; };
@@ -576,7 +582,7 @@
     }
   };
   function practiceIntro(o) { // 학생이 연습 QR로 들어왔을 때 (?test=...)
-    const sec = [0, 30, 45, 60, 90, 120].includes(+o.draw) ? +o.draw : 60;
+    const sec = DRAW_SECS.includes(+o.draw) ? +o.draw : 30;
     return { id: 'practice', noHome: true, build() {
       app.innerHTML = `<section class="card"><h2>그림 연습</h2><p>제시어 하나를 받아 그려 봐요 · 그리기 ${secText(sec)}</p><p class="mute">연습이라 기록은 남지 않아요.</p><button class="go big" id="go">시작</button></section>`;
       $('go').onclick = () => practiceStart(sec, true);
