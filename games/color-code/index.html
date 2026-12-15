@@ -49,6 +49,10 @@
   .cc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; align-items: start; }
   .cc-side .card { padding: 12px 14px; margin-bottom: 12px; }
   .cc-side h3 { margin-top: 0; }
+  .cfg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .cfg-h button { font-size: 15px; padding: 4px 12px; }
+  .folded > .cfg-body { display: none; }
+  .folded > .cfg-h { margin-bottom: 0; }
   .cc-board { position: relative; display: grid; gap: 5px; margin: 0 auto; touch-action: manipulation; }
   .cc-cell { aspect-ratio: 1 / 1; border: 0; border-radius: 10px; padding: 0; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); }
   .cc-cell:disabled { opacity: 1; cursor: default; }
@@ -122,11 +126,12 @@
     roundsSolo: [[5, '5라운드'], [10, '10라운드'], [20, '20라운드'], [30, '30라운드']],
     qSec: [[0, '제한 없음'], [15, '15초'], [30, '30초'], [60, '60초'], [90, '90초']],
     onoff: [[1, '켜기'], [0, '끄기']],
+    rotate: [[0, '끄기'], [1, '켜기']],
     way: [['solo', '각자 혼자 풀기'], ['race', '동시 경쟁']],
     people: [[2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명']]
   };
   const optHtml = (title, k) => `<div class="opt"><b>${title}</b><div class="seg" data-k="${k}"></div></div>`;
-  const fillOpts = (root, cfg, onChange) => root.querySelectorAll('[data-k]').forEach(el => segs(el, el.dataset.k, el.dataset.list ? OPT[el.dataset.list] : el.dataset.k === 'rotate' || el.dataset.k === 'coords' || el.dataset.k === 'shapes' ? OPT.onoff : OPT[el.dataset.k], cfg, onChange));
+  const fillOpts = (root, cfg, onChange) => root.querySelectorAll('[data-k]').forEach(el => segs(el, el.dataset.k, el.dataset.list ? OPT[el.dataset.list] : el.dataset.k === 'coords' || el.dataset.k === 'shapes' ? OPT.onoff : OPT[el.dataset.k], cfg, onChange));
 
   // ───────────── 판 ─────────────
   function mountBoard(host, onPick) {
@@ -178,7 +183,12 @@
     host.innerHTML = '<div class="cc-card"></div>';
     const el = host.firstChild; let card = null, vk = 0, sh = false;
     const draw = () => { el.innerHTML = CC.rot(card, vk).map(v => `<i style="background:${COLORS[v]}">${sh ? SHAPES[v] : ''}</i>`).join(''); };
-    return { set(c, s) { card = c; vk = 0; sh = s; draw(); }, rotate() { vk = (vk + 1) % 4; draw(); } };
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return { set(c, s) { card = c; vk = 0; sh = s; draw(); },
+      rotate(d) { // d: 1=오른쪽(시계), -1=왼쪽. 바뀐 모양을 반대로 기울였다가 제자리로 돌려, 도는 모습이 보이게 한다
+        vk = (vk + (d > 0 ? 1 : 3)) % 4; draw(); if (still) return;
+        el.style.transition = 'none'; el.style.transform = `rotate(${-90 * d}deg)`; el.offsetWidth;
+        el.style.transition = 'transform .25s ease-out'; el.style.transform = 'none'; } };
   }
 
   // 진행 화면 (혼자/돌아가며/온라인 공통): 판, 카드, 점수판, 버튼
@@ -186,18 +196,18 @@
     host.innerHTML = `<div class="top"><span class="qno" id="p_q"></span><div class="timers" id="p_t"></div></div>
       <div class="turn" id="p_turn"></div><div class="banner" id="p_banner" role="status"></div>
       <div class="cc-layout"><div id="p_board"></div>
-        <aside class="cc-side"><div class="card"><h3>목표 카드</h3><div id="p_card"></div><div class="row" style="justify-content:center"><button type="button" id="p_rot">카드 돌려 보기</button></div></div>
+        <aside class="cc-side"><div class="card"><h3>목표 카드</h3><div id="p_card"></div><div id="p_rotBox" style="display:none"><div class="row" style="justify-content:center"><button type="button" id="p_rotL" aria-label="카드를 왼쪽으로 돌리기">↶ 왼쪽</button><button type="button" id="p_rotR" aria-label="카드를 오른쪽으로 돌리기">오른쪽 ↷</button></div><p class="mute" style="text-align:center;margin:6px 0 0">카드가 돌아가 있을 수 있어요. 돌려서 판과 같은 곳을 찾아요.</p></div></div>
         <div class="card"><h3 id="p_sth">점수</h3><div id="p_scores"></div></div></aside></div>
       <div class="ctl"><button class="go big" id="p_ok" disabled ${h.noConfirm ? 'hidden' : ''}>여기예요</button><span id="p_ex" class="row"></span></div><p class="last" id="p_last"></p>`;
     let canAct = false;
     const board = mountBoard($('p_board'), () => sync());
     const card = mountCard($('p_card'));
     const sync = () => { $('p_ok').disabled = !(canAct && board.getSel()); };
-    $('p_rot').onclick = () => card.rotate();
+    $('p_rotL').onclick = () => card.rotate(-1); $('p_rotR').onclick = () => card.rotate(1);
     $('p_ok').onclick = () => { const s = board.getSel(); if (s && canAct) h.onConfirm(s[0], s[1]); };
     return {
       board, ex: $('p_ex'),
-      setPuzzle(p, o) { board.set(p, o); card.set(p.card, o.shapes); sync(); },
+      setPuzzle(p, o) { board.set(p, o); card.set(p.card, o.shapes); $('p_rotBox').style.display = o.rotate ? '' : 'none'; sync(); },
       render(s) {
         canAct = !!s.canAct; board.setEnabled(canAct);
         $('p_q').textContent = s.q || '';
@@ -221,7 +231,7 @@
   $('home').onclick = e => { e.preventDefault(); goMenu(); };
   function qrMenu() {
     cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
-    Start.qrScreen(app, { fields: [{ k: 'level', label: '난이도 (판 크기)', v: 1, opts: OPT.level }, { k: 'rounds', label: '라운드 수', v: 10, opts: OPT.roundsSolo }, { k: 'qSec', label: '라운드 시간', v: 0, opts: OPT.qSec }, { k: 'rotate', label: '카드 회전', v: 1, opts: OPT.onoff }, { k: 'coords', label: '좌표 표시 (A1, B3…)', v: 1, opts: OPT.onoff }, { k: 'shapes', label: '무늬 표시', v: 0, opts: OPT.onoff }], make: v => ({ level: v.level, rounds: v.rounds, rotate: v.rotate, coords: v.coords, shapes: v.shapes, qSec: v.qSec }), onBack: goMenu });
+    Start.qrScreen(app, { fields: [{ k: 'level', label: '난이도 (판 크기)', v: 1, opts: OPT.level }, { k: 'rounds', label: '라운드 수', v: 10, opts: OPT.roundsSolo }, { k: 'qSec', label: '라운드 시간', v: 0, opts: OPT.qSec }, { k: 'rotate', label: '카드 돌리기 (켜면 카드가 돌아가 있어요)', v: 0, opts: OPT.rotate }, { k: 'coords', label: '좌표 표시 (A1, B3…)', v: 1, opts: OPT.onoff }, { k: 'shapes', label: '무늬 표시', v: 0, opts: OPT.onoff }], make: v => ({ level: v.level, rounds: v.rounds, rotate: v.rotate, coords: v.coords, shapes: v.shapes, qSec: v.qSec }), onBack: goMenu });
   }
   function goMenu() {
     cleanup(); cleanup = () => {}; setSection(null); $('mode').textContent = '';
@@ -249,12 +259,12 @@
   // ───────────── 혼자 / 한 화면에서 돌아가며 ─────────────
   function localSetup(n) {
     cleanup(); setSection('local');
-    const cfg = { people: n, level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 0 };
+    const cfg = { people: n, level: 1, rounds: 10, rotate: 0, coords: 1, shapes: 0, qSec: 0 };
     const multi = n > 1;
     app.innerHTML = `<section class="card"><h2>${multi ? '한 화면에서 돌아가며' : '혼자 하기'}</h2>
       ${multi ? `${optHtml('인원', 'people')}<div class="opt" id="names"></div>` : ''}
       ${optHtml('난이도 (판 크기)', 'level')}${optHtml('라운드 수', 'rounds')}${optHtml('라운드 시간', 'qSec')}
-      ${optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate')}${optHtml('좌표 표시 (A1, B3…)', 'coords')}${optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes')}
+      ${optHtml('카드 돌리기 (켜면 카드가 돌아가 있어서, 돌려 보며 찾아요)', 'rotate')}${optHtml('좌표 표시 (A1, B3…)', 'coords')}${optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes')}
       <button class="go big" id="start">시작</button></section>`;
     const names = () => { if (!multi) return; const keep = [...app.querySelectorAll('[data-n]')].map(e => e.value); $('names').innerHTML = '<b style="display:block;margin-bottom:6px;color:var(--mute);font-weight:400">이름</b>' + Array.from({ length: cfg.people }, (_, i) => `<input type="text" maxlength="8" data-n="${i}" placeholder="참가자 ${i + 1}" style="margin:0 8px 8px 0;max-width:150px">`).join(''); app.querySelectorAll('[data-n]').forEach((e, i) => { e.value = keep[i] || ''; }); };
     const chg = () => { names(); };
@@ -301,7 +311,7 @@
       if (cfg.rounds && round >= cfg.rounds && state === 'done') return end();
       if (state === 'play' && cfg.rounds && round >= cfg.rounds) { return finish('show'); }
       round++; mistakes = 0; state = 'play'; banner = null; rev = null; t0 = Date.now(); rep(false);
-      p = CC.gen(cfg.level, { rotate: !!cfg.rotate }); play.setPuzzle(p, { coords: !!cfg.coords, shapes: !!cfg.shapes });
+      p = CC.gen(cfg.level, { rotate: !!cfg.rotate }); play.setPuzzle(p, { coords: !!cfg.coords, shapes: !!cfg.shapes, rotate: !!cfg.rotate });
       view();
     }
     function finish(how) { // 'ok' | 'show' | 'time'
@@ -334,8 +344,8 @@
 
   // ───────────── 온라인 (방 코드) ─────────────
   const GAME = 'color';
-  const SOLO_CFG = { kind: 'solo', level: 1, rounds: 10, rotate: 1, coords: 1, shapes: 0, qSec: 0 };
-  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'groups', 'go', 'order', 'seq', 'ri', 'p', 'scores', 'out', 'banner', 'who', 'reveal', 'qDeadline', 'resumeAt', 'last'];
+  const SOLO_CFG = { kind: 'solo', level: 1, rounds: 10, rotate: 0, coords: 1, shapes: 0, qSec: 0 };
+  const LISTEN = ['game', 'hostUid', 'phase', 'cfg', 'players', 'groups', 'go', 'run', 'order', 'seq', 'ri', 'p', 'scores', 'out', 'banner', 'who', 'reveal', 'qDeadline', 'resumeAt', 'last'];
   const R = c => 'rooms/' + c;
   const RACE_TEXT = '동시 경쟁: 모두 같은 카드를 동시에 풀어요. 먼저 맞힌 사람이 점수 한 번 틀리면 그 라운드는 쉬어요.';
 
@@ -392,19 +402,20 @@
     else if (seen.size < LISTEN.length) return;
     else if (room.phase == null) return leave('방이 닫혔어요');
     else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
-    else if (isSolo()) v = role === 'host' ? hostSolo : (room.go ? playerSolo : playerWait);
+    else if (isSolo()) v = role === 'host' ? hostSolo : (room.go === 2 ? playerStop : room.go ? playerSolo : playerWait);
     else if (room.phase === 'lobby') v = role === 'host' ? hostLobby : playerLobby;
     else if (room.phase === 'play') v = oPlay;
     else v = oEnd;
     if (!v) return;
-    if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; play = null; puzKey = null; app.innerHTML = ''; v.build(); }
+    const vk = role === 'player' && isSolo() ? v.id + '#' + (room.run | 0) : v.id; // 다시 시작하면 학생 화면을 새로 만든다
+    if (vk !== curKey) { curKey = vk; stopLocal(); stopLocal = () => {}; play = null; puzKey = null; app.innerHTML = ''; v.build(); }
     if (v.refresh) v.refresh();
     $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join'); // 학생에게는 선생님 메뉴로 가는 길을 보이지 않는다
   }
 
   // ── 선생님: 방 설정 → 방 만들기 ──
   const WAY = { solo: '각자 혼자 풀기: 학생이 자기 속도로 풀어요. 선생님 화면에 진행표가 떠요.', race: RACE_TEXT };
-  const settingsHtml = () => optHtml('난이도 (판 크기)', 'level') + `<div class="opt"><b>문제 수</b><div class="seg" data-k="rounds" data-list="roundsSolo"></div></div>` + optHtml('문제당 시간', 'qSec') + optHtml('카드 회전 (끄면 카드가 판과 같은 방향)', 'rotate') + optHtml('좌표 표시 (A1, B3…)', 'coords') + optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes');
+  const settingsHtml = () => optHtml('난이도 (판 크기)', 'level') + `<div class="opt"><b>문제 수</b><div class="seg" data-k="rounds" data-list="roundsSolo"></div></div>` + optHtml('문제당 시간', 'qSec') + optHtml('카드 돌리기 (켜면 카드가 돌아가 있어서, 돌려 보며 찾아요)', 'rotate') + optHtml('좌표 표시 (A1, B3…)', 'coords') + optHtml('무늬 표시 (색을 구분하기 쉬워요)', 'shapes');
   // 방부터 만든다. 방식·난이도 같은 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
   const withWay = l => { const { way, ...c } = l; return way === 'race' ? { ...c, kind: 'online', mode: 'race' } : { ...c, kind: 'solo' }; };
   function setupView(kind) { // kind: 'indiv'(개인전) | 'group'(모둠전)
@@ -434,6 +445,8 @@
     } };
   }
 
+  const foldBtn = '<button type="button" class="cfg-fold" aria-expanded="true">접기</button>';
+  const foldInit = card => { const b = card.querySelector('.cfg-fold'); b.onclick = () => { const f = card.classList.toggle('folded'); b.textContent = f ? '펼치기' : '접기'; b.setAttribute('aria-expanded', String(!f)); }; };
   const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
   const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`; };
   const hostLobby = {
@@ -443,8 +456,9 @@
       app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <h3>참가자 <span id="cnt"></span></h3><div class="chips" id="chips"></div>
         <div class="row" style="margin-top:18px"><button class="warn" id="close">방 닫기</button></div></section>
-        <section class="card"><h2>게임 설정</h2>${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}
+        <section class="card" id="cfgCard"><h2 class="cfg-h">게임 설정 ${foldBtn}</h2><div class="cfg-body">${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}</div>
         <p class="plan" id="plan"></p><button class="go big" id="start">게임 시작</button><p class="err" id="e"></p></section></div>`;
+      foldInit($('cfgCard'));
       const sync = () => { $('wt').textContent = WAY[local.way]; };
       fillOpts(app, local, () => { const c = withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
       $('start').onclick = () => start(withWay(local));
@@ -467,21 +481,43 @@
       app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
         <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
         <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
-        <section class="card"><h2>설정</h2>${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}<p class="mute">게임 시작을 누르기 전에 정해요. 시작한 뒤에는 바꿀 수 없어요.</p></section></div>
+        <section class="card" id="cfgCard"><h2 class="cfg-h">설정 ${foldBtn}</h2><div class="cfg-body">${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}<p class="mute">시작하기 전에 정해요. 게임 중에는 바꿀 수 없고, 다시 시작하면 바꿀 수 있어요.</p></div></section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">언제든 바꿀 수 있어요. 순위는 바로 다시 계산돼요.</p></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
+      foldInit($('cfgCard'));
       const sync = () => { if ($('wt')) $('wt').textContent = WAY[local.way]; };
       fillOpts(app, local, () => { const c = g ? { ...local } : withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
-      $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
+      $('goBtn').onclick = () => this.act();
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('color-host-room'); await store.remove(R(code)); } };
+    },
+    // 단계: wait(대기) → run(진행 중) → done(모두 끝남) 또는 stop(선생님이 멈춤). 멈춤·끝남에서 다시 시작하면 wait로 돌아간다
+    stage() {
+      const go = room.go | 0, prog = room.prog || {}, ids = Object.keys(players());
+      if (!go) return 'wait'; if (go === 2) return 'stop';
+      return ids.length && ids.every(p => { const e = prog[p], d = e && json(e.d, null); return d && d.done; }) ? 'done' : 'run';
+    },
+    act() {
+      const st = this.stage();
+      if (st === 'wait') { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); }
+      else if (st === 'run') { if (!confirm('게임을 멈출까요? 아직 못 푼 학생은 거기서 끝나요.')) return; room.go = 2; store.set(R(code) + '/go', 2).catch(e => console.error(e)); }
+      else { // 같은 학생·모둠으로 기록만 지우고 대기로
+        if (!confirm('다시 시작할까요? 지금까지의 기록이 지워져요.')) return;
+        const run = (room.run | 0) + 1; room.go = 0; room.run = run; room.prog = null;
+        store.update(R(code), { go: 0, run, subs: null }).catch(e => console.error(e));
+      }
+      this.refresh();
     },
     refresh() {
       const prog = room.prog || {}, tot = cfg().rounds, ids = Object.keys(players()), g = cfg().kind === 'group', gs = json(room.groups, {}), stat = {};
       const rows = ids.map(p => { const e = prog[p], d = e && json(e.d, null); if (d) stat[p] = { right: d.right, secs: d.secs }; return { p, name: nameOf(p), d, gn: gs[p] }; })
         .sort((a, b) => (b.d ? b.d.right : -1) - (a.d ? a.d.right : -1) || (a.d && b.d ? a.d.secs - b.d.secs : 0));
       $('cnt').textContent = `(${ids.length}명 입장)`;
-      const started = !!room.go; $('goBtn').disabled = started; $('goBtn').textContent = started ? '시작했어요' : '게임 시작';
-      $('goMsg').textContent = started ? '학생들이 풀고 있어요. 시작한 뒤에 들어온 학생도 바로 시작해요.' : '학생이 모이면 눌러요. 누르기 전에는 학생이 시작할 수 없어요.';
+      const started = !!room.go, st = this.stage();
+      $('goBtn').textContent = { wait: '게임 시작', run: '멈추기', done: '다시 시작', stop: '다시 시작' }[st];
+      $('goBtn').className = st === 'run' ? 'warn big' : 'go big';
+      $('goMsg').textContent = { wait: '학생이 모이면 눌러요. 누르기 전에는 학생이 시작할 수 없어요.', run: '학생들이 풀고 있어요. 시작한 뒤에 들어온 학생도 바로 시작해요.',
+        done: '모든 학생이 끝냈어요. 다시 시작하면 기록이 지워지고 대기로 돌아가요. 설정을 바꾼 뒤 게임 시작을 눌러요.',
+        stop: '멈췄어요. 학생 화면에는 지금까지의 내 기록이 나와요. 다시 시작하면 기록이 지워지고 대기로 돌아가요.' }[st];
       app.querySelectorAll('.card select, .card .seg button').forEach(e => { e.disabled = started; });
       if (g) {
         const sig = JSON.stringify([ids, room.groups, cfg().gsize]);
@@ -504,6 +540,14 @@
         <p>선생님이 시작할 때까지 기다려요.</p><p class="mute">시작하면 화면이 저절로 바뀌어요.</p></section>`;
     },
     refresh() { playerSolo.refresh(); }
+  };
+  const playerStop = {
+    id: 'playerStop',
+    build() {
+      app.innerHTML = `<section class="card"><h2>${esc(nameOf(pid))}님, 선생님이 게임을 멈췄어요</h2><p class="plan" id="myrec"></p><p class="mute">선생님이 다시 시작하면 화면이 저절로 바뀌어요.</p></section>`;
+      store.get(R(code) + '/subs/solo/' + pid).then(e => { const d = e && json(e.d, null), el = $('myrec'); if (el && d) el.textContent = `내 기록: ${d.right}개 맞힘 · ${d.n}라운드 · ${d.secs}초`; }).catch(() => {});
+    },
+    refresh() {}
   };
   const playerSolo = {
     id: 'playerSolo',
@@ -624,7 +668,7 @@
       const p = json(room.p, null); if (!p) return;
       const c = cfg();
       const key = room.ri + JSON.stringify(p.card);
-      if (key !== puzKey) { puzKey = key; play.setPuzzle(p, { coords: !!c.coords, shapes: !!c.shapes }); }
+      if (key !== puzKey) { puzKey = key; play.setPuzzle(p, { coords: !!c.coords, shapes: !!c.shapes, rotate: !!c.rotate }); }
       play.render(state());
     }
   };
