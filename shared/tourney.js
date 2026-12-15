@@ -151,7 +151,7 @@
         <p class="tmute">대회를 시작하기 전까지 바꿀 수 있어요. 학생 화면에도 바로 반영돼요.</p></div></section>
         <section class="tcard" id="tDyn"></section></div>
         <div class="tright"><section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div>
-        <p class="tmute">QR을 찍으면 입장해요.</p></section></div></div>`;
+        </section></div></div>`;
     const dynHtml = () => {
       const ps = Object.values(room.players || {});
       return `<h2>참가한 학생 ${ps.length}명</h2>

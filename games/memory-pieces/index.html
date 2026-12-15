@@ -349,7 +349,7 @@
     }
     const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('memory-host-room'); await store.remove(R(code)); } };
     const openTv = () => { const w = window.open(location.pathname + '?tv=' + code, 'memory-tv', 'width=1280,height=720'); if (!w) toast('팝업이 막혔어요. 주소창 오른쪽에서 팝업을 허용해 주세요'); };
-    const qrBox = () => `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div><p class="mute" style="margin:0">QR을 찍으면 입장해요.</p>`;
+    const qrBox = () => `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div>`;
 
     // ───────────── 선생님: 방 만들기 / 학생: 모둠 이름 쓰고 참가 ─────────────
     // 방부터 만든다. 그림·난이도·시간은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
@@ -531,7 +531,7 @@
       if (ph == null) { app.innerHTML = '<div class="card"><div class="banner">방이 닫혔어요</div></div>'; return; }
       if (G && G.pic && G.pic.file !== pre) { pre = G.pic.file; new Image().src = picUrl(G.pic.file); } // 그림을 미리 받아 둬요
       if (ph === 'lobby' || !G) {
-        app.innerHTML = `<div class="grid2"><section class="card" style="text-align:center"><div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div><p class="mute">QR을 찍고 들어와요</p></section>
+        app.innerHTML = `<div class="grid2"><section class="card" style="text-align:center"><div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div></section>
           <section class="card"><h2>들어온 모둠 (${Object.keys(players()).length})</h2><div class="chips">${Object.keys(players()).map(p => `<span class="chip">${esc(nameOf(p))}</span>`).join('')}</div>${totHtml(meta().tot)}</section></div>`;
         return;
       }
