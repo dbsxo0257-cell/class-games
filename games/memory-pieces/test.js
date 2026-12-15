@@ -92,4 +92,57 @@ for (let n = 0; n < 2000; n++) {
     if (T.done) assert.strictEqual(T.fin, now);
   }
 }
+// ── 진행자용 문제 글(선생님이 쓰는 형식) ──
+const host = `\uFEFF기억력 게임 08 | 국제공항 | 진행자용
+기준 그림: 국제공항 (원본 이미지 ID 5218617)
+
+[문제 | 총 3문항]
+
+01. [보통] 공항 바닥 한가운데에 있는 것은 무엇인가요?
+
+02. [쉬움] 수하물 벨트 위 검은 가방은 몇 개인가요?
+03. [어려움] 전광판 맨 위와 맨 아래 목적지를 말해 주세요.
+
+──────────────────
+여기서부터 정답입니다. 참가자에게는 보여 주지 마세요.
+
+[정답]
+
+01. 분수대입니다.
+02. 2개입니다.
+03. 위는 파리, 아래는 로마입니다.
+
+[보기]
+
+01. 분수대 | 의자 | 화분 | 안내 로봇
+02. 2개 | 3개 | 4개 | 1개
+`;
+p = M.parseTxt(host.replace(/^\uFEFF/, ''));
+assert.deepStrictEqual(p.errors, [], '진행자용 형식도 읽음'); assert.strictEqual(p.title, '국제공항'); assert.strictEqual(p.qs.length, 3);
+assert.deepStrictEqual(p.qs[0], { lv: 1, q: '공항 바닥 한가운데에 있는 것은 무엇인가요?', ans: '분수대입니다.', a: '분수대', w: ['의자', '화분', '안내 로봇'] });
+assert.deepStrictEqual([p.qs[1].lv, p.qs[2].lv], [0, 2], '쉬움=하, 어려움=상');
+assert.strictEqual(p.qs[2].a, null); assert.deepStrictEqual(p.qs[2].w, []); assert.strictEqual(p.qs[2].ans, '위는 파리, 아래는 로마입니다.');
+assert.deepStrictEqual(p.qs.map(M.isMc), [true, true, false], '보기가 있는 문제만 보기 방식에 씀');
+assert.deepStrictEqual(p.qs.map(M.isJd), [true, true, true], '정답 글이 있으면 판정 방식에 씀');
+assert(p.warns.some(w => /보기가 없는 문제 1개/.test(w)));
+assert.deepStrictEqual(M.countByLevel(p.qs), [1, 1, 1, 0, 0]);
+// 정답 글이 빠지면 오류, 알 수 없는 난이도는 오류, 보기가 하나뿐이면 오류, 같은 보기 오류
+assert(M.parseTxt('[문제]\n01. [보통] 질문\n[정답]\n').errors.some(e => /1번 문제: 정답이 없어요/.test(e)));
+assert(M.parseTxt('[문제]\n01. [아주쉬움] 질문\n[정답]\n01. 답').errors.some(e => /알 수 없는 난이도/.test(e)));
+assert(M.parseTxt('[문제]\n01. [쉬움] 질문\n[정답]\n01. 답\n[보기]\n01. 답').errors.some(e => /오답이 하나 이상/.test(e)));
+assert(M.parseTxt('[문제]\n01. [쉬움] 질문\n[정답]\n01. 답\n[보기]\n01. 가 | 가').errors.some(e => /같은 보기/.test(e)));
+assert(M.parseTxt('[문제]\n').errors.some(e => /문제가 하나도/.test(e)));
+assert.strictEqual(M.parseTxt('[문제]\n01. [쉬움] 질문\n[정답]\n01. 답\n[보기]\n02. 가 | 나').warns.some(w => /2번 보기는 짝/.test(w)), true);
+assert.strictEqual(M.parseTxt('제목: x\n[문제]\n01. [쉬움] 질문\n[정답]\n01. 답').title, 'x');
+assert.strictEqual(M.parseTxt('등급: 극한\n[문제]\n01. [쉬움] 질문\n[정답]\n01. 답').grade, 4);
+// 예전 형식 문제도 판정 방식에 쓸 수 있다 (정답 O 줄이 정답 글)
+const oldQ = { lv: 0, q: '질문', a: '3명', w: ['2명'] }; assert(M.isMc(oldQ) && M.isJd(oldQ) && M.ansOf(oldQ) === '3명');
+assert.deepStrictEqual(M.buildJudge(p.qs[0]), { t: '공항 바닥 한가운데에 있는 것은 무엇인가요?', ans: '분수대입니다.' });
+assert.deepStrictEqual(M.buildJudge(oldQ), { t: '질문', ans: '3명' });
+// 판정 점수
+assert.deepStrictEqual(M.judgeOk([{ a: 1, b: 0 }, { a: 1 }, { a: 0, b: 1 }], ['a', 'b', 'c']), { a: 2, b: 1, c: 0 });
+assert.deepStrictEqual(M.judgeOk(null, ['a']), { a: 0 });
+// 판정 순위: 맞힌 수 많은 순, 같으면 같은 등수
+const jr = M.rank([{ pid: 'a', ok: 2, done: true, fin: 0 }, { pid: 'b', ok: 2, done: true, fin: 0 }, { pid: 'c', ok: 1, done: true, fin: 0 }]);
+assert.deepStrictEqual(jr.map(r => r.rank), [1, 1, 3]);
 console.log('OK engine');

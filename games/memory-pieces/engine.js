@@ -9,10 +9,58 @@
   function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   const shuffle = (a, rng) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
+  // 진행자용 문제 글: 제목 줄에 "기억력 게임 | 식당 | 진행자용", [문제] 아래 "01. [쉬움] 질문", [정답] 아래 "01. 서술형 정답",
+  // 보기 고르기에 쓰려면 [보기] 아래 "01. 정답 | 오답1 | 오답2 | 오답3" (맨 앞이 정답). [보기]는 없어도 된다.
+  const LV3 = { '쉬움': 0, '보통': 1, '어려움': 2, '하': 0, '중': 1, '상': 2, '최상': 3, '극한': 4 };
+  function parseHost(text) {
+    const out = { title: '', grade: 1, qs: [], errors: [], warns: [] }, lines = String(text || '').replace(/\r/g, '').split('\n'), Q = [], ans = {}, opt = {};
+    let sec = '';
+    for (const raw of lines) {
+      const s = raw.trim(); if (!s) continue; let m;
+      if ((m = s.match(/^\[(문제|정답|보기)/))) { sec = m[1]; continue; }
+      if (!sec) {
+        if ((m = s.match(/^(?:그림|제목)\s*[:：]\s*(.+)$/))) out.title = m[1].trim();
+        else if ((m = s.match(/^등급\s*[:：]\s*(하|중|상|최상|극한)\s*$/))) out.grade = LV.indexOf(m[1]);
+        else if (!out.title && s.includes('|') && (m = s.split('|').map(x => x.trim())).length >= 2 && m[1]) out.title = m[1];
+        continue;
+      }
+      if (sec === '문제') {
+        if ((m = s.match(/^(\d+)\.\s*\[([^\]]+)\]\s*(.+)$/))) {
+          if (!(m[2] in LV3)) out.errors.push(`${m[1]}번 문제: 알 수 없는 난이도예요 ([${m[2]}]). 쉬움·보통·어려움 중에서 써요`);
+          else if (Q.some(x => x.n === +m[1])) out.errors.push(`${m[1]}번 문제가 두 번 있어요`);
+          else Q.push({ n: +m[1], lv: LV3[m[2]], q: m[3].trim() });
+        }
+      } else if ((m = s.match(/^(\d+)\.\s*(.+)$/))) {
+        if (sec === '정답') ans[+m[1]] = m[2].trim();
+        else opt[+m[1]] = m[2].split('|').map(x => x.trim()).filter(Boolean);
+      }
+    }
+    let noMc = 0;
+    for (const c of Q) {
+      const a = ans[c.n], o = opt[c.n];
+      if (!a) { out.errors.push(`${c.n}번 문제: 정답이 없어요`); continue; }
+      const q = { lv: c.lv, q: c.q, ans: a, a: null, w: [] };
+      if (o) {
+        if (o.length < 2) out.errors.push(`${c.n}번 보기: 정답 하나와 오답이 하나 이상 있어야 해요 (정답 | 오답 | 오답 …)`);
+        else if (new Set(o).size !== o.length) out.errors.push(`${c.n}번 보기: 같은 보기가 두 번 있어요`);
+        else { q.a = o[0]; q.w = o.slice(1); if (q.w.length < NOPT[c.lv] - 1) out.warns.push(`${c.n}번 보기: 난이도 ${LV[c.lv]}는 보기 ${NOPT[c.lv]}개인데 오답이 ${q.w.length}개예요`); }
+      } else noMc++;
+      out.qs.push(q);
+    }
+    for (const k of Object.keys(ans)) if (!Q.some(c => c.n === +k)) out.warns.push(`${k}번 정답은 짝이 되는 문제가 없어요`);
+    for (const k of Object.keys(opt)) if (!Q.some(c => c.n === +k)) out.warns.push(`${k}번 보기는 짝이 되는 문제가 없어요`);
+    if (noMc) out.warns.push(`보기가 없는 문제 ${noMc}개 (선생님 판정 방식에서만 쓸 수 있어요)`);
+    if (!Q.length) out.errors.push('문제가 하나도 없어요');
+    return out;
+  }
+  // 보기 고르기 방식에 쓸 수 있는 문제(정답+오답), 선생님 판정 방식에 쓸 수 있는 문제(정답 글)
+  const isMc = q => !!(q && q.a && q.w && q.w.length), ansOf = q => (q && (q.ans || q.a)) || '', isJd = q => !!ansOf(q);
+
   // 그림마다 쓰는 문제 글(.txt) 읽기
   //   그림: 이름          등급: 중
   //   [하] 질문 글        O 정답        X 오답 (오답은 여러 줄)
   function parseTxt(text) {
+    if (/^\s*\[문제/m.test(String(text || ''))) return parseHost(text);
     const out = { title: '', grade: 1, qs: [], errors: [], warns: [] }, lines = String(text || '').replace(/\r/g, '').split('\n');
     const LVN = { '하': 0, '중': 1, '상': 2, '최상': 3, '극한': 4 };
     let cur = null, ln = 0;
@@ -55,6 +103,10 @@
     const r = rng || Math.random, ws = shuffle(q.w, r).slice(0, Math.max(1, NOPT[lv] - 1)), o = shuffle([q.a, ...ws], r);
     return { t: q.q, o, key: o.indexOf(q.a) };
   }
+  // 선생님 판정 방식: 문제 글과 정답 글만 쓴다
+  const buildJudge = q => ({ t: q.q, ans: ansOf(q) });
+  // 판정 기록 M = [{모둠id: 1(맞음) | 0(틀림)}, …] 에서 모둠마다 맞힌 수
+  const judgeOk = (M, pids) => Object.fromEntries(pids.map(p => [p, (M || []).filter(m => m && m[p] === 1).length]));
   // 모둠마다 다른 보기 순서(그 모둠·그 문제에서는 늘 같음)
   const order = (seed, n) => shuffle(Array.from({ length: n }, (_, i) => i), mul(hash(seed)));
 
@@ -92,6 +144,6 @@
   }
   const totalRank = tot => { const s = Object.entries(tot || {}).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.ok - a.ok); let pos = 0; return s.map((r, i) => { if (!(s[i - 1] && s[i - 1].ok === r.ok)) pos = i + 1; return { ...r, rank: pos }; }); };
 
-  const api = { LV, NOPT, SEC, mul, hash, shuffle, parseTxt, countByLevel, pickQuestions, buildQuestion, order, defaults, teamNew, teamAnswer, rank, addTotals, totalRank };
+  const api = { isMc, isJd, ansOf, buildJudge, judgeOk, parseHost, LV, NOPT, SEC, mul, hash, shuffle, parseTxt, countByLevel, pickQuestions, buildQuestion, order, defaults, teamNew, teamAnswer, rank, addTotals, totalRank };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Memory = api;
 })(globalThis);

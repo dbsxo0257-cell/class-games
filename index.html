@@ -125,6 +125,17 @@
       <div class="head">${sprite(SPR[KEY[folder]] || SPR.heart)}<h2>${esc(g.title)}</h2></div>
       <p>${esc(g.desc)}</p>${tags(g.modes)}</a>`;
   }).join('');
+  // 맨 위(인트로)에서 처음 아래로 내리면 게임 목록으로 부드럽게 넘긴다. 중간에서나 스크롤바를 끌 때는 건드리지 않는다
+  (() => {
+    const to = document.getElementById('g2'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let busy = false, y0 = null;
+    const atTop = () => scrollY < 40;
+    const go = () => { busy = true; to.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => { busy = false; }, 900); };
+    addEventListener('wheel', e => { if (busy) e.preventDefault(); else if (e.deltaY > 0 && atTop()) { e.preventDefault(); go(); } }, { passive: false });
+    addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', e => { if (y0 !== null && !busy && y0 - e.touches[0].clientY > 24 && atTop()) { y0 = null; if (e.cancelable) e.preventDefault(); go(); } }, { passive: false });
+    addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', ' '].includes(e.key) && atTop() && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); go(); } });
+  })();
 </script>
 </body>
 </html>

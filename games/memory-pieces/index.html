@@ -105,7 +105,9 @@
   // ── 그림 목록 (pictures/list.json: node build.js가 만든다). 문제가 있는 그림만 쓴다 ──
   let libP = null;
   const loadLib = () => libP || (libP = fetch('pictures/list.json?v=' + Date.now()).then(r => { if (!r.ok) throw 0; return r.json(); })
-    .then(j => (j.pics || []).filter(p => !p.errors.length && p.qs.length)).catch(() => []));
+    .then(j => (j.pics || []).filter(p => !p.errors.length && p.qs.length).map(p => ({ ...p, mcQ: p.qs.filter(Memory.isMc), jdQ: p.qs.filter(Memory.isJd) }))).catch(() => []));
+  const forMode = (lib, mode) => lib.filter(p => (mode === 'judge' ? p.jdQ : p.mcQ).length);
+  const qsOf = (p, mode) => (mode === 'judge' ? p.jdQ : p.mcQ);
   const picUrl = f => 'pictures/' + encodeURIComponent(f);
 
   // ── 설정 ──
@@ -116,18 +118,20 @@
     sec: [['auto', '자동 (난이도에 맞춰요)']].concat([15, 20, 30, 40, 60, 90, 120, 150, 180].map(n => [n, n + '초'])),
     look: [['auto', '자동 (그림 등급에 맞춰요)']].concat([30, 60, 90, 120, 180, 240, 300].map(n => [n, n + '초'])),
     meet: [['auto', '자동 (난이도에 맞춰요)'], ['paper', '종이 사용'], ['oral', '말로만'], ['none', '회의 없음']],
-    meetSec: [30, 60, 120, 180, 300, 600].map(n => [n, n + '초'])
+    meetSec: [30, 60, 120, 180, 300, 600].map(n => [n, n + '초']),
+    mode: [['mc', '보기 고르기 (모둠 태블릿에서 골라요)'], ['judge', '선생님 판정 (말로 답하고 선생님이 ○×)']]
   };
-  const DEF = { pic: 'random', lv: 1, n: 6, hearts: 2, sec: 'auto', look: 'auto', meet: 'auto', meetSec: 120 };
+  const DEF = { mode: 'mc', pic: 'random', lv: 1, n: 6, hearts: 2, sec: 'auto', look: 'auto', meet: 'auto', meetSec: 120 };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
   const MEET = { paper: '종이에 적어 가며 의논해요', oral: '말로만 의논해요 (적지 않아요)' };
-  const picOpts = (lib, cur) => `<option value="random"${cur === 'random' ? ' selected' : ''}>무작위 (안 쓴 그림부터)</option>` + lib.map(p => `<option value="${esc(p.id)}"${cur === p.id ? ' selected' : ''}>[${LV[p.grade]}] ${esc(p.title)}</option>`).join('');
-  function hintOf(c, lib) {
-    if (!lib.length) return '쓸 수 있는 그림이 없어요. 그림 보관함을 확인하세요.';
-    const p = lib.find(x => x.id === c.pic);
+  const picOpts = (lib0, cur, mode) => { const lib = forMode(lib0, mode || 'mc'); return `<option value="random"${cur === 'random' ? ' selected' : ''}>무작위 (안 쓴 그림부터)</option>` + lib.map(p => `<option value="${esc(p.id)}"${cur === p.id ? ' selected' : ''}>[${LV[p.grade]}] ${esc(p.title)}</option>`).join(''); };
+  function hintOf(c, lib0) {
+    const mode = c.mode || 'mc', lib = forMode(lib0, mode);
+    if (!lib.length) return mode === 'judge' ? '쓸 수 있는 그림이 없어요. 그림 보관함을 확인하세요.' : '보기가 있는 그림이 없어요. "선생님 판정"으로 하거나, 문제 글에 [보기]를 더해 주세요.';
+    const p = lib.find(x => x.id === c.pic), qs = p ? qsOf(p, mode) : [];
     if (!p) return `무작위로 고르면 그림 ${lib.length}장 중 하나가 나와요.`;
-    const have = p.qs.filter(q => q.lv === +c.lv).length;
-    if (p.qs.length < +c.n) return `이 그림은 문제가 ${p.qs.length}개뿐이라 ${p.qs.length}문제만 나와요.`;
+    const have = qs.filter(q => q.lv === +c.lv).length;
+    if (qs.length < +c.n) return `이 그림은 문제가 ${qs.length}개뿐이라 ${qs.length}문제만 나와요.`;
     return have >= +c.n ? '' : `이 그림은 ${LV[c.lv]} 문제가 ${have}개뿐이라 가까운 난이도에서 ${c.n - have}개를 채워요.`;
   }
 
@@ -145,17 +149,17 @@
       <p class="mute">맞힌 문제 ${T.ok}개${T.gone.length ? ' · 틀린 보기는 지워졌어요. 다시 골라요' : ''}</p>`;
   }
   const stateOf = r => r.done ? (r.h <= 0 ? '탈락' : '완주') : (r.stop ? '중단' : '풀이 중');
-  const rankHtml = (rows, me) => `<table class="tb"><tr><th>등수</th><th>모둠</th><th>맞힌 문제</th><th>하트</th><th></th></tr>${rows.map(r =>
-    `<tr${r.pid === me ? ' class="me"' : ''}><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.ok}</td><td class="hearts">${'♥'.repeat(Math.max(0, r.h))}</td><td class="mute">${stateOf(r)}</td></tr>`).join('')}</table>`;
+  const rankHtml = (rows, me, noH) => `<table class="tb"><tr><th>등수</th><th>모둠</th><th>맞힌 문제</th>${noH ? '' : '<th>하트</th><th></th>'}</tr>${rows.map(r =>
+    `<tr${r.pid === me ? ' class="me"' : ''}><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.ok}</td>${noH ? '' : `<td class="hearts">${'♥'.repeat(Math.max(0, r.h))}</td><td class="mute">${stateOf(r)}</td>`}</tr>`).join('')}</table>`;
   const totHtml = tot => { const r = Memory.totalRank(tot); return r.some(x => x.games > 1) ?`<h3>지금까지 합계</h3><table class="tb"><tr><th>등수</th><th>모둠</th><th>맞힌 문제 합계</th><th>판 수</th></tr>${r.map(x => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td><td>${x.ok}</td><td>${x.games}</td></tr>`).join('')}</table>` : ''; };
-  const ansHtml = Q => Q.map((q, i) => `<div class="ans"><b>${i + 1}.</b> ${esc(q.t)}<br><span class="a">○ ${esc(q.o[q.key])}</span><div class="w">× ${q.o.filter((_, k) => k !== q.key).map(esc).join(' · ')}</div></div>`).join('');
+  const ansHtml = Q => Q.map((q, i) => !q.o ? `<div class="ans"><b>${i + 1}.</b> ${esc(q.t)}<br><span class="a">○ ${esc(q.ans)}</span></div>` : `<div class="ans"><b>${i + 1}.</b> ${esc(q.t)}<br><span class="a">○ ${esc(q.o[q.key])}</span><div class="w">× ${q.o.filter((_, k) => k !== q.key).map(esc).join(' · ')}</div></div>`).join('');
 
   // ───────────── 첫 화면 ─────────────
   async function qrMenu() {
     cleanup(); cleanup = () => {}; current = 'menu';
     let lib = []; try { lib = await loadLib(); } catch (e) { /* 그림 목록 없이도 무작위로 만든다 */ }
     if (current !== 'menu') return;
-    Start.qrScreen(app, { fields: [{ k: 'pic', label: '그림', v: 'random', opts: [['random', '무작위 (안 쓴 그림부터)']].concat(lib.map(p => [p.id, '[' + LV[p.grade] + '] ' + p.title])) }, { k: 'lv', label: '문제 난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '문제 수', v: 6, opts: SEL.n }, { k: 'hearts', label: '하트', v: 2, opts: SEL.hearts }, { k: 'look', label: '그림 보는 시간', v: 'auto', opts: SEL.look }], make: v => ({ p: 1, pic: v.pic, lv: v.lv, n: v.n, hearts: v.hearts, look: v.look }), onBack: goMenu });
+    Start.qrScreen(app, { fields: [{ k: 'pic', label: '그림', v: 'random', opts: [['random', '무작위 (안 쓴 그림부터)']].concat(forMode(lib, 'mc').map(p => [p.id, '[' + LV[p.grade] + '] ' + p.title])) }, { k: 'lv', label: '문제 난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '문제 수', v: 6, opts: SEL.n }, { k: 'hearts', label: '하트', v: 2, opts: SEL.hearts }, { k: 'look', label: '그림 보는 시간', v: 'auto', opts: SEL.look }], make: v => ({ p: 1, pic: v.pic, lv: v.lv, n: v.n, hearts: v.hearts, look: v.look }), onBack: goMenu });
   }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null; document.body.classList.remove('tv');
@@ -175,21 +179,21 @@
   async function practiceView(withQr, c0) {
     current = 'test'; $('home').hidden = !withQr;
     app.innerHTML = '<p class="mute">그림을 불러오는 중…</p>';
-    const lib = await loadLib(); if (current !== 'test') return;
+    const lib = forMode(await loadLib(), 'mc'); if (current !== 'test') return;
     const c = c0 || {};
     const cfg = { pic: lib.some(p => p.id === c.pic) ? c.pic : 'random', lv: int(c.lv, 0, 4, 1), n: [6, 8, 10].includes(+c.n) ? +c.n : 6, hearts: int(c.hearts, 1, 5, 2), look: [30, 60, 90, 120, 180, 240, 300].includes(+c.look) ? +c.look : 'auto' };
     let G = null, stopClock = () => {};
     function start() {
       if (!lib.length) { G = null; return; }
       const pic = cfg.pic === 'random' ? lib[Math.floor(Math.random() * lib.length)] : lib.find(p => p.id === cfg.pic);
-      const pk = Memory.pickQuestions(pic.qs, cfg.lv, cfg.n), d = Memory.defaults(cfg.lv, pic.grade), look = cfg.look === 'auto' ? d.look : cfg.look;
+      const pk = Memory.pickQuestions(pic.mcQ, cfg.lv, cfg.n), d = Memory.defaults(cfg.lv, pic.grade), look = cfg.look === 'auto' ? d.look : cfg.look;
       G = { pic, Q: pk.qs.map(q => Memory.buildQuestion(q, cfg.lv)), hearts: cfg.hearts, sec: d.sec, ph: 'look', until: Date.now() + look * 1000, T: null, gid: rid(), rev: false };
     }
     const toSolve = () => { G.ph = 'solve'; G.T = Memory.teamNew(G.hearts, Date.now(), G.sec); };
     const answer = k => { G.T = Memory.teamAnswer(G.T, G.Q.length, G.Q.map(q => q.key), k, Date.now(), G.sec); if (G.T.done) G.ph = 'end'; paint(); };
     function paint() {
       const el = $('pbody');
-      if (!G) { el.innerHTML = '<section class="card"><p>쓸 수 있는 그림이 아직 없어요. 그림 보관함에 그림을 넣어 주세요.</p></section>'; return; }
+      if (!G) { el.innerHTML = '<section class="card"><p>보기가 있는 그림이 아직 없어요. 문제 글에 [보기]를 더해 주세요.</p></section>'; return; }
       if (G.ph === 'look') {
         el.innerHTML = `<section class="card"><div class="top"><b class="turn">그림을 잘 보고 기억해요</b><span class="timer" data-dl="${G.until}"></span></div>
           <div class="pv"><img src="${picUrl(G.pic.file)}" alt="기억할 그림"></div><div class="row"><button class="go big" id="seen">다 봤어요</button></div></section>`;
@@ -293,8 +297,22 @@
       push({ ...G, T, ph: 'end', until: 0, rk }, { meta: JSON.stringify({ tot: Memory.addTotals(m.tot, rk), used: m.used }) });
     }
     function goSolve(G) {
+      if (G.mode === 'judge') return push({ ...G, ph: 'jq', qi: 0, rev: false, M: [], until: G.sec ? nowS() + G.sec * 1000 : 0 });
       const n = nowS(), T = {}; Object.keys(players()).forEach(p => { T[p] = Memory.teamNew(G.hearts, n, G.sec); });
       push({ ...G, ph: 'solve', until: 0, T });
+    }
+    // ── 선생님 판정: 문제 한 개씩 보여 주고, 정답을 띄운 뒤 모둠마다 ○/×를 누른다 ──
+    const jReveal = g => push({ ...g, rev: true, until: 0 });
+    function jMark(g, p, v) { const M = (g.M || []).slice(), m = { ...(M[g.qi] || {}) }; if (m[p] === v) delete m[p]; else m[p] = v; M[g.qi] = m; push({ ...g, M }); }
+    function jFinish(g) {
+      const ids = Object.keys(players()), ok = Memory.judgeOk(g.M, ids), m = meta();
+      const rk = Memory.rank(ids.map(p => ({ pid: p, name: nameOf(p), ok: ok[p], h: 0, done: true, fin: 0 })));
+      push({ ...g, ph: 'end', rev: false, until: 0, rk }, { meta: JSON.stringify({ tot: Memory.addTotals(m.tot, rk), used: m.used }) });
+    }
+    function jNext(g, total) {
+      const ids = Object.keys(players()), un = ids.filter(p => ((g.M || [])[g.qi] || {})[p] == null).length;
+      if (un && !confirm(`아직 판정하지 않은 모둠이 ${un}개 있어요. 틀린 것으로 하고 넘어갈까요?`)) return;
+      if (g.qi + 1 >= total) jFinish(g); else push({ ...g, qi: g.qi + 1, rev: false, until: g.sec ? nowS() + g.sec * 1000 : 0 });
     }
     const goMeet = G => (G.meet === 'none' || !G.meetSec ? goSolve(G) : push({ ...G, ph: 'meet', until: nowS() + G.meetSec * 1000 }));
     function hostTick() {
@@ -302,6 +320,7 @@
       const n = nowS();
       if (G.ph === 'look' && n >= G.until) return goMeet(G);
       if (G.ph === 'meet' && n >= G.until) return goSolve(G);
+      if (G.ph === 'jq') { if (!G.rev && G.until && n >= G.until) jReveal(G); return; }
       if (G.ph !== 'solve') return;
       const Q = Qs(); if (!Q) return;
       const keys = Q.map(q => q.key), sub = (room.subs && room.subs.a) || {}, N = { ...G.T };
@@ -315,14 +334,14 @@
       if (Object.values(N).every(t => t.done)) finish(G, N); else if (ch) push({ ...G, T: N });
     }
     async function startGame() {
-      const lib = await loadLib(), c = cfg(), ids = Object.keys(players());
+      const c = cfg(), mode = c.mode === 'judge' ? 'judge' : 'mc', lib = forMode(await loadLib(), mode), ids = Object.keys(players());
       if (!ids.length) return toast('들어온 모둠이 없어요');
-      if (!lib.length) return toast('쓸 수 있는 그림이 없어요');
+      if (!lib.length) return toast(mode === 'judge' ? '쓸 수 있는 그림이 없어요' : '보기가 있는 그림이 없어요. "선생님 판정"으로 바꾸거나 문제 글에 [보기]를 더해 주세요');
       const m = meta(); let pic = lib.find(p => p.id === c.pic);
       if (!pic) { const fresh = lib.filter(p => !m.used.includes(p.id)), pool = fresh.length ? fresh : lib; if (!fresh.length) m.used = []; pic = pool[Math.floor(Math.random() * pool.length)]; }
-      const pk = Memory.pickQuestions(pic.qs, c.lv, c.n), Q = pk.qs.map(q => Memory.buildQuestion(q, c.lv)), d = Memory.defaults(c.lv, pic.grade), gid = rid();
+      const pk = Memory.pickQuestions(qsOf(pic, mode), c.lv, c.n), Q = pk.qs.map(q => mode === 'judge' ? Memory.buildJudge(q) : Memory.buildQuestion(q, c.lv)), d = Memory.defaults(c.lv, pic.grade), gid = rid();
       if (pk.short) toast(`문제가 ${pk.short}개 모자라서 ${Q.length}문제로 해요`);
-      const G = { gid, pic: { id: pic.id, file: pic.file, title: pic.title }, lv: +c.lv, hearts: +c.hearts, sec: c.sec === 'auto' ? d.sec : +c.sec, look: c.look === 'auto' ? d.look : +c.look,
+      const G = { gid, mode, pic: { id: pic.id, file: pic.file, title: pic.title }, lv: +c.lv, hearts: +c.hearts, sec: c.sec === 'auto' ? d.sec : +c.sec, look: c.look === 'auto' ? d.look : +c.look,
         meet: c.meet === 'auto' ? d.meet : c.meet, meetSec: +c.meetSec, ph: 'ready', until: 0, T: {}, rev: false, rk: null };
       m.used = [...new Set([...m.used, pic.id])];
       room.gs = JSON.stringify(G);
@@ -357,7 +376,7 @@
     } });
 
     // ───────────── 선생님: 대기실 ─────────────
-    const readCfg = () => ({ pic: $('cPic').value, lv: +$('cLv').value, n: +$('cN').value, hearts: +$('cH').value, sec: $('cSec').value === 'auto' ? 'auto' : +$('cSec').value,
+    const readCfg = () => ({ mode: $('cMode').value, pic: $('cPic').value, lv: +$('cLv').value, n: +$('cN').value, hearts: +$('cH').value, sec: $('cSec').value === 'auto' ? 'auto' : +$('cSec').value,
       look: $('cLook').value === 'auto' ? 'auto' : +$('cLook').value, meet: $('cMeet').value, meetSec: +$('cMS').value });
     const hostLobby = { id: 'hostLobby', lib: null,
       build() {
@@ -371,11 +390,11 @@
         loadLib().then(lib => {
           if (curKey !== 'hostLobby') return;
           this.lib = lib; const c = cfg();
-          $('cfgbox').innerHTML = `<label><span>그림</span><select id="cPic">${picOpts(lib, c.pic)}</select></label><label><span>문제 난이도</span><select id="cLv">${opts(SEL.lv, c.lv)}</select></label>
-            <label><span>문제 수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label><span>모둠 하트</span><select id="cH">${opts(SEL.hearts, c.hearts)}</select></label>
+          $('cfgbox').innerHTML = `<label><span>진행 방식</span><select id="cMode">${opts(SEL.mode, c.mode)}</select></label><label><span>그림</span><select id="cPic">${picOpts(lib, c.pic, c.mode)}</select></label><label><span>문제 난이도</span><select id="cLv">${opts(SEL.lv, c.lv)}</select></label>
+            <label><span>문제 수</span><select id="cN">${opts(SEL.n, c.n)}</select></label><label id="lH"><span>모둠 하트</span><select id="cH">${opts(SEL.hearts, c.hearts)}</select></label>
             <label><span>문제당 시간</span><select id="cSec">${opts(SEL.sec, c.sec)}</select></label><label><span>그림 보는 시간</span><select id="cLook">${opts(SEL.look, c.look)}</select></label>
             <label><span>회의 방식</span><select id="cMeet">${opts(SEL.meet, c.meet)}</select></label><label><span>회의 시간</span><select id="cMS">${opts(SEL.meetSec, c.meetSec)}</select></label>`;
-          ['cPic', 'cLv', 'cN', 'cH', 'cSec', 'cLook', 'cMeet', 'cMS'].forEach(id => { $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); this.refresh(); }; });
+          ['cMode', 'cPic', 'cLv', 'cN', 'cH', 'cSec', 'cLook', 'cMeet', 'cMS'].forEach(id => { $(id).onchange = () => { if (id === 'cMode') $('cPic').innerHTML = picOpts(lib, 'random', $('cMode').value); const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); this.refresh(); }; });
           this.refresh();
         });
       },
@@ -390,7 +409,7 @@
         }
         $('info').textContent = ids.length ? '' : '학생이 QR을 찍고 들어오면 여기에 모둠이 나타나요.';
         $('tot').innerHTML = totHtml(meta().tot);
-        if (this.lib) { $('hint').textContent = hintOf(cfg(), this.lib); $('start').disabled = !ids.length || !this.lib.length; }
+        if (this.lib) { const c = cfg(); $('hint').textContent = hintOf(c, this.lib); $('start').disabled = !ids.length || !forMode(this.lib, c.mode).length; if ($('lH')) $('lH').hidden = c.mode === 'judge'; }
       } };
 
     // ───────────── 선생님: 진행 화면 ─────────────
@@ -402,21 +421,27 @@
         const sig = [room.gs, JSON.stringify(Object.values(players()).map(p => p.name)), showAns, room.meta].join('|');
         if (sig === this.sig) return; this.sig = sig;
         const T = G.T || {}, ids = Object.keys(players()), total = Q ? Q.length : 0;
-        const PH = { ready: '준비됐어요', look: 'TV에 그림이 나와요', meet: '작전 회의', solve: '문제 풀이 중', end: '끝났어요' };
+        const PH = { ready: '준비됐어요', look: 'TV에 그림이 나와요', meet: '작전 회의', solve: '문제 풀이 중', jq: '선생님 판정 중', end: '끝났어요' };
+        const judge = G.mode === 'judge', mk = judge ? ((G.M || [])[G.qi] || {}) : {}, jok = judge ? Memory.judgeOk(G.M, ids) : {};
         let ctl = '';
         if (G.ph === 'ready') ctl = `<button class="go big" id="look">그림 보여 주기 (${G.look}초)</button><button class="warn" id="end0">게임 끝내기</button>`;
         else if (G.ph === 'look') ctl = '<button class="go" id="skip">그림 끝내기</button><button id="plus">+30초</button>';
         else if (G.ph === 'meet') ctl = '<button class="go" id="skip">회의 끝내고 문제 시작</button><button id="plus">+30초</button>';
         else if (G.ph === 'solve') ctl = '<button class="go" id="fin">마치고 순위 내기</button>';
+        else if (G.ph === 'jq') ctl = `${G.rev ? '' : '<button class="go" id="jrev">정답 공개 (TV)</button>'}<button class="${G.rev ? 'go' : ''}" id="jnext">${G.qi + 1 >= total ? '마지막 문제 끝내고 순위 내기' : '다음 문제'}</button><button class="warn" id="jfin">지금 마치고 순위 내기</button>`;
         else ctl = `<button class="go big" id="rev">${G.rev ? '정답 숨기기' : '정답 띄우기'}</button><button id="again">다시 하기 (같은 모둠)</button><button id="lobby">대기실로 (설정 바꾸기)</button><button class="warn" id="close2">방 닫기</button>`;
         const rows = G.ph === 'end' && G.rk ? G.rk : Memory.rank(rowsOf(G, T));
         let tbl = '';
-        if (G.ph === 'solve' || G.ph === 'end') {
-          tbl = G.ph === 'end' ? rankHtml(rows) + totHtml(meta().tot)
+        if (G.ph === 'jq') {
+          const q = Q && Q[G.qi];
+          tbl = `<h2 class="qt">문제 ${G.qi + 1} / ${total}. ${q ? esc(q.t) : ''}</h2><div class="banner ok">정답 (선생님만 봐요): ${q ? esc(q.ans) : ''}</div>
+            <table class="tb"><tr><th>모둠</th><th>맞힌 문제</th><th>이번 문제 판정</th></tr>${ids.map(p => `<tr><td>${esc(nameOf(p))}</td><td>${jok[p] || 0} / ${total}</td><td><button class="${mk[p] === 1 ? 'go' : ''}" data-jp="${esc(p)}" data-jv="1" aria-label="${esc(nameOf(p))} 맞음">○ 맞음</button> <button class="${mk[p] === 0 ? 'warn' : ''}" data-jp="${esc(p)}" data-jv="0" aria-label="${esc(nameOf(p))} 틀림">× 틀림</button></td></tr>`).join('')}</table>`;
+        } else if (G.ph === 'solve' || G.ph === 'end') {
+          tbl = G.ph === 'end' ? rankHtml(rows, undefined, judge) + totHtml(meta().tot)
             : `<table class="tb"><tr><th>모둠</th><th>하트</th><th>맞힌 문제</th><th>지금</th><th>남은 시간</th></tr>${ids.map(p => { const t = T[p]; return t ? `<tr><td>${esc(nameOf(p))}</td><td class="hearts">${'♥'.repeat(Math.max(0, t.h))}</td><td><div class="bar"><i style="width:${total ? Math.round(t.ok / total * 100) : 0}%"></i></div>${t.ok} / ${total}</td><td>${t.done ? stateOf({ done: 1, h: t.h }) : (t.i + 1) + '번 문제'}</td><td class="timer" style="font-size:20px;text-align:left" data-dl="${t.done ? 0 : t.dl}"></td></tr>` : ''; }).join('')}</table>`;
         } else tbl = `<div class="chips">${ids.map(p => `<span class="chip">${esc(nameOf(p))}</span>`).join('')}</div>`;
         $('hp').innerHTML = `<section class="card"><div class="top"><span class="turn">${esc(G.pic.title)}</span><span class="turn mute">${PH[G.ph]}</span><span class="timer" data-dl="${G.until}"></span></div>
-          <p class="mute">난이도 ${LV[G.lv]} · ${total}문제 · 하트 ${G.hearts}개 · 문제당 ${G.sec}초 · 회의 ${G.meet === 'none' || !G.meetSec ? '없음' : (G.meet === 'paper' ? '종이 사용' : '말로만') + ' ' + G.meetSec + '초'}</p>
+          <p class="mute">난이도 ${LV[G.lv]} · ${total}문제 · ${judge ? '선생님 판정' : '하트 ' + G.hearts + '개'} · 문제당 ${G.sec}초 · 회의 ${G.meet === 'none' || !G.meetSec ? '없음' : (G.meet === 'paper' ? '종이 사용' : '말로만') + ' ' + G.meetSec + '초'}</p>
           <div class="row">${ctl}<button id="tv">TV 창 열기</button></div>${tbl}</section>
           ${Q ? `<section class="card"><details${showAns ? ' open' : ''} id="ad"><summary>문제와 정답 보기 (선생님만 봐요)</summary>${G.ph === 'ready' || G.ph === 'end' ? `<div class="pv"><img src="${picUrl(G.pic.file)}" alt="" style="max-height:30vh"></div>` : ''}${ansHtml(Q)}</details></section>` : ''}`;
         const on = (id, fn) => { const x = $(id); if (x) x.onclick = fn; };
@@ -427,6 +452,10 @@
         on('fin', () => { const g = gs(); if (g && confirm('아직 푸는 모둠이 있어요. 지금 마치고 순위를 낼까요?')) finish(g, g.T); });
         on('end0', async () => { if (confirm('게임을 끝낼까요?')) await store.update(R(code), { phase: 'lobby', gs: null, qs: null, subs: null }); });
         on('rev', () => { const g = gs(); if (g) push({ ...g, rev: !g.rev }); });
+        on('jrev', () => { const g = gs(); if (g && g.ph === 'jq') jReveal(g); });
+        on('jnext', () => { const g = gs(); if (g && g.ph === 'jq') jNext(g, total); });
+        on('jfin', () => { const g = gs(); if (g && g.ph === 'jq' && confirm('지금까지 판정한 결과로 순위를 낼까요?')) jFinish(g); });
+        $('hp').querySelectorAll('[data-jp]').forEach(b => { b.onclick = () => { const g = gs(); if (g && g.ph === 'jq') jMark(g, b.dataset.jp, +b.dataset.jv); }; });
         on('again', () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); }));
         on('lobby', () => store.update(R(code), { phase: 'lobby', gs: null, qs: null, subs: null }));
         on('close2', closeRoom);
@@ -441,13 +470,19 @@
       build() { this.sig = ''; app.innerHTML = '<section class="card"><div class="top"><b class="turn" id="who"></b></div><div id="act"></div></section>'; stopLocal = makeClock(nowS); },
       refresh() {
         const G = gs(), Q = Qs(); if (!G) return;
-        const T = G.T && G.T[pid], sig = [G.gid, G.ph, G.until, T ? JSON.stringify(T) : '', G.rk ? 1 : 0, Q ? 1 : 0, G.rev ? 1 : 0].join('|');
+        const T = G.T && G.T[pid], sig = [G.gid, G.ph, G.until, T ? JSON.stringify(T) : '', G.rk ? 1 : 0, Q ? 1 : 0, G.rev ? 1 : 0, G.qi, G.M ? JSON.stringify(G.M) : ''].join('|');
         $('who').textContent = nameOf(pid) + ' 모둠';
         if (sig === this.sig) return; this.sig = sig;
         const act = $('act');
         if (G.ph === 'ready') act.innerHTML = '<div class="banner">곧 시작해요</div><p class="mute" style="text-align:center">선생님 화면(TV)을 봐요.</p>';
         else if (G.ph === 'look') act.innerHTML = `<div class="banner">TV 화면의 그림을 잘 봐요</div><p style="text-align:center"><span class="timer" data-dl="${G.until}"></span></p><p class="mute" style="text-align:center">이 화면에는 그림이 안 나와요.</p>`;
         else if (G.ph === 'meet') act.innerHTML = `<div class="banner">작전 회의</div><p style="text-align:center"><span class="timer" data-dl="${G.until}"></span></p><p class="mute" style="text-align:center">${MEET[G.meet] || ''}</p>`;
+        else if (G.ph === 'jq') {
+          const q = Q && Q[G.qi], mk = ((G.M || [])[G.qi] || {})[pid], ok = Memory.judgeOk(G.M, [pid])[pid];
+          act.innerHTML = !q ? '<p class="mute">문제를 불러오는 중…</p>' : `<div class="top"><span class="turn">문제 ${G.qi + 1} / ${Q.length}</span><span class="timer" data-dl="${G.until}"></span></div>
+            <h2 class="qt">${esc(q.t)}</h2>${G.rev ? `<div class="banner ${mk === 1 ? 'ok' : mk === 0 ? 'bad' : ''}">${mk === 1 ? '○ 맞았어요!' : mk === 0 ? '× 아쉬워요' : '선생님이 판정하는 중이에요'}</div><p style="text-align:center">정답: <b>${esc(q.ans)}</b></p>` : '<p class="mute" style="text-align:center">모둠이 의논해서 말이나 종이로 답해요. 선생님이 판정해요.</p>'}
+            <p class="mute" style="text-align:center">지금까지 맞힌 문제 ${ok}개</p>`;
+        }
         else if (G.ph === 'solve') {
           if (!T || !Q) act.innerHTML = '<p class="mute">문제를 불러오는 중…</p>';
           else if (T.done) act.innerHTML = `<div class="banner ${T.h > 0 ? 'ok' : 'bad'}">${T.h > 0 ? '모두 풀었어요!' : '하트를 다 썼어요'}</div><p style="text-align:center">맞힌 문제 <b>${T.ok}</b> / ${Q.length}</p><p class="mute" style="text-align:center">다른 모둠이 끝날 때까지 기다려요.</p>`;
@@ -461,7 +496,7 @@
           }
         } else {
           const mine = (G.rk || []).find(r => r.pid === pid);
-          act.innerHTML = `<div class="banner ok">${mine ? mine.rank + '등!' : '끝났어요'}</div>${G.rk ? rankHtml(G.rk, pid) : ''}${totHtml(meta().tot)}${G.rev && Q ? `<h3>정답</h3>${ansHtml(Q)}` : ''}`;
+          act.innerHTML = `<div class="banner ok">${mine ? mine.rank + '등!' : '끝났어요'}</div>${G.rk ? rankHtml(G.rk, pid, G.mode === 'judge') : ''}${totHtml(meta().tot)}${G.rev && Q ? `<h3>정답</h3>${ansHtml(Q)}` : ''}`;
         }
       } };
 
@@ -504,11 +539,18 @@
       if (G.ph === 'ready') app.innerHTML = `<section class="card"><div class="banner">곧 시작해요</div><p class="mute" style="text-align:center">${Object.keys(players()).length}모둠이 준비했어요</p></section>`;
       else if (G.ph === 'look') app.innerHTML = `<section class="card"><div class="top"><b class="turn">그림을 잘 보고 기억해요</b><span class="timer" data-dl="${G.until}"></span></div><div class="pv"><img src="${picUrl(G.pic.file)}" alt="기억할 그림"></div></section>`;
       else if (G.ph === 'meet') app.innerHTML = `<section class="card" style="text-align:center"><div class="banner">작전 회의</div><p><span class="timer" data-dl="${G.until}"></span></p><p class="turn mute">${MEET[G.meet] || ''}</p></section>`;
+      else if (G.ph === 'jq') {
+        const q = Q && Q[G.qi], ids = Object.keys(players()), ok = Memory.judgeOk(G.M, ids), mk = (G.M || [])[G.qi] || {};
+        const rows = Memory.rank(ids.map(p => ({ pid: p, name: nameOf(p), ok: ok[p], h: 0, done: true, fin: 0 })));
+        app.innerHTML = `<section class="card"><div class="top"><b class="turn">문제 ${G.qi + 1} / ${total}</b><span class="timer" data-dl="${G.until}"></span></div><h2 class="qt">${q ? esc(q.t) : ''}</h2>
+          ${G.rev && q ? `<div class="banner ok">정답: ${esc(q.ans)}</div>` : '<p class="mute" style="text-align:center">모둠이 의논해서 말이나 종이로 답해요</p>'}</section>
+          <section class="card"><table class="tb"><tr><th>등수</th><th>모둠</th><th>맞힌 문제</th>${G.rev ? '<th>이번 문제</th>' : ''}</tr>${rows.map(r => `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.ok} / ${total}</td>${G.rev ? `<td>${mk[r.pid] === 1 ? '○' : mk[r.pid] === 0 ? '×' : '-'}</td>` : ''}</tr>`).join('')}</table></section>`;
+      }
       else if (G.ph === 'solve') {
         const rows = Memory.rank(Object.keys(T).map(p => ({ pid: p, name: nameOf(p), ok: T[p].ok, h: T[p].h, done: T[p].done, fin: T[p].fin })));
         app.innerHTML = `<section class="card"><div class="top"><b class="turn">문제를 풀어요</b><span class="mute">${total}문제</span></div><table class="tb"><tr><th>등수</th><th>모둠</th><th>하트</th><th>맞힌 문제</th><th></th></tr>${rows.map(r =>
           `<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td class="hearts">${'♥'.repeat(Math.max(0, r.h))}</td><td style="width:40%"><div class="bar"><i style="width:${total ? Math.round(r.ok / total * 100) : 0}%"></i></div></td><td class="mute">${r.ok} / ${total} ${r.done ? stateOf(r) : ''}</td></tr>`).join('')}</table></section>`;
-      } else app.innerHTML = `<section class="card"><div class="banner ok">결과</div>${G.rk ? rankHtml(G.rk) : ''}${totHtml(meta().tot)}</section>`
+      } else app.innerHTML = `<section class="card"><div class="banner ok">결과</div>${G.rk ? rankHtml(G.rk, undefined, G.mode === 'judge') : ''}${totHtml(meta().tot)}</section>`
         + (G.rev && Q ? `<section class="card"><h2>정답</h2><div class="grid2"><div class="pv"><img src="${picUrl(G.pic.file)}" alt="그림"></div><div>${ansHtml(Q)}</div></div></section>` : '');
     }
     for (const k of KEYS) store.on(R(code) + '/' + k, v => { room[k] = v; seen.add(k); paint(); });

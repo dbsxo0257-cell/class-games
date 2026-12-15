@@ -78,6 +78,7 @@ X 오답
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LV = Memory.LV, url = f => 'pictures/' + encodeURIComponent(f);
   const cnt = c => LV.map((l, i) => c[i] ? `${l} ${c[i]}` : '').filter(Boolean).join(' · ') || '문제 없음';
+  const modes = p => { const mc = p.qs.filter(Memory.isMc).length, jd = p.qs.filter(Memory.isJd).length; return `선생님 판정 ${jd}개 · 보기 고르기 ${mc}개`; };
   let pics = [], notes = [];
 
   function showDetail(p) {
@@ -85,15 +86,15 @@ X 오답
     const d = $('detail'); d.hidden = false;
     d.innerHTML = `<h2>${esc(p.title)} <span class="mute">(${esc(p.file)})</span></h2><div class="det"><img src="${url(p.file)}" alt="${esc(p.title)}">
       <div>${p.errors.length ? `<p class="bad">쓸 수 없어요: ${p.errors.map(esc).join(' / ')}</p>` : ''}${p.warns.length ? `<p class="mute">알림: ${p.warns.map(esc).join(' / ')}</p>` : ''}
-      <p class="mute">그림 등급 ${LV[p.grade]} · 문제 ${p.qs.length}개 (${cnt(p.counts)})</p>
-      ${p.qs.map((q, i) => `<div class="qa"><span class="lv">${i + 1}. [${LV[q.lv]}]</span>${esc(q.q)}<br><b class="ok">○ ${esc(q.a)}</b><div class="w">× ${q.w.map(esc).join(' · ')}</div></div>`).join('')}</div></div>`;
+      <p class="mute">그림 등급 ${LV[p.grade]} · 문제 ${p.qs.length}개 (${cnt(p.counts)}) · ${modes(p)}</p>
+      ${p.qs.map((q, i) => `<div class="qa"><span class="lv">${i + 1}. [${LV[q.lv]}]</span>${esc(q.q)}<br><b class="ok">○ ${esc(q.ans || q.a)}</b>${Memory.isMc(q) ? `<div class="w">보기: ${esc(q.a)} (정답) · ${q.w.map(esc).join(' · ')}</div>` : '<div class="w">보기 없음</div>'}</div>`).join('')}</div></div>`;
     d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function paint() {
     const ok = pics.filter(p => !p.errors.length && p.qs.length).length;
     $('cnt').textContent = pics.length ? `(${pics.length}장 중 ${ok}장 쓸 수 있어요)` : '';
     $('grid').innerHTML = pics.length ? pics.map(p => `<button class="pic" data-id="${esc(p.id)}"><img loading="lazy" src="${url(p.file)}" alt=""><b>${esc(p.title)}</b>
-      <small class="${p.errors.length ? 'bad' : ''}">${p.errors.length ? '쓸 수 없어요: ' + esc(p.errors[0]) : `등급 ${LV[p.grade]} · 문제 ${p.qs.length}개`}</small>${p.errors.length ? '' : `<small>${cnt(p.counts)}</small>`}${p.warns.length ? '<small>알림 ' + p.warns.length + '개</small>' : ''}</button>`).join('')
+      <small class="${p.errors.length ? 'bad' : ''}">${p.errors.length ? '쓸 수 없어요: ' + esc(p.errors[0]) : `등급 ${LV[p.grade]} · 문제 ${p.qs.length}개`}</small>${p.errors.length ? '' : `<small>${cnt(p.counts)}</small><small>${modes(p)}</small>`}${p.warns.length ? '<small>알림 ' + p.warns.length + '개</small>' : ''}</button>`).join('')
       : '<p class="mute">아직 그림이 없어요. 위의 "그림 넣는 법"을 따라 넣어 주세요.</p>';
     if (notes.length) $('grid').insertAdjacentHTML('beforeend', `<p class="mute" style="grid-column:1/-1">${notes.map(esc).join('<br>')}</p>`);
     document.querySelectorAll('.pic').forEach(b => { b.onclick = () => showDetail(pics.find(p => p.id === b.dataset.id)); });
@@ -108,7 +109,7 @@ X 오답
   function check() {
     const r = Memory.parseTxt(ta.value);
     $('chk').innerHTML = !ta.value.trim() ? '<span class="mute">아직 아무것도 안 썼어요.</span>'
-      : (r.errors.length ? `<span class="bad">고칠 곳 ${r.errors.length}개: ${r.errors.slice(0, 4).map(esc).join(' / ')}</span>` : `<span class="ok">문제 ${r.qs.length}개 (${cnt(Memory.countByLevel(r.qs))}) 쓸 수 있어요.</span>`)
+      : (r.errors.length ? `<span class="bad">고칠 곳 ${r.errors.length}개: ${r.errors.slice(0, 4).map(esc).join(' / ')}</span>` : `<span class="ok">문제 ${r.qs.length}개 (${cnt(Memory.countByLevel(r.qs))}) 쓸 수 있어요. 보기 ${r.qs.filter(Memory.isMc).length}개</span>`)
         + (r.warns.length ? `<br><span class="mute">알림: ${r.warns.slice(0, 3).map(esc).join(' / ')}</span>` : '');
   }
   ta.oninput = check;
