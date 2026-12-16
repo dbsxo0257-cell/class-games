@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="shared/theme.css">
 <style>
   /* 목록 화면: 검은 바탕 + 도트 그림 + 원색 다섯 가지. 게임마다 색 하나를 받는다 */
-  :root { --P: #FF4FA3; --B: #2FA4FF; --G: #2EDB6E; --Y: #FFD21F; --O: #FF8A1F; --R: #FF4A3D; --V: #A06BFF; --C: #38E1E1; --W: #FFFFFF; --K: #3A3A3A; }
+  :root { --P: #FF4FA3; --B: #2FA4FF; --G: #2EDB6E; --Y: #FFD21F; --O: #FF8A1F; --R: #FF4A3D; --V: #A06BFF; --C: #38E1E1; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
   main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 72px; }
@@ -102,8 +102,8 @@
   // 글자 도트(5x7)
   const FONT = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], '!': ['#', '#', '#', '#', '#', '.', '#'] };
   const LC = ['#FF4FA3', '#2FA4FF', '#2EDB6E', '#FFD21F', '#FF8A1F', '#38E1E1', '#fff'];
-  const word = (s, color, dx, dy) => { let x = 0, out = '', n = 0; for (const ch of s) { if (ch === ' ') { x += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') out += `<rect x="${x + i + dx}" y="${y + dy}" width="1.02" height="1.02" fill="${LC[n % LC.length]}"/>`; })); x += g[0].length + 1; n++; } return out; };
-  document.getElementById('logo').innerHTML = `<svg viewBox="0 0 40 7" shape-rendering="crispEdges" aria-hidden="true">${word('GAME ON!', '#fff', 0, 0)}</svg>`;
+  const word = (s, dx, dy) => { let x = 0, out = '', n = 0; for (const ch of s) { if (ch === ' ') { x += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') out += `<rect x="${x + i + dx}" y="${y + dy}" width="1.02" height="1.02" fill="${LC[n % LC.length]}"/>`; })); x += g[0].length + 1; n++; } return out; };
+  document.getElementById('logo').innerHTML = `<svg viewBox="0 0 40 7" shape-rendering="crispEdges" aria-hidden="true">${word('GAME ON!', 0, 0)}</svg>`;
   // 철골 띠
   const girder = (id, c1, c2) => { const el = document.getElementById(id); el.innerHTML = `<defs><pattern id="${id}p" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 1H24M0 15H24" stroke="${c1}" stroke-width="2"/><path d="M0 15L12 1L24 15" stroke="${c2}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="16" fill="url(#${id}p)"/>`; };
   girder('g1', COL.B, COL.P); girder('g2', COL.G, COL.Y);
@@ -113,16 +113,17 @@
     ['jelly', 3, 22, 40, 1], ['pyramid', 11, 24, 52, 1], ['racket', 86, 20, 38, 1], ['apple', 86, 30, 40, 1], ['cheese', 92, 31, 46, 1], ['note', 95, 14, 22, 1],
     ['morris', 2, 42, 52, 1], ['ghost', 12, 40, 44, 1], ['coin', 90, 42, 46, 1], ['spark', 4, 56, 28, 1],
     ['crown', 2, 62, 52, 1], ['robot', 9, 64, 40, 1], ['baseball', 91, 62, 46, 1], ['burger', 85, 70, 50, 1],
-    ['ghost', 24, 15, 40, 2], ['star', 42, 15, 26, 2], ['robot', 56, 14, 36, 2], ['spark', 30, 70, 28, 2], ['ghost', 24, 15, 40, 2], ['star', 42, 15, 26, 2], ['robot', 56, 14, 36, 2], ['spark', 30, 70, 28, 2], ['star', 5, 82, 24, 0], ['pad', 11, 85, 60, 1], ['scale', 22, 82, 48, 0], ['fish', 32, 88, 50, 2], ['phone', 44, 86, 44, 0], ['drink', 54, 80, 30, 2], ['color', 62, 84, 44, 0], ['flag', 72, 82, 40, 2], ['heart', 82, 90, 30, 0], ['note', 90, 84, 26, 2]];
+    ['ghost', 24, 15, 40, 2], ['star', 42, 15, 26, 2], ['robot', 56, 14, 36, 2], ['spark', 30, 70, 28, 2], ['star', 5, 82, 24, 0], ['pad', 11, 85, 60, 1], ['scale', 22, 82, 48, 0], ['fish', 32, 88, 50, 2], ['phone', 44, 86, 44, 0], ['drink', 54, 80, 30, 2], ['color', 62, 84, 44, 0], ['flag', 72, 82, 40, 2], ['heart', 82, 90, 30, 0], ['note', 90, 84, 26, 2]];
   // 철골 발판 [가로%, 세로%, 폭%, 색, 등급]
   const PLAT = [[2, 11, 28, 'B', 0], [68, 12, 30, 'P', 0], [1, 49, 15, 'G', 1], [84, 49, 14, 'P', 1], [1, 73, 16, 'Y', 1], [84, 77, 14, 'B', 1]];
   const plat = (x, y, w, c, t, i) => `<svg class="plat t${t}" style="left:${x}%;top:${y}%;width:${w}%" height="14" aria-hidden="true"><defs><pattern id="pl${i}" width="20" height="14" patternUnits="userSpaceOnUse"><path d="M0 1H20M0 13H20" stroke="${COL[c]}" stroke-width="2"/><path d="M0 13L10 1L20 13" stroke="${COL[c]}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="14" fill="url(#pl${i})"/></svg>`;
   document.getElementById('hero').insertAdjacentHTML('afterbegin', PLAT.map((p, i) => plat(...p.slice(0, 5), i)).join('') + SCATTER.map(([k, x, y, w, t]) => sprite(SPR[k], `class="sprite t${t}" style="left:${x}%;top:${y}%;width:${Math.round(w * 1.4)}px"`)).join(''));
-  const ORDER = ['P', 'B', 'G', 'Y', 'O', 'V', 'C', 'R'];
+  // 카드 색은 게임 폴더에 붙인다(게임을 더하거나 순서를 바꿔도 색이 안 바뀐다). 새 게임은 아래에 한 줄 추가
+  const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C' };
   const tags = m => `<div class="tags">${String(m || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('')}</div>`;
   document.getElementById('count').textContent = `게임 ${GAMES.length}개`;
   document.getElementById('list').innerHTML = GAMES.map((g, i) => {
-    const folder = (g.path.match(/games\/([^/]+)\//) || [])[1], c = ORDER[i % ORDER.length];
+    const folder = (g.path.match(/games\/([^/]+)\//) || [])[1], c = CARD[folder] || 'P';
     return `<a class="game" style="--c:${COL[c]}" href="${esc(g.path)}">
       <div class="head">${sprite(SPR[KEY[folder]] || SPR.heart)}<h2>${esc(g.title)}</h2></div>
       <p>${esc(g.desc)}</p>${tags(g.modes)}</a>`;
