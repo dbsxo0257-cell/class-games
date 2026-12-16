@@ -258,9 +258,9 @@
     const Qs = () => { const x = json(room.qs, null), G = gs(); return x && G && x.gid === G.gid ? x.Q : null; };
     const nowS = () => store.now();
 
-    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function detach() { Room.qrToggle(null); unsubs.forEach(f => f()); unsubs = []; }
     function attach(c) {
-      code = c; room = {}; seen = new Set(); curKey = null; detach();
+      code = c; room = {}; seen = new Set(); curKey = null; detach(); if (role === 'host') Room.qrToggle(c);
       for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
       if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
     }
@@ -382,9 +382,9 @@
     const hostLobby = { id: 'hostLobby', lib: null,
       build() {
         this.lib = null; this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start" disabled>게임 시작</button><button class="go" id="tv" title="프로젝터에 띄워요. 그림과 순위가 나와요.">TV 창 열기</button><button class="warn" id="close">방 닫기</button></div><p class="hint" id="hint"></p></section>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2><div id="cfgbox"><p class="mute">그림 목록을 불러오는 중…</p></div></section></div>
-          <section class="card"><h2>참가한 모둠 <span id="cnt" class="mute"></span></h2><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;
+          <section class="card">${Room.whoHead('참가한 모둠', { startOff: true, extra: `<button type="button" id="tv" title="프로젝터에 띄워요. 그림과 순위가 나와요.">TV 창 열기</button>` })}<p class="hint" id="hint"></p><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;
         Start.fold($('cfgCard'));
         $('tv').onclick = openTv; $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });

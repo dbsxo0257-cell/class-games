@@ -60,6 +60,23 @@
     return { code: c, pid, name: nm };
   }
 
-  root.Room = { CODE_RE, newCode, paramCode, linkFor, qr, create, join, clean };
+  // ── 방 대기실 공통 틀 ──
+  // 참가한 학생 제목줄: 오른쪽에 시작·방 닫기 버튼(모든 게임 같은 크기·같은 자리). extra는 그 앞에 더 놓을 버튼 HTML
+  const whoHead = (title, o = {}) => `<div class="whohead"><h2>${title} <span id="cnt" class="mute"></span></h2><div class="whoact">${o.extra || ''}<button type="button" class="go" id="${o.startId || 'start'}"${o.startOff ? ' disabled' : ''}>${o.startText || '게임 시작'}</button><button type="button" class="warn" id="${o.closeId || 'close'}">방 닫기</button></div></div>`;
+
+  // 시작한 뒤에도 선생님이 학생 입장 QR을 띄우고 숨기는 버튼. code가 null이면 없앤다(방을 나갈 때)
+  function qrToggle(code) {
+    const d = root.document; if (!d) return;
+    d.querySelectorAll('.qrfab, .qrpop').forEach(n => n.remove());
+    if (!code) return;
+    const pop = d.createElement('div'); pop.className = 'qrpop'; pop.hidden = true;
+    pop.innerHTML = `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${qr(linkFor(code))}</div>`;
+    const b = d.createElement('button'); b.type = 'button'; b.className = 'qrfab'; b.textContent = 'QR 보기'; b.setAttribute('aria-expanded', 'false');
+    const set = on => { pop.hidden = !on; b.textContent = on ? 'QR 숨기기' : 'QR 보기'; b.setAttribute('aria-expanded', String(on)); };
+    b.onclick = () => set(pop.hidden); pop.onclick = () => set(false);
+    d.body.append(pop, b);
+  }
+
+  root.Room = { CODE_RE, newCode, paramCode, linkFor, qr, create, join, clean, whoHead, qrToggle };
   if (typeof module !== 'undefined') module.exports = root.Room;
 })(globalThis);

@@ -76,7 +76,7 @@ table.tb td, table.prog td, .ttab td { padding-top: 8px; padding-bottom: 8px; bo
 table td.num, table th.num { text-align: right; }
 [hidden] { display: none !important; }
 /* 바둑판 게임의 첫 화면도 다른 게임 머리글과 같은 폭·같은 줄 배치로 */
-#start { max-width: 1100px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+div#start { max-width: 1100px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 #start > h1 { margin: 0; font-size: 30px; }
 #start > #stBox { flex-basis: 100%; margin-top: 8px; }
 /* 방 대기실: 설정은 왼쪽, QR은 오른쪽 (QR 카드가 첫 칸이라 순서만 바꾼다) */

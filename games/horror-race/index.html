@@ -272,9 +272,9 @@
     const order = () => Object.keys(players()).sort((a, b) => (players()[a].t || 0) - (players()[b].t || 0));
     const chOf = p => { const c = players()[p] && players()[p].ch; return H.validCheer(c) ? c : null; };
 
-    function detach() { unsubs.forEach(f => f()); unsubs = []; }
+    function detach() { Room.qrToggle(null); unsubs.forEach(f => f()); unsubs = []; }
     function attach(c) {
-      code = c; room = {}; seen = new Set(); curKey = null; detach();
+      code = c; room = {}; seen = new Set(); curKey = null; detach(); if (role === 'host') Room.qrToggle(c);
       for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
       if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
     }
@@ -360,9 +360,9 @@
     const hostLobby = { id: 'hostLobby',
       build() {
         this.sig = '';
-        app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}<div class="row"><button class="go big" id="start">게임 시작</button><button class="warn" id="close">방 닫기</button></div><p class="mute" id="info"></p></section>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
-          <section class="card"><h2>참가한 학생 <span id="cnt" class="mute"></span></h2><p class="mute">✔ = 캐릭터를 고른 학생 (모두 골라야 시작)</p><div class="chips" id="pl"></div></section>${RULES}`;
+          <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><p class="mute">✔ = 캐릭터를 고른 학생 (모두 골라야 시작)</p><div class="chips" id="pl"></div></section>${RULES}`;
         Start.fold($('cfgCard'));
         for (const id of ['cS', 'cT', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;

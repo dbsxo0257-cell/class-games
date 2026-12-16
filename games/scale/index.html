@@ -73,6 +73,7 @@
   <h1>저울 연산</h1><span class="mute" id="sub"></span>
   <span id="mode"></span>
   <a href="#" id="home" hidden>처음으로</a>
+  <button type="button" class="hw-open" id="hwBtn">게임 방법</button>
 </header>
 <div id="howto" style="padding:0 20px"></div>
 <main id="app"></main>
@@ -128,6 +129,7 @@
   };
   const closeHow = () => { const h = $('howto'); if (h && h._hw) h._hw.stop(); };
   const toggleHow = () => { if (Howto.toggle($('howto'), HOW)) $('howto').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  $('hwBtn').onclick = toggleHow; // 헤더에 두어 메뉴·방 안·연습 어느 화면에서나 보인다
   const SOLO_HTML = `  <section id="setup" class="card">
     <h2>설정</h2>
     <div class="opt"><b>문제 수</b><div class="seg" data-k="count"></div></div>
@@ -162,7 +164,6 @@
     closeHow(); cleanup(); cleanup = () => {}; current = null;
     $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
     const add = Start.first(app, { onTest: testSolo, onRoom: roomMenu, onQr: qrMenu });
-    add('게임 방법', toggleHow);
     const saved = localStorage.getItem('scale-host-room');
     if (saved) ensureStore().then(st => st.get('rooms/' + saved + '/hostUid').then(u => {
       if (u !== st.uid || !$('stRow')) return;
@@ -308,9 +309,9 @@
   const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
 
   // ── 방 연결 ──
-  function detach() { unsubs.forEach(f => f()); unsubs = []; }
+  function detach() { Room.qrToggle(null); unsubs.forEach(f => f()); unsubs = []; }
   function attach(c) {
-    code = c; room = {}; seen = new Set(); curKey = null; detach();
+    code = c; room = {}; seen = new Set(); curKey = null; detach(); if (role === 'host') Room.qrToggle(c);
     for (const k of LISTEN) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
     if (role === 'host') unsubs.push(store.on(R(c) + '/subs/solo', v => { room.prog = v; schedule(); })); // 학생 혼자 풀기 진행 상황
   }
@@ -377,12 +378,10 @@
     id: 'hostSolo',
     build() {
       const c = cfg(), g = c.kind === 'group'; this.gsig = '';
-      app.innerHTML = `<div class="grid2 lobby"><section class="card"><h2>학생 입장</h2>${qrBox()}
-        <div class="row" style="margin-top:18px"><button class="go big" id="goBtn">게임 시작</button><button class="warn" id="close">방 닫기</button></div>
-        <p class="mute" id="goMsg" style="margin:8px 0 0"></p></section>
+      app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
         <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(c)}</section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
-        <section class="card"><h2>학생 진행 상황 <span id="cnt" class="mute"></span></h2><div id="prog"></div></section>`;
+        <section class="card">${Room.whoHead('학생 진행 상황', { startId: 'goBtn' })}<p class="mute" id="goMsg"></p><div id="prog"></div></section>`;
         Start.fold($('cfgCard'));
       $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
       for (const id of ['cCount', 'cLevel', 'cQ']) $(id).onchange = () => { const nc = readCfg(cfg().kind, cfg().gsize); room.cfg = nc; store.set(R(code) + '/cfg', nc); };

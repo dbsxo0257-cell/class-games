@@ -152,17 +152,17 @@
         ${opts.noMoveSec ? '' : sel('tSec', '수마다 시간', MOVE_SECS, cfg().moveSec)}
         ${opts.extra ? opts.extra.html : ''}
         </div></section>
-        <section class="tcard" id="tDyn"></section></div>
-        <div class="tright"><section class="tcard"><h2>학생 입장</h2><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div>
-        <div class="tbtns" id="tAct"></div></section></div></div>`;
+        </div>
+        <div class="tright"><section class="tcard qrcard"><div class="tqr" role="img" aria-label="학생 입장 QR 코드">${root.Room.qr(root.Room.linkFor(code))}</div></section></div>
+        <section class="tcard" id="tDyn"></section></div>`;
     const dynHtml = () => {
       const ps = Object.values(room.players || {});
-      return `<h2>참가한 학생 ${ps.length}명</h2>
+      return `<div class="whohead"><h2>참가한 학생 ${ps.length}명</h2><div class="whoact">${actHtml()}</div></div>
         <div class="tnames">${ps.map(p => `<span>${esc(p.name)}</span>`).join('') || '<em class="tmute">아직 없어요</em>'}</div>`;
     };
     const actHtml = () => { // 시작·방 닫기는 다른 게임처럼 QR 카드에 둔다
       const n = Object.keys(room.players || {}).length;
-      return `<button class="go" data-a="begin"${n < 2 ? ' disabled' : ''}>대회 시작 (${n < 2 ? '2명 이상 필요' : '대진 짜기'})</button><button data-a="close">방 닫기</button>`;
+      return `<button class="go" data-a="begin"${n < 2 ? ' disabled' : ''}>대회 시작 (${n < 2 ? '2명 이상 필요' : '대진 짜기'})</button><button class="warn" data-a="close">방 닫기</button>`;
     };
     function renderLobby() { // 설정 칸은 한 번만 그려서, 학생이 들어와도 고르던 목록이 닫히지 않게 한다
       if (!el.querySelector('#tCfg')) {
@@ -171,7 +171,7 @@
         fb.onclick = () => { const f = el.querySelector('#tCfg').classList.toggle('folded'); fb.textContent = f ? '펼치기' : '접기'; fb.setAttribute('aria-expanded', String(!f)); };
         if (opts.extra && opts.extra.write) opts.extra.write(room.cfg || {});
       }
-      el.querySelector('#tDyn').innerHTML = dynHtml(); el.querySelector('#tAct').innerHTML = actHtml();
+      el.querySelector('#tDyn').innerHTML = dynHtml();
     }
     el.onchange = e => {
       if (!room || room.phase !== 'lobby' || !e.target.closest('#tCfg')) return;
@@ -238,7 +238,7 @@
     const off = store.on(R, r => {
       if (stopped) return;
       room = r;
-      if (!room) { opts.onClose(); return; }
+      if (!room) { root.Room.qrToggle(null); opts.onClose(); return; }
       if (opts.onRoom) opts.onRoom(room);
       T = room.tour ? JSON.parse(room.tour) : null;
       if (room.matches === undefined) room.matches = null;
@@ -246,7 +246,8 @@
       render();
     });
     const timer = setInterval(tick, 500);
-    return { stop() { stopped = true; off(); clearInterval(timer); } };
+    root.Room.qrToggle(code); // 대회를 시작한 뒤에도 QR 보기 버튼으로 학생 입장 QR을 띄운다
+    return { stop() { stopped = true; off(); clearInterval(timer); root.Room.qrToggle(null); } };
   }
 
   // ───────────── 학생: 내 판 따라가기 ─────────────

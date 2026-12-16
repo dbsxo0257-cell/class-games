@@ -92,9 +92,10 @@
 <script src="pieces.js"></script>
 <script src="scenes.js"></script>
 <script>
-  // 첫 화면(테스트/방 만들기 선택)과 게임 화면 두 곳에 "게임 방법"을 단다
+  // 첫 화면(테스트/방 만들기 선택)·게임 화면·대회 화면 세 곳에 "게임 방법"을 단다
   Howto.install(HOW, { into: document.getElementById("start"), before: document.getElementById("stBox"), hostBefore: document.getElementById("stBox") });
   Howto.install(HOW, { into: document.querySelector("#rules").parentNode, before: document.getElementById("rules"), hostBefore: document.querySelector("aside h1") });
+  Howto.install(HOW, { into: document.getElementById("tour"), before: document.getElementById("tBody"), hostBefore: document.getElementById("tBody") });
 </script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>

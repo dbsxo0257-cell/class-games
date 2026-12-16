@@ -6,7 +6,7 @@ header > a, #start > a, #tour a.tback, #home { padding: 0; color: var(--mute); b
 header > a:hover, #start > a:hover, #tour a.tback:hover, #home:hover { color: var(--ink); background: none; }
 header h1, #start > h1 { font-size: 32px; }
 /* 게임 방법: 알약 */
-.hw-btn, header button, #stRow button { padding: 6px 18px; font-size: 16px; color: var(--ink); background: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 999px; box-shadow: none; }
+.hw-btn, .hw-open, header button, #stRow button { padding: 6px 18px; font-size: 16px; color: var(--ink); background: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 999px; box-shadow: none; }
 header button:hover:not(:disabled), #stRow button:hover:not(:disabled) { background: none; border-color: var(--c); }
 header button:active:not(:disabled), #stRow button:active:not(:disabled) { transform: none; box-shadow: none; }
 /* 메뉴 카드 */
@@ -24,3 +24,18 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .st-choice.st-soon { border-style: solid; opacity: .5; }
 .st-wrap h2 { font-size: 28px; }
 @media (prefers-reduced-motion: reduce) { .st-choice:hover:not(.st-soon), .st-choice:focus-visible { transform: none; } }
+/* 방 대기실 공통 틀: QR 카드는 QR만, 시작·방 닫기는 참가한 학생 제목줄 오른쪽(모든 게임 같은 크기). 시작한 뒤의 QR은 오른쪽 아래 버튼으로 띄우고 숨긴다 */
+.qrcard { display: grid; place-items: center; }
+.qrcard .qr, .qrcard .tqr { margin: 0; width: min(100%, 300px); }
+.whohead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.whohead h2 { margin: 0; }
+.whoact { display: flex; gap: 8px; flex-wrap: wrap; }
+.whoact button { min-width: 112px; min-height: 44px; padding: 0 16px; font-size: 17px; }
+body:has(.qrcard) .qrfab { display: none; } /* 대기실에는 QR이 이미 보이니 버튼은 시작한 뒤에만 */
+.qrfab { position: fixed; right: 16px; bottom: 16px; z-index: 60; min-height: 44px; padding: 0 18px; font-size: 16px; }
+.qrpop { position: fixed; inset: 0; z-index: 59; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .82); }
+.qrpop[hidden] { display: none; }
+.qrpop .qr { width: min(80vw, 62vh, 460px); margin: 0; }
+/* 처음으로 버튼은 쓰지 않는다(나가는 길은 ← 게임 목록·방 닫기). 대회 화면에도 게임 방법 버튼 */
+#home, #toStart, #tBack, #stQrBack, .st-row:has(> #stQrBack) { display: none !important; }
+#tour > .hw-open { display: block; margin: 12px 20px 0 auto; }
