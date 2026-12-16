@@ -12,14 +12,12 @@
   body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
   main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 72px; }
   .girder { display: block; width: 100%; height: 16px; }
-  .hero { position: relative; min-height: 640px; display: grid; place-items: center; text-align: center; }
-  .hero svg.sprite, .hero svg.plat { position: absolute; pointer-events: none; }
-  @media (max-width: 1000px) { .hero svg.t1 { display: none; } }
-  @media (max-width: 640px) { .hero svg.t2 { display: none; } }
-  .title { position: relative; z-index: 1; }
-  .title svg { width: min(86vw, 700px); height: auto; display: block; margin: 0 auto; }
-  .title h1 { margin: 20px 0 0; font: 400 clamp(32px, 6vw, 48px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); color: #fff; text-shadow: none; }
-  .title p { margin: 8px 0 0; font-size: 20px; color: #BDBDBD; }
+  .hero { position: relative; min-height: min(78vh, 720px); }
+  .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .hero h1 { position: absolute; left: 0; top: 16px; margin: 0; font: 400 clamp(22px, 3vw, 28px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); color: #fff; text-shadow: none; }
+  .hero .sub { position: absolute; right: 0; top: 18px; margin: 0; max-width: 48%; text-align: right; font-size: 18px; color: #BDBDBD; }
+  .hero .down { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 6px 16px; font-size: 28px; line-height: 1; color: #BDBDBD; text-decoration: none; }
+  .hero .down:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .count { display: flex; justify-content: space-between; margin: 20px 0 16px; font-size: 18px; color: #BDBDBD; }
   #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
   a.game { --c: var(--P); display: block; padding: 18px; color: #fff; text-decoration: none; background: #0F0F0F; border: 3px solid var(--c); box-shadow: 6px 6px 0 var(--c); transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .12s ease-out; }
@@ -33,18 +31,17 @@
   a.game:hover p, a.game:focus-visible p, a.game:hover .tags i, a.game:focus-visible .tags i { color: #000; border-color: #000; }
   a.game:hover .head svg, a.game:focus-visible .head svg { background: #000; }
   a.game:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  @media (max-width: 640px) { main { padding: 12px 14px 56px; } .hero { min-height: 460px; } #list { grid-template-columns: 1fr; } .hero svg.sprite { opacity: .9; } }
+  @media (max-width: 640px) { main { padding: 12px 14px 56px; } .hero { min-height: 460px; } .hero .sub { font-size: 15px; } #list { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <svg class="girder" id="g1" aria-hidden="true"></svg>
   <section class="hero" id="hero">
-    <div class="title">
-      <div id="logo" role="img" aria-label="GAME ON"></div>
-      <h1>수업 게임</h1>
-      <p>하고 싶은 게임을 골라 보세요.</p>
-    </div>
+    <canvas id="dots" role="img" aria-label="GAME ON"></canvas>
+    <h1>수업 게임</h1>
+    <p class="sub">하고 싶은 게임을 골라 보세요.</p>
+    <a class="down" href="#g2" aria-label="게임 목록으로">↓</a>
   </section>
   <svg class="girder" id="g2" aria-hidden="true"></svg>
   <div class="count"><span id="count"></span></div>
@@ -102,22 +99,52 @@
   // 글자 도트(5x7)
   const FONT = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], '!': ['#', '#', '#', '#', '#', '.', '#'] };
   const LC = ['#FF4FA3', '#2FA4FF', '#2EDB6E', '#FFD21F', '#FF8A1F', '#38E1E1', '#fff'];
-  const word = (s, dx, dy) => { let x = 0, out = '', n = 0; for (const ch of s) { if (ch === ' ') { x += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') out += `<rect x="${x + i + dx}" y="${y + dy}" width="1.02" height="1.02" fill="${LC[n % LC.length]}"/>`; })); x += g[0].length + 1; n++; } return out; };
-  document.getElementById('logo').innerHTML = `<svg viewBox="0 0 40 7" shape-rendering="crispEdges" aria-hidden="true">${word('GAME ON!', 0, 0)}</svg>`;
   // 철골 띠
   const girder = (id, c1, c2) => { const el = document.getElementById(id); el.innerHTML = `<defs><pattern id="${id}p" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 1H24M0 15H24" stroke="${c1}" stroke-width="2"/><path d="M0 15L12 1L24 15" stroke="${c2}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="16" fill="url(#${id}p)"/>`; };
   girder('g1', COL.B, COL.P); girder('g2', COL.G, COL.Y);
-  // 히어로 가장자리에 흩뿌린 도트 그림 (가운데 제목은 비워 둠)
-  // [그림, 가로%, 세로%, 폭px, 등급] 등급 1은 1000px 아래에서, 2는 640px 아래에서 숨김. 가운데는 제목 자리라 비워 둔다
-  const SCATTER = [['heart', 3, 4, 34, 0], ['heart', 9, 4, 34, 2], ['star', 17, 6, 26, 0], ['boombox', 22, 3, 66, 2], ['rocket', 36, 2, 44, 0], ['omok', 47, 4, 76, 2], ['wheel', 60, 2, 56, 2], ['chili', 70, 4, 44, 0], ['alien', 84, 3, 54, 0], ['disco', 93, 5, 40, 2],
-    ['jelly', 3, 22, 40, 1], ['pyramid', 11, 24, 52, 1], ['racket', 86, 20, 38, 1], ['apple', 86, 30, 40, 1], ['cheese', 92, 31, 46, 1], ['note', 95, 14, 22, 1],
-    ['morris', 2, 42, 52, 1], ['ghost', 12, 40, 44, 1], ['coin', 90, 42, 46, 1], ['spark', 4, 56, 28, 1],
-    ['crown', 2, 62, 52, 1], ['robot', 9, 64, 40, 1], ['baseball', 91, 62, 46, 1], ['burger', 85, 70, 50, 1],
-    ['ghost', 24, 15, 40, 2], ['star', 42, 15, 26, 2], ['robot', 56, 14, 36, 2], ['spark', 30, 70, 28, 2], ['star', 5, 82, 24, 0], ['pad', 11, 85, 60, 1], ['scale', 22, 82, 48, 0], ['fish', 32, 88, 50, 2], ['phone', 44, 86, 44, 0], ['drink', 54, 80, 30, 2], ['color', 62, 84, 44, 0], ['flag', 72, 82, 40, 2], ['heart', 82, 90, 30, 0], ['note', 90, 84, 26, 2]];
-  // 철골 발판 [가로%, 세로%, 폭%, 색, 등급]
-  const PLAT = [[2, 11, 28, 'B', 0], [68, 12, 30, 'P', 0], [1, 49, 15, 'G', 1], [84, 49, 14, 'P', 1], [1, 73, 16, 'Y', 1], [84, 77, 14, 'B', 1]];
-  const plat = (x, y, w, c, t, i) => `<svg class="plat t${t}" style="left:${x}%;top:${y}%;width:${w}%" height="14" aria-hidden="true"><defs><pattern id="pl${i}" width="20" height="14" patternUnits="userSpaceOnUse"><path d="M0 1H20M0 13H20" stroke="${COL[c]}" stroke-width="2"/><path d="M0 13L10 1L20 13" stroke="${COL[c]}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="14" fill="url(#pl${i})"/></svg>`;
-  document.getElementById('hero').insertAdjacentHTML('afterbegin', PLAT.map((p, i) => plat(...p.slice(0, 5), i)).join('') + SCATTER.map(([k, x, y, w, t]) => sprite(SPR[k], `class="sprite t${t}" style="left:${x}%;top:${y}%;width:${Math.round(w * 1.4)}px"`)).join(''));
+  // 점들이 모여 GAME ON! 글자가 되고, 마우스·손가락에 흩어졌다 돌아온다
+  (() => {
+    const cv = document.getElementById('dots'), ctx = cv.getContext('2d'), hero = document.getElementById('hero');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cells = []; let cx = 0, nl = 0;
+    for (const ch of 'GAME ON!') { if (ch === ' ') { cx += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') cells.push([cx + i, y, nl]); })); cx += g[0].length + 1; nl++; }
+    const COLS = cx - 1; // 글자 전체 폭(칸)
+    let W = 0, H = 0, S = 0, OX = 0, OY = 0, mx = -1e4, my = -1e4, run = false, vis = true;
+    const per = innerWidth < 640 ? 14 : 34, N = cells.length * per;
+    const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), uu = new Float32Array(N), vv = new Float32Array(N), cc = new Uint8Array(N), ci = new Uint16Array(N);
+    for (let i = 0; i < N; i++) { const c = cells[(i / per) | 0]; ci[i] = (i / per) | 0; cc[i] = c[2]; uu[i] = Math.random(); vv[i] = Math.random(); }
+    const aim = () => { for (let i = 0; i < N; i++) { const c = cells[ci[i]]; tx[i] = OX + (c[0] + uu[i]) * S; ty[i] = OY + (c[1] + vv[i]) * S; } };
+    const size = () => {
+      const r = hero.getBoundingClientRect(), d = devicePixelRatio || 1, first = !W;
+      W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+      S = Math.min(W * 0.9 / COLS, H * 0.5 / 7); OX = (W - COLS * S) / 2; OY = (H - 7 * S) / 2; aim();
+      if (first) for (let i = 0; i < N; i++) { px[i] = Math.random() * W; py[i] = Math.random() * H; }
+      if (still) for (let i = 0; i < N; i++) { px[i] = tx[i]; py[i] = ty[i]; }
+      draw();
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, W, H); let last = -1;
+      for (let i = 0; i < N; i++) { if (cc[i] !== last) { last = cc[i]; ctx.fillStyle = LC[last]; } ctx.fillRect(px[i], py[i], 2, 2); }
+    };
+    const R = 90, R2 = R * R;
+    const tick = () => {
+      run = vis && !document.hidden;
+      if (!run) return;
+      for (let i = 0; i < N; i++) {
+        const dx = px[i] - mx, dy = py[i] - my, d2 = dx * dx + dy * dy;
+        if (d2 < R2 && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / R) * 3; vx[i] += dx / d * f; vy[i] += dy / d * f; }
+        vx[i] = (vx[i] + (tx[i] - px[i]) * 0.05) * 0.88; vy[i] = (vy[i] + (ty[i] - py[i]) * 0.05) * 0.88;
+        px[i] += vx[i]; py[i] += vy[i];
+      }
+      draw(); requestAnimationFrame(tick);
+    };
+    const wake = () => { if (!still && !run && vis && !document.hidden) { run = true; requestAnimationFrame(tick); } };
+    hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+    hero.addEventListener('pointerleave', () => { mx = my = -1e4; });
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; wake(); }).observe(hero);
+    document.addEventListener('visibilitychange', wake);
+    new ResizeObserver(size).observe(hero);
+  })();
   // 카드 색은 게임 폴더에 붙인다(게임을 더하거나 순서를 바꿔도 색이 안 바뀐다). 새 게임은 아래에 한 줄 추가
   const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C' };
   const tags = m => `<div class="tags">${String(m || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('')}</div>`;
