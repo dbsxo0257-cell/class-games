@@ -186,7 +186,7 @@
     a.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><canvas class="dcv" width="${SZ * 2}" height="${SZ * 2}" aria-hidden="true"></canvas><h3>${esc(g.title)}</h3>`;
     // 누르는 순간 포커스가 먼저 와서 idx를 바꾸므로, 가운데였는지는 누르기 전 상태로 판단한다(안 그러면 옆 카드가 가끔 바로 게임으로 들어감)
     let was = false; a.addEventListener('pointerdown', () => { was = i === idx; });
-    a.addEventListener('click', e => { if (dragged) { e.preventDefault(); return; } if (!(e.detail ? was : i === idx)) { e.preventDefault(); go(i); } });
+    a.addEventListener('click', e => { if (dragged) { e.preventDefault(); return; } if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); if (!(e.detail ? was : i === idx)) go(i); else $('open').click(); }); // 가운데 카드를 누르면 시작하기와 같은 점 전환
     a.addEventListener('focus', () => { if (i !== idx && a.matches(':focus-visible')) go(i); });
     stage.append(a); return a;
   });
@@ -326,8 +326,8 @@
 // 시작하기: 점이 처음 화면(GAME ON!)처럼 스프링으로 튀며 모여 그 게임 이름 글자가 된 뒤 게임으로 넘어간다.
 (() => {
   const cv = $('fx'), cx = cv.getContext('2d'), open = $('open'), DPR = Math.min(devicePixelRatio || 1, 2);
-  const HOLD = 1.0; // 이 시각에 글자가 완성돼 있어 게임으로 넘어간다(누르거나 키를 눌러 건너뛸 수 있다)
-  let P = [], W = 0, H = 0, t = 0, busy = false, last = 0, acc = 0;
+  // 점이 글자 자리에 거의 다 모이면(평균 오차 1.5px 미만) 0.4초 보여 준 뒤 게임으로 넘어간다. 늦어도 3.5초에는 넘어간다
+  let P = [], W = 0, H = 0, t = 0, busy = false, last = 0, acc = 0, err = 99, doneAt = 0;
   // 게임 이름을 화면 가운데에 그려서 글자 모양의 점 위치를 얻는다(최대 약 5200개)
   const targets = () => {
     const g = GAMES[idx], col = getComputedStyle(open).backgroundColor, out = [];
@@ -347,8 +347,9 @@
     P = targets().map(p => Object.assign(p, { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, dl: Math.random() * 0.25 }));
   };
   const step = () => {
-    t += 1 / 60;
-    for (const p of P) { if (t < p.dl) continue; p.vx = (p.vx + (p.tx - p.x) * 0.055) * 0.87; p.vy = (p.vy + (p.ty - p.y) * 0.055) * 0.87; p.x += p.vx; p.y += p.vy; }
+    t += 1 / 60; let e = 0, n = 0;
+    for (const p of P) { if (t < p.dl) continue; p.vx = (p.vx + (p.tx - p.x) * 0.055) * 0.87; p.vy = (p.vy + (p.ty - p.y) * 0.055) * 0.87; p.x += p.vx; p.y += p.vy; e += Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y); n++; }
+    err = n === P.length ? e / n : 99; // 아직 나타나지 않은 점이 있으면 미완성
   };
   const draw = () => {
     cx.clearRect(0, 0, W, H); cx.fillStyle = 'rgba(10,10,10,' + Math.min(1, t / 0.25) + ')'; cx.fillRect(0, 0, W, H); let lastC = '';
@@ -359,16 +360,17 @@
     e.preventDefault(); if (busy) return; busy = true;
     const href = open.href;
     if (reduce) { location.href = href; return; }
-    prep(); cv.classList.add('on'); last = performance.now();
+    t = 0; acc = 0; err = 99; doneAt = 0; prep(); cv.classList.add('on'); last = performance.now();
     let leaving = false; const leave = () => { if (leaving) return; leaving = true; location.href = href; };
-    addEventListener('pointerdown', leave, { once: true }); addEventListener('keydown', leave, { once: true });
+    setTimeout(() => { addEventListener('pointerdown', leave, { once: true }); addEventListener('keydown', leave, { once: true }); }, 500); // 누르거나 키를 눌러 건너뛰기(더블클릭에 바로 넘어가지 않게 0.5초 뒤부터)
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }, { once: true }); // 탭이 가려지면 rAF가 멈추므로 바로 이동
-    setTimeout(leave, (HOLD + 0.6) * 1000);
+    setTimeout(leave, 5000);
     const frame = now => {
       acc += Math.min(3, (now - last) / 16.667); last = now;
       while (acc >= 1) { step(); acc -= 1; }
       draw();
-      if (t < HOLD + 0.05) requestAnimationFrame(frame); else leave();
+      if (!doneAt && t > 0.6 && err < 1.5) doneAt = t;
+      if ((doneAt && t >= doneAt + 0.4) || t > 3.5) leave(); else requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
