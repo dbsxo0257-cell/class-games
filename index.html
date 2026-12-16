@@ -190,7 +190,7 @@
   const makeIcon = a => {
     const cv = a.querySelector('.dcv'), rows = rowsOf(a.dataset.k), ctx = cv.getContext('2d'); ctx.scale(2, 2);
     const w = Math.max(...rows.map(r => r.length)), h = rows.length, s = Math.min(ICON / w, ICON / h), ox = (SZ - w * s) / 2, oy = (SZ - h * s) / 2, P = [];
-    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: reduce ? tx : Math.random() * SZ, y: reduce ? ty : Math.random() * SZ, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: tx, y: ty, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
     const it = { cv, ctx, P, mx: -1e4, my: -1e4, vis: true }; a._it = it; items.push(it);
     a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), k = SZ / Math.min(r.width, r.height); it.mx = (e.clientX - r.left - (r.width - SZ / k) / 2) * k; it.my = (e.clientY - r.top - (r.height - SZ / k) / 2) * k; wake(); });
     a.addEventListener('pointerleave', () => { it.mx = it.my = -1e4; });
@@ -271,7 +271,7 @@
       a.setAttribute('aria-label', g.title); const k = (i * 7 + 3) % 11;
       a.style.setProperty('--d', (5 + k * 0.45).toFixed(2) + 's'); a.style.setProperty('--dl', '-' + (k * 0.9).toFixed(1) + 's'); a.style.setProperty('--dx', (k % 2 ? 3 : -3) + 'px'); a.style.setProperty('--dy', (4 + k % 3) + 'px'); a.style.setProperty('--r0', (-0.5 - k % 3 * 0.15) + 'deg'); a.style.setProperty('--r1', (0.5 + k % 3 * 0.15) + 'deg');
       a.innerHTML = `<span class="in"><span class="no"><em>${String(i + 1).padStart(2, '0')}.</em>${esc(g.title)}</span><span class="pic">${sprite(rowsOf(f))}</span></span>`;
-      a.addEventListener('click', e => { e.preventDefault(); if (moved > 6) return; go(i); toggle(false); });
+      a.addEventListener('click', e => { e.preventDefault(); if (moved > 6) return; go(i); $('open').click(); }); // 전체보기에서 카드를 누르면 시작하기와 같은 점 전환으로 그 게임으로 들어간다
       ov.append(a); tiles.push({ a, bx: c * CW, by: r * RH + RH * ((c * 0.382 + 0.1) % 1) });
     }
     place();
@@ -313,36 +313,52 @@
 </script>
 <canvas class="fx" id="fx" aria-hidden="true"></canvas>
 <script>
-// 시작하기: 그 게임 색 점들이 사방에서 날아와 화면을 덮은 뒤 게임으로 넘어간다(처음 화면의 점 입자와 같은 느낌).
+// 시작하기: 점이 처음 화면(GAME ON!)처럼 스프링으로 튀며 모여 그 게임 이름 글자가 된 뒤 게임으로 넘어간다.
 (() => {
-  const cv = $('fx'), cx = cv.getContext('2d'), open = $('open');
-  const S = 13, IN = 1.15, DPR = Math.min(devicePixelRatio || 1, 2);
-  let dots = [], W = 0, H = 0, color = '#fff', busy = false;
-  const ease = x => { x = Math.max(0, Math.min(1, x)); return 1 + 2 * Math.pow(x - 1, 3) + Math.pow(x - 1, 2); };
+  const cv = $('fx'), cx = cv.getContext('2d'), open = $('open'), DPR = Math.min(devicePixelRatio || 1, 2);
+  const HOLD = 1.55; // 이 시각에 글자가 완성돼 있어 게임으로 넘어간다
+  let P = [], W = 0, H = 0, t = 0, busy = false, last = 0, acc = 0;
+  // 게임 이름을 화면 가운데에 그려서 글자 모양의 점 위치를 얻는다(최대 약 5200개)
+  const targets = () => {
+    const g = GAMES[idx], col = getComputedStyle(open).backgroundColor, out = [];
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const c = o.getContext('2d');
+    const fam = getComputedStyle($('ttl')).fontFamily; let fs = 200; c.font = `400 ${fs}px ${fam}`;
+    fs = Math.min(fs * W * 0.84 / c.measureText(g.title).width, H * 0.22); c.font = `400 ${fs}px ${fam}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(g.title, W / 2, H / 2);
+    const d = c.getImageData(0, 0, W, H).data; let step = 3, pts;
+    for (;;) { pts = []; for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 128) pts.push([x, y]); if (pts.length <= 5200) break; step++; }
+    for (const [x, y] of pts) out.push({ tx: x + Math.random() * step, ty: y + Math.random() * step, c: col, z: 2.8 });
+    return out;
+  };
   const prep = () => {
     const Z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
-    W = innerWidth / Z; H = innerHeight / Z; dots = [];
+    W = Math.round(innerWidth / Z); H = Math.round(innerHeight / Z);
     cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    for (let y = -S / 2; y < H + S; y += S) for (let x = -S / 2 + (Math.round(y / S) % 2 ? S / 2 : 0); x < W + S; x += S)
-      dots.push({ x, y, sx: Math.random() * W * 1.7 - W * 0.35, sy: Math.random() * H * 1.7 - H * 0.35, dl: Math.random() * 0.42, du: 0.45 + Math.random() * 0.25 });
+    P = targets().map(p => Object.assign(p, { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, dl: Math.random() * 0.35 }));
   };
-  const draw = t => {
-    cx.clearRect(0, 0, W, H); cx.fillStyle = color;
-    for (const p of dots) {
-      const u = (t - p.dl) / p.du; if (u <= 0) continue;
-      const k = ease(u); cx.beginPath(); cx.arc(p.sx + (p.x - p.sx) * k, p.sy + (p.y - p.sy) * k, S * 0.78 * (0.16 + 0.84 * Math.pow(Math.min(1, u), 3)), 0, 6.2832); cx.fill();
-    }
+  const step = () => {
+    t += 1 / 60;
+    for (const p of P) { if (t < p.dl) continue; p.vx = (p.vx + (p.tx - p.x) * 0.055) * 0.87; p.vy = (p.vy + (p.ty - p.y) * 0.055) * 0.87; p.x += p.vx; p.y += p.vy; }
+  };
+  const draw = () => {
+    cx.clearRect(0, 0, W, H); cx.fillStyle = 'rgba(10,10,10,' + Math.min(1, t / 0.25) + ')'; cx.fillRect(0, 0, W, H); let lastC = '';
+    for (const p of P) { if (t < p.dl) continue; if (p.c !== lastC) { lastC = p.c; cx.fillStyle = lastC; } cx.fillRect(p.x, p.y, p.z, p.z); }
   };
   open.addEventListener('click', e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; // 새 탭 열기 등은 그대로
     e.preventDefault(); if (busy) return; busy = true;
     const href = open.href;
     if (reduce) { location.href = href; return; }
-    color = getComputedStyle(open).backgroundColor; prep(); cv.classList.add('on');
-    const t0 = performance.now(), step = now => { const t = (now - t0) / 1000; draw(t); if (t < IN + 0.1) requestAnimationFrame(step); else location.href = href; };
-    requestAnimationFrame(step);
+    prep(); cv.classList.add('on'); last = performance.now();
+    const frame = now => {
+      acc += Math.min(3, (now - last) / 16.667); last = now;
+      while (acc >= 1) { step(); acc -= 1; }
+      draw();
+      if (t < HOLD + 0.1) requestAnimationFrame(frame); else location.href = href;
+    };
+    requestAnimationFrame(frame);
   });
-  addEventListener('pageshow', e => { if (e.persisted) { cv.classList.remove('on'); busy = false; } }); // 뒤로 가기로 돌아오면 점을 치운다
+  addEventListener('pageshow', e => { if (e.persisted) { cv.classList.remove('on'); busy = false; t = 0; acc = 0; } }); // 뒤로 가기로 돌아오면 점을 치운다
 })();
 </script>
 </body>
