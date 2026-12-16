@@ -18,4 +18,5 @@ const GAMES = [
   { title: '오델로', desc: '상대 돌을 끼워서 뒤집고, 판 위의 돌을 더 많이 차지해요.', modes: '컴퓨터·같은 화면 · 학생 대회', path: 'games/othello/index.html', thumb: 'games/othello/thumb.svg' },
   { title: '체스', desc: '기물을 움직여 상대 킹을 체크메이트로 몰아요. 시계도 쓸 수 있어요.', modes: '컴퓨터·같은 화면 · 학생 대회', path: 'games/chess/index.html', thumb: 'games/chess/thumb.svg' },
   { title: '헥사곤', desc: '숫자 19칸을 외우고, 뒤집힌 판에서 합이 맞는 일직선 세 칸을 찾아요.', modes: '혼자 연습 · 개인전', path: 'games/hexagon/index.html', thumb: 'games/hexagon/thumb.svg' },
+  { title: '시크릿 넘버', desc: '내 번호는 나도 몰라요. 친구와 티켓을 내서 단서를 모으고, 반 전체가 모두의 번호를 알아내요.', modes: '학생 협동 · 연습', path: 'games/secret-number/index.html', thumb: 'games/secret-number/thumb.svg' },
 ];
