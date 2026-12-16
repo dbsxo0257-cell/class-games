@@ -7,7 +7,6 @@
 <link rel="stylesheet" href="shared/theme.css">
 <style>
   /* 목록 화면: 검은 바탕 + 도트 그림 + 원색 다섯 가지. 게임마다 색 하나를 받는다 */
-  :root { --P: #FF4FA3; --B: #2FA4FF; --G: #2EDB6E; --Y: #FFD21F; --O: #FF8A1F; --R: #FF4A3D; --V: #A06BFF; --C: #38E1E1; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
   main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 72px; }
@@ -20,7 +19,7 @@
   .hero .down:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   .count { display: flex; justify-content: space-between; margin: 20px 0 16px; font-size: 18px; color: #BDBDBD; }
   #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-  a.game { --c: var(--P); display: block; padding: 18px; color: #fff; text-decoration: none; background: #0F0F0F; border: 3px solid var(--c); box-shadow: 6px 6px 0 var(--c); transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .12s ease-out; }
+  a.game { display: block; padding: 18px; color: #fff; text-decoration: none; background: #0F0F0F; border: 3px solid var(--c); box-shadow: 6px 6px 0 var(--c); transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .12s ease-out; }
   a.game .head { display: flex; align-items: center; gap: 16px; }
   a.game .head svg { flex: none; width: 72px; height: 72px; padding: 8px; background: #000; border: 2px solid var(--c); }
   a.game h2 { margin: 0; font: 400 28px/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
@@ -98,7 +97,7 @@
   };
   // 글자 도트(5x7)
   const FONT = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], '!': ['#', '#', '#', '#', '#', '.', '#'] };
-  const LC = ['#FF4FA3', '#2FA4FF', '#2EDB6E', '#FFD21F', '#FF8A1F', '#38E1E1', '#fff'];
+  const LC = [COL.P, COL.B, COL.G, COL.Y, COL.O, COL.C, COL.W]; // 글자 색(COL에서 가져옴)
   // 철골 띠
   const girder = (id, c1, c2) => { const el = document.getElementById(id); el.innerHTML = `<defs><pattern id="${id}p" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 1H24M0 15H24" stroke="${c1}" stroke-width="2"/><path d="M0 15L12 1L24 15" stroke="${c2}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="16" fill="url(#${id}p)"/>`; };
   girder('g1', COL.B, COL.P); girder('g2', COL.G, COL.Y);
@@ -106,18 +105,28 @@
   (() => {
     const cv = document.getElementById('dots'), ctx = cv.getContext('2d'), hero = document.getElementById('hero');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cells = []; let cx = 0, nl = 0;
-    for (const ch of 'GAME ON!') { if (ch === ' ') { cx += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') cells.push([cx + i, y, nl]); })); cx += g[0].length + 1; nl++; }
-    const COLS = cx - 1; // 글자 전체 폭(칸)
+    // 글자 칸 목록. 가로(GAME ON!)와 세로 두 줄(GAME / ON!)은 칸 수·색 순서가 같아서 점을 그대로 쓴다
+    const cells = []; let COLS = 0, ROWS = 7, stack = null;
+    const build = two => {
+      cells.length = 0; let nl = 0; COLS = 0;
+      (two ? ['GAME', 'ON!'] : ['GAME ON!']).forEach((line, ln) => {
+        let cx = 0;
+        for (const ch of line) { if (ch === ' ') { cx += 3; continue; } const g = FONT[ch]; g.forEach((row, y) => [...row].forEach((c, i) => { if (c === '#') cells.push([cx + i, ln * 8 + y, nl]); })); cx += g[0].length + 1; nl++; }
+        COLS = Math.max(COLS, cx - 1);
+      });
+      ROWS = two ? 15 : 7;
+    };
+    build(false);
     let W = 0, H = 0, S = 0, OX = 0, OY = 0, mx = -1e4, my = -1e4, run = false, vis = true;
-    const per = innerWidth < 640 ? 14 : 34, N = cells.length * per;
+    const per = innerWidth < 640 ? 22 : 34, N = cells.length * per;
     const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N), tx = new Float32Array(N), ty = new Float32Array(N), uu = new Float32Array(N), vv = new Float32Array(N), cc = new Uint8Array(N), ci = new Uint16Array(N);
     for (let i = 0; i < N; i++) { const c = cells[(i / per) | 0]; ci[i] = (i / per) | 0; cc[i] = c[2]; uu[i] = Math.random(); vv[i] = Math.random(); }
     const aim = () => { for (let i = 0; i < N; i++) { const c = cells[ci[i]]; tx[i] = OX + (c[0] + uu[i]) * S; ty[i] = OY + (c[1] + vv[i]) * S; } };
     const size = () => {
       const r = hero.getBoundingClientRect(), d = devicePixelRatio || 1, first = !W;
       W = r.width; H = r.height; cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0);
-      S = Math.min(W * 0.9 / COLS, H * 0.5 / 7); OX = (W - COLS * S) / 2; OY = (H - 7 * S) / 2; aim();
+      if ((W < 560) !== stack) { stack = W < 560; build(stack); }
+      S = Math.min(W * 0.9 / COLS, H * (stack ? 0.6 : 0.5) / ROWS); OX = (W - COLS * S) / 2; OY = (H - ROWS * S) / 2; aim();
       if (first) for (let i = 0; i < N; i++) { px[i] = Math.random() * W; py[i] = Math.random() * H; }
       if (still) for (let i = 0; i < N; i++) { px[i] = tx[i]; py[i] = ty[i]; }
       draw();
