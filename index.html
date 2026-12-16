@@ -31,7 +31,7 @@
   .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
   .info .no { font-size: 15px; color: #BDBDBD; }
   .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
-  .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.4; color: #D6D6D6; max-width: 34em; }
+  .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: #D6D6D6; max-width: 34em; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .tags i { font-style: normal; font-size: 15px; line-height: 1.5; padding: 0 10px; color: var(--c); border: 1.5px solid var(--c); }
   .ctl { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
@@ -39,10 +39,10 @@
   .shelf button:hover { border-color: var(--c); }
   .open { box-shadow: none; transform: none; padding: 10px 28px; font-size: 20px; color: #000; background: var(--c); text-decoration: none; border-radius: 999px; }
   .bars { display: flex; gap: 2px; align-items: center; justify-content: flex-end; }
-  .bars button { width: 16px; height: 24px; border: 0; border-radius: 0; position: relative; display: block; }
-  .bars button::after { content: ''; position: absolute; left: 0; right: 0; top: 10px; height: 3px; background: #555; transition: background-color .2s; }
+  .bars button { width: 20px; height: 44px; border: 0; border-radius: 0; position: relative; display: block; }
+  .bars button::after { content: ''; position: absolute; left: 0; right: 0; top: 20px; height: 3px; background: #555; transition: background-color .2s; }
   .bars button[aria-current="true"]::after { background: var(--c); }
-  .hint { display: block; width: max-content; margin: 8px 0 0 auto; padding: 2px 0; font-size: 14px; color: #8A8A8A; cursor: pointer; }
+  .hint { display: block; width: max-content; margin: 0 -8px 0 auto; padding: 14px 8px; font-size: 14px; color: #8A8A8A; cursor: pointer; }
   .hint:hover, .hint:focus-visible { color: #fff; }
   .shelf .info { z-index: 30; }
   .shelf.ov .info { pointer-events: none; }
@@ -66,6 +66,8 @@
   @keyframes bob { from { transform: translate(0, 0) rotate(var(--r0, -.6deg)); } to { transform: translate(var(--dx, 3px), var(--dy, 5px)) rotate(var(--r1, .6deg)); } }
   @media (prefers-reduced-motion: reduce) { .tile .in { animation: none; } .tile .pic { transition: border-color .15s; } .tile:hover .pic { transform: none; } }
   .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
+  @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
   @media (max-width: 640px) { .info { grid-template-columns: 1fr; } .bars { justify-content: flex-start; flex-wrap: wrap; } .info p { font-size: 16px; } }
 </style>
 <style>
@@ -164,6 +166,11 @@
   const SZ = 150, N = GAMES.length, stage = $('stage'), shelf = $('shelf');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let idx = 0, introOn = true;
+  // 게임의 "← 게임 목록"(?back)으로 돌아오면 첫 화면 없이, 나갔던 게임이 가운데 있는 선반으로 온다(새로 고치면 다시 첫 화면부터)
+  if (/[?&]back\b/.test(location.search)) {
+    idx = Math.max(0, Math.min(GAMES.length - 1, parseInt(sessionStorage.getItem('hubIdx'), 10) || 0)); introOn = false;
+    history.replaceState(null, '', location.pathname);
+  }
   const folderOf = g => (g.path.match(/games\/([^/]+)\//) || [])[1];
   const cards = GAMES.map((g, i) => {
     const f = folderOf(g), a = document.createElement('a');
@@ -223,7 +230,7 @@
     $('no').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
     $('ttl').textContent = g.title; $('dsc').textContent = g.desc;
     $('tg').innerHTML = String(g.modes || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('');
-    $('open').href = g.path;
+    $('open').href = g.path; try { sessionStorage.setItem('hubIdx', idx); } catch (e) {}
     [...bars.children].forEach((b, i) => b.setAttribute('aria-current', i === idx));
     wake();
   };
@@ -287,6 +294,7 @@
   (() => {
     history.scrollRestoration = 'manual'; scrollTo(0, 0); // 새로 고쳐도 항상 첫 화면부터
     const hero = $('hero'); let busy = false, y0 = null;
+    if (!introOn) { hero.remove(); scrollTo(0, 0); return; }
     const go = () => {
       if (busy || !introOn) return; busy = true;
       shelf.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });

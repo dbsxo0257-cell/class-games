@@ -13,7 +13,7 @@ const HOW = (() => {
         [1000, 2500, 4000].forEach((ms, i) => c.at(ms, () => { small.textContent = '그림 보는 시간 0:' + (29 - (i + 1) * 4); }));
       } },
       { text: '그림이 사라지면 작전 회의를 해요. 종이에 적거나 말로만 의논할 수 있어요.', ms: 7500, run(st, c) {
-        const d = fade(st, `<div class="hw-fig">${tv('<b style="font:400 30px var(--serif);color:#B8F23A">작전 회의</b>', '회의 시간 2:00')}</div>`);
+        const d = fade(st, `<div class="hw-fig">${tv('<b style="font:400 30px var(--serif);color:#2EDB6E">작전 회의</b>', '회의 시간 2:00')}</div>`);
       } },
       { text: '모둠 태블릿에서 문제를 풀어요. 보기 순서는 모둠마다 달라서 옆 모둠 화면을 봐도 소용없어요.', ms: 9000, run(st, c) {
         const d = fade(st, `<div class="hw-fig"><div class="hw-box" style="min-width:min(300px,100%);text-align:left"><small>문제 1 / 6 · 하트 ♥♥</small><div style="font:400 22px var(--serif);margin:6px 0">나무 옆에 있던 것은?</div>${opt('집')}${opt('자동차')}${opt('분수대')}${opt('벤치')}</div></div>`);
@@ -24,12 +24,12 @@ const HOW = (() => {
         c.at(2200, () => { c.tap(os[1]); });
         c.at(3200, () => { os[1].style.textDecoration = 'line-through'; os[1].style.opacity = .35; d.querySelector('#hp').textContent = '하트 ♥♡'; });
         c.at(5800, () => { c.tap(os[0]); });
-        c.at(6600, () => { os[0].style.borderColor = '#B8F23A'; });
+        c.at(6600, () => { os[0].style.borderColor = '#2EDB6E'; });
       } },
       { text: '맞힌 문제가 많은 모둠이 1등! 같으면 먼저 끝낸 모둠이 앞서요. 정답은 선생님이 [정답 띄우기]를 눌러야 TV에 나와요.', ms: 10000, run(st, c) {
         const d = Howto.h('<div class="hw-fig"><div class="hw-box" style="min-width:min(300px,100%);text-align:left"><small>순위</small><div id="r"></div></div></div>'); st.appendChild(d);
         const r = d.querySelector('#r');
-        [['1', '호랑이 모둠', 6, '#B8F23A'], ['2', '사자 모둠', 4, '#f1c40f'], ['3', '토끼 모둠', 2, '#e0457b']].forEach((x, i) => c.at(500 + i * 1100, () => r.insertAdjacentHTML('beforeend', `<div style="margin:6px 0">${x[0]}등 ${x[1]}<div style="height:14px;width:${x[2] * 14}%;background:${x[3]};margin-top:2px"></div></div>`)));
+        [['1', '호랑이 모둠', 6, '#2EDB6E'], ['2', '사자 모둠', 4, '#f1c40f'], ['3', '토끼 모둠', 2, '#e0457b']].forEach((x, i) => c.at(500 + i * 1100, () => r.insertAdjacentHTML('beforeend', `<div style="margin:6px 0">${x[0]}등 ${x[1]}<div style="height:14px;width:${x[2] * 14}%;background:${x[3]};margin-top:2px"></div></div>`)));
       } }
     ],
     read: ['선생님 창은 둘이에요. 진행 보드(정답은 접혀 있어요)와 TV 창(프로젝터용)이에요. 대기실의 [TV 창 열기]로 열어요.', '모둠마다 태블릿 한 대로 QR을 찍고 모둠 이름과 인원만 써요. 모둠마다 자기 속도로 풀어요.', '그림, 문제 난이도, 문제 수, 하트, 문제당 시간, 그림 보는 시간, 회의 방식은 방 설정에서 골라요.', '같은 모둠 이름으로 여러 판을 하면 합계 순위가 나와요.']

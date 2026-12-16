@@ -9,6 +9,9 @@ body { --edge: var(--c); --pop: 4px 4px 0 var(--c); background: var(--slate); co
 h1, header h1 { color: var(--ink); font-weight: 400; text-shadow: none; }
 /* Jua는 굵기가 400 하나뿐이다. <b>·표 머리글·제목에 굵게(700)가 걸리면 브라우저가 글자를 덧칠해 번져 보이므로, 굵게를 모두 막는다 */
 html { font-synthesis: none; }
+/* 한글은 단어 단위로 줄바꿈(긴 링크·숫자는 그래도 꺾임). 제목은 마지막 줄에 한 글자만 남지 않게 */
+body { word-break: keep-all; overflow-wrap: anywhere; }
+h1, h2, h3 { text-wrap: balance; }
 b, strong, th, h2, h3, h4, h5, h6, summary, legend, table.tb tr.me td { font-weight: 400; }
 a { color: var(--c); }
 #tour a.tback { color: var(--c); }
