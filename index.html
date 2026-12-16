@@ -23,7 +23,7 @@
   .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s, filter .4s; will-change: transform; user-select: none; -webkit-user-drag: none; }
   .gcard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
-  .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; }
+  .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; object-fit: contain; }
   .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
   .gcard.side { filter: brightness(.55); }
   .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8 * var(--V) + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
@@ -172,7 +172,7 @@
     const w = Math.max(...rows.map(r => r.length)), h = rows.length, s = Math.min(ICON / w, ICON / h), ox = (SZ - w * s) / 2, oy = (SZ - h * s) / 2, P = [];
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: reduce ? tx : Math.random() * SZ, y: reduce ? ty : Math.random() * SZ, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
     const it = { cv, ctx, P, mx: -1e4, my: -1e4, vis: true }; a._it = it; items.push(it);
-    a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); it.mx = (e.clientX - r.left) * SZ / r.width; it.my = (e.clientY - r.top) * SZ / r.height; wake(); });
+    a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), k = SZ / Math.min(r.width, r.height); it.mx = (e.clientX - r.left - (r.width - SZ / k) / 2) * k; it.my = (e.clientY - r.top - (r.height - SZ / k) / 2) * k; wake(); });
     a.addEventListener('pointerleave', () => { it.mx = it.my = -1e4; });
     if (reduce) draw(it);
   };
