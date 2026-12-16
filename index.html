@@ -7,28 +7,30 @@
 <link rel="stylesheet" href="shared/theme.css">
 <style>
   * { box-sizing: border-box; }
+  /* 큰 화면에서는 theme.css가 html을 zoom으로 키우므로(--z), 화면 높이 단위는 --z로 나눠 쓴다 */
+  :root { --V: calc(1svh / var(--z, 1)); }
   html { scroll-snap-type: y proximity; }
   body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* 첫 화면: GAME ON!만. 아래로 내리면 스크롤과 함께 올라가 사라진다 */
-  .hero { position: relative; height: 100svh; min-height: 420px; scroll-snap-align: start; }
+  .hero { position: relative; height: calc(100 * var(--V)); min-height: 420px; scroll-snap-align: start; }
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
   .hero .down { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 16px; font-size: 28px; line-height: 1; color: #BDBDBD; text-decoration: none; }
   .hero .down:focus-visible, .shelf button:focus-visible, .shelf .open:focus-visible, .gcard:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   /* 선반: 카드를 책처럼 세워 놓고 하나씩 고른다 */
-  .shelf { --ch: min(46vh, 400px); --cw: calc(var(--ch) * .72); position: relative; height: 100svh; min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
-  .stage { position: absolute; left: 0; right: 0; top: 8vh; height: var(--ch); perspective: 1500px; touch-action: pan-y; }
+  .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
+  .stage { position: absolute; left: 0; right: 0; top: calc(8 * var(--V)); height: var(--ch); perspective: 1500px; touch-action: pan-y; }
   .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s, filter .4s; will-change: transform; user-select: none; -webkit-user-drag: none; }
   .gcard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
   .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; }
-  .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, 2.6vh, 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
   .gcard.side { filter: brightness(.55); }
-  .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8vh + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
+  .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8 * var(--V) + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
   .ledge::after { content: ''; display: block; height: 26px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, .06), transparent); }
-  .info { position: absolute; left: 5vw; right: 5vw; bottom: 4vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+  .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
   .info .no { font-size: 15px; color: #BDBDBD; }
-  .info h2 { margin: 4px 0 0; font: 400 clamp(28px, 5.2vh, 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
   .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.4; color: #D6D6D6; max-width: 34em; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .tags i { font-style: normal; font-size: 15px; line-height: 1.5; padding: 0 10px; color: var(--c); border: 1.5px solid var(--c); }
@@ -53,7 +55,7 @@
   .tile { position: absolute; left: 0; top: 0; width: var(--tw); color: #fff; text-decoration: none; will-change: transform; user-select: none; -webkit-user-drag: none; }
   .tile .pic { display: grid; place-items: center; width: var(--tw); height: var(--th); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px, #0A0A0A; transition: border-color .15s; }
   .tile .pic svg { width: 58%; height: 58%; pointer-events: none; }
-  .tile b { display: block; margin-top: 12px; font: 400 clamp(18px, 2.4vh, 24px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .tile b { display: block; margin-top: 12px; font: 400 clamp(18px, calc(2.4 * var(--V)), 24px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); }
   .tile i { display: block; margin-top: 4px; font-style: normal; font-size: 14px; color: #8A8A8A; }
   .tile:hover .pic, .tile:focus-visible .pic { border-color: var(--c); }
   .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
@@ -275,8 +277,9 @@
   const place = () => tiles.forEach(t => { t.a.style.transform = `translate3d(${mod(t.bx + px + CW, W) - CW}px,${mod(t.by + py + RH, Hh) - RH}px,0)`; });
   const build = () => {
     ov.innerHTML = ''; tiles = [];
-    const th = Math.min(innerHeight * 0.38, 300), tw = th * 0.7; CW = tw + 44; RH = th + 96;
-    const cols = Math.max(4, Math.ceil((innerWidth + tw) / CW) + 1), rows = Math.max(3, Math.ceil((innerHeight + th) / RH) + 1);
+    const Z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1, vw = innerWidth / Z, vh = innerHeight / Z;
+    const th = Math.min(vh * 0.38, 300), tw = th * 0.7; CW = tw + 44; RH = th + 96;
+    const cols = Math.max(4, Math.ceil((vw + tw) / CW) + 1), rows = Math.max(3, Math.ceil((vh + th) / RH) + 1);
     W = cols * CW; Hh = rows * RH; ov.style.setProperty('--tw', tw + 'px'); ov.style.setProperty('--th', th + 'px');
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = (r * cols + c) % N, g = GAMES[i], f = folderOf(g), a = document.createElement('a');
