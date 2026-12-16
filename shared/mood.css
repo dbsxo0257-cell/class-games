@@ -2,8 +2,8 @@
    theme.css 뒤에 연결한다(같은 이름의 규칙을 덮어쓴다). 점 무늬는 쓰지 않는다. */
 body > header::after { display: none; }
 header { padding-bottom: 4px; }
-header > a, #start > a, #tour a.tback, #home { padding: 0; color: var(--mute); background: none; border: 0; font-size: 15px; }
-header > a:hover, #start > a:hover, #tour a.tback:hover, #home:hover { color: var(--ink); background: none; }
+header > a, #start > a, #tour a.tback, #home, .st-back { padding: 0; color: var(--mute); background: none; border: 0; font-size: 15px; }
+header > a:hover, #start > a:hover, #tour a.tback:hover, #home:hover, .st-back:hover { color: var(--ink); background: none; }
 header h1, #start > h1 { font-size: 32px; }
 /* 게임 방법: 알약 */
 .hw-btn, .hw-open, header button, #stRow button { padding: 6px 18px; font-size: 16px; color: var(--ink); background: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 999px; box-shadow: none; }
@@ -28,7 +28,7 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .qrcard { display: grid; place-items: center; }
 .grid2.lobby { align-items: stretch; } /* 설정·QR 카드 높이는 긴 쪽에 맞춘다 */
 .lobby > .qrcard { order: 1; } /* QR은 오른쪽(설정 카드 다음) */
-.qrcard .qr, .qrcard .tqr { margin: 0; width: min(100%, 240px); }
+.qrcard .qr, .qrcard .tqr, .qrcard .st-qr { margin: 0; width: min(100%, 240px); }
 .whohead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .whohead h2 { margin: 0; }
 .whoact { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -38,8 +38,7 @@ body:has(.qrcard) .qrfab { display: none; } /* 대기실에는 QR이 이미 보�
 .qrpop { position: fixed; inset: 0; z-index: 59; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .82); }
 .qrpop[hidden] { display: none; }
 .qrpop .qr { width: min(80vw, 62vh, 460px); margin: 0; }
-/* 처음으로 버튼은 쓰지 않는다(나가는 길은 ← 게임 목록·방 닫기). 대회 화면에도 게임 방법 버튼 */
-#home, #toStart, #tBack, #stQrBack, .st-row:has(> #stQrBack) { display: none !important; }
+/* ‹ 뒤로는 게임 목록 옆에 둔다(첫 메뉴로 한 단계). 대회 화면에도 게임 방법 버튼 */
 #tour > .hw-open { display: block; margin: 12px 20px 0 auto; }
 /* 글자를 둘러싼 선은 얇고 깔끔하게: 카드·버튼·칸 모두 2px 선, 계단식 그림자 없음(게임 말·판은 그대로) */
 .st-card, .tcard, #tp, .card, .tray, .tab { border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow: none; }
@@ -48,3 +47,8 @@ button:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
 input[type=text], input[type=number], textarea, .tcard input[type=text], .bidpad input[type=number] { border-width: 2px; }
 .qr, .st-qr, .tqr { border-width: 2px; }
 .code, .tcode { border-width: 2px; box-shadow: none; }
+/* 학생 연습 QR 화면도 대기실과 같은 틀: 설정 카드 | QR 카드(QR만), 높이는 긴 쪽에 맞춤 */
+.st-wrap .st-two { grid-template-columns: minmax(0, 1fr) 300px; align-items: stretch; }
+@media (max-width: 720px) { .st-wrap .st-two { grid-template-columns: minmax(0, 1fr); } }
+.st-two > #stQrBox { display: flex; }
+.st-two > #stQrBox > .st-card { flex: 1; }

@@ -361,7 +361,9 @@
     const href = open.href;
     if (reduce) { location.href = href; return; }
     t = 0; acc = 0; err = 99; doneAt = 0; prep(); cv.classList.add('on'); last = performance.now();
-    let leaving = false; const leave = () => { if (leaving) return; leaving = true; location.href = href; };
+    let leaving = false; const leave = () => { if (leaving) return; leaving = true;
+      try { const s = document.createElement('canvas'); s.width = W >> 1; s.height = H >> 1; s.getContext('2d').drawImage(cv, 0, 0, s.width, s.height); sessionStorage.setItem('enterFx', s.toDataURL('image/jpeg', .6)); sessionStorage.setItem('enterFxT', Date.now()); } catch (e) {} // 점 글자 마지막 장면을 게임 페이지가 이어받는다(shared/enter.js)
+      location.href = href; };
     setTimeout(() => { addEventListener('pointerdown', leave, { once: true }); addEventListener('keydown', leave, { once: true }); }, 500); // 누르거나 키를 눌러 건너뛰기(더블클릭에 바로 넘어가지 않게 0.5초 뒤부터)
     document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }, { once: true }); // 탭이 가려지면 rAF가 멈추므로 바로 이동
     setTimeout(leave, 5000);

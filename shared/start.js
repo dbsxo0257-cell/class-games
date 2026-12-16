@@ -5,6 +5,7 @@
 
   // 첫 화면. o: {onTest, onRoom, onQr(선택: 있으면 "학생 연습 QR" 카드)} 돌려주는 값: 이어하기 버튼을 넣는 함수
   function first(el, o) {
+    document.querySelectorAll('.st-back').forEach(b => b.remove());
     el.innerHTML = `<div class="st-wrap"><h2>무엇을 할까요?</h2><div class="st-grid st-first${o.onQr ? ' st-three' : ''}">
       <button class="st-choice st-main" id="stRoom"><b>방 만들기</b><span>학생과 함께 해요. 방을 만들면 학생이 찍을 QR이 나와요.</span></button>
       ${o.onQr ? '<button class="st-choice st-side" id="stQr"><b>학생 연습 QR</b><span>학생이 QR로 혼자 연습해요. 연습할 설정을 골라요.</span></button>' : ''}
@@ -34,8 +35,7 @@
   // 연습용 QR 상자를 el에 그린다 (qr이 없으면 주소만)
   function practiceBox(el, obj) {
     const url = testUrl(obj), svg = typeof root.Room !== 'undefined' ? root.Room.qr(url) : '';
-    el.innerHTML = `<div class="st-card"><h3>학생 연습용 QR</h3><p class="st-mute">지금 설정 그대로 학생이 혼자 연습해요. 기록은 남지 않아요.</p>
-      <div class="st-qr" role="img" aria-label="학생 연습용 QR 코드">${svg}</div></div>`;
+    el.innerHTML = `<div class="st-card qrcard"><div class="st-qr" role="img" aria-label="학생 연습용 QR 코드">${svg}</div></div>`;
   }
 
   // ── 학생 연습 QR 화면 (첫 화면의 세 번째 카드) ──
@@ -44,11 +44,13 @@
     const fs = o.fields || [], vals = {};
     fs.forEach(f => { vals[f.k] = f.v; });
     el.innerHTML = `<div class="st-wrap"><h2>학생 연습 QR</h2><p class="st-mute">${esc(o.desc || '학생이 아래 설정 그대로 혼자 연습해요. 기록은 남지 않아요.')}</p>
-      <div class="st-two"><div class="st-left">${fs.map((f, i) => `<label class="st-field"><span>${esc(f.label)}</span><select data-i="${i}">${f.opts.map(([v, t], j) => `<option value="${j}"${String(v) === String(f.v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
-      <div id="stQrBox"></div></div><div class="st-row"><button type="button" id="stQrBack">처음으로</button></div></div>`;
+      <div class="st-two"><div class="st-left st-card">${fs.map((f, i) => `<label class="st-field"><span>${esc(f.label)}</span><select data-i="${i}">${f.opts.map(([v, t], j) => `<option value="${j}"${String(v) === String(f.v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div id="stQrBox"></div></div></div>`;
     const paint = () => practiceBox(el.querySelector('#stQrBox'), o.make(vals));
     el.querySelectorAll('select[data-i]').forEach(sel => { sel.onchange = () => { const f = fs[+sel.dataset.i]; vals[f.k] = f.opts[+sel.value][0]; paint(); }; });
-    el.querySelector('#stQrBack').onclick = o.onBack;
+    // 머리줄의 ← 게임 목록 옆에 ‹ 뒤로(첫 메뉴로). 이 화면에서는 각 게임의 #home이 숨겨져 있어서 여기서 따로 단다.
+    const list = [...document.querySelectorAll('a')].find(a => /index\.html\?back/.test(a.getAttribute('href') || '') && a.offsetParent);
+    if (list && o.onBack) { const b = document.createElement('a'); b.href = '#'; b.className = 'st-back'; b.textContent = '‹ 뒤로'; b.onclick = e => { e.preventDefault(); o.onBack(); }; list.after(b); }
     paint();
   }
 
