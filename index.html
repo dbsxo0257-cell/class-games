@@ -6,46 +6,81 @@
 <title>수업 게임</title>
 <link rel="stylesheet" href="shared/theme.css">
 <style>
-  /* 목록 화면: 검은 바탕 + 도트 그림 + 원색 다섯 가지. 게임마다 색 하나를 받는다 */
   * { box-sizing: border-box; }
+  html { scroll-snap-type: y proximity; }
   body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
-  main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 72px; }
-  .girder { display: block; width: 100%; height: 16px; }
-  .hero { position: relative; min-height: min(78vh, 720px); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* 첫 화면: GAME ON!만. 아래로 내리면 스크롤과 함께 올라가 사라진다 */
+  .hero { position: relative; height: 100svh; min-height: 420px; scroll-snap-align: start; }
   .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
-  .hero h1 { position: absolute; left: 0; top: 16px; margin: 0; font: 400 clamp(22px, 3vw, 28px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); color: #fff; text-shadow: none; }
-  .hero .sub { position: absolute; right: 0; top: 18px; margin: 0; max-width: 48%; text-align: right; font-size: 18px; color: #BDBDBD; }
-  .hero .down { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 6px 16px; font-size: 28px; line-height: 1; color: #BDBDBD; text-decoration: none; }
-  .hero .down:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  .count { display: flex; justify-content: space-between; margin: 20px 0 16px; font-size: 18px; color: #BDBDBD; }
-  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-  a.game { display: block; padding: 18px; color: #fff; text-decoration: none; background: #0F0F0F; border: 3px solid var(--c); box-shadow: 6px 6px 0 var(--c); transition: transform .12s ease-out, box-shadow .12s ease-out, background-color .12s ease-out; }
-  a.game .head { display: flex; align-items: center; gap: 16px; }
-  a.game .head svg { flex: none; width: 72px; height: 72px; padding: 8px; background: #000; border: 2px solid var(--c); }
-  a.game h2 { margin: 0; font: 400 28px/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
-  a.game p { margin: 14px 0 0; font-size: 18px; line-height: 1.45; color: #D6D6D6; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .hero .down { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 16px; font-size: 28px; line-height: 1; color: #BDBDBD; text-decoration: none; }
+  .hero .down:focus-visible, .shelf button:focus-visible, .shelf .open:focus-visible, .gcard:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  /* 선반: 카드를 책처럼 세워 놓고 하나씩 고른다 */
+  .shelf { --ch: min(46vh, 400px); --cw: calc(var(--ch) * .72); position: relative; height: 100svh; min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
+  .stage { position: absolute; left: 0; right: 0; top: 8vh; height: var(--ch); perspective: 1500px; touch-action: pan-y; }
+  .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s, filter .4s; will-change: transform; user-select: none; -webkit-user-drag: none; }
+  .gcard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
+  .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
+  .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; }
+  .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, 2.6vh, 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .gcard.side { filter: brightness(.55); }
+  .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8vh + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
+  .ledge::after { content: ''; display: block; height: 26px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, .06), transparent); }
+  .info { position: absolute; left: 5vw; right: 5vw; bottom: 4vh; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+  .info .no { font-size: 15px; color: #BDBDBD; }
+  .info h2 { margin: 4px 0 0; font: 400 clamp(28px, 5.2vh, 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.4; color: #D6D6D6; max-width: 34em; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .tags i { font-style: normal; font-size: 15px; line-height: 1.5; padding: 0 10px; color: var(--c); border: 1.5px solid var(--c); }
-  a.game:hover, a.game:focus-visible { transform: translate(3px, 3px); box-shadow: 3px 3px 0 var(--c); background: var(--c); color: #000; }
-  a.game:hover p, a.game:focus-visible p, a.game:hover .tags i, a.game:focus-visible .tags i { color: #000; border-color: #000; }
-  a.game:hover .head svg, a.game:focus-visible .head svg { background: #000; }
-  a.game:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  @media (max-width: 640px) { main { padding: 12px 14px 56px; } .hero { min-height: 460px; } .hero .sub { font-size: 15px; } #list { grid-template-columns: 1fr; } }
+  .ctl { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .shelf button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #fff; border: 2px solid #555; border-radius: 50%; cursor: pointer; }
+  .shelf button:hover { border-color: var(--c); }
+  .open { box-shadow: none; transform: none; padding: 10px 28px; font-size: 20px; color: #000; background: var(--c); text-decoration: none; border-radius: 999px; }
+  .bars { display: flex; gap: 2px; align-items: center; justify-content: flex-end; }
+  .bars button { width: 16px; height: 24px; border: 0; border-radius: 0; position: relative; display: block; }
+  .bars button::after { content: ''; position: absolute; left: 0; right: 0; top: 10px; height: 3px; background: #555; transition: background-color .2s; }
+  .bars button[aria-current="true"]::after { background: var(--c); }
+  .hint { display: block; width: max-content; margin: 8px 0 0 auto; padding: 2px 0; font-size: 14px; color: #8A8A8A; cursor: pointer; }
+  .hint:hover, .hint:focus-visible { color: #fff; }
+  .shelf .info { z-index: 30; }
+  .shelf.ov .info { pointer-events: none; }
+  .shelf.ov .info > div:first-child, .shelf.ov .bars { visibility: hidden; }
+  .shelf.ov .hint { pointer-events: auto; padding: 4px 10px; background: rgba(7, 7, 7, .85); }
+  /* 전체보기: 카드를 넓은 판 위에 펼쳐 놓고 어느 방향으로나 끌어서 둘러본다 */
+  .ov-layer { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #070707; visibility: hidden; opacity: 0; transition: opacity .35s, visibility 0s .35s; touch-action: none; cursor: grab; }
+  .ov-layer.on { visibility: visible; opacity: 1; transition: opacity .35s; }
+  .ov-layer:active { cursor: grabbing; }
+  .tile { position: absolute; left: 0; top: 0; width: var(--tw); color: #fff; text-decoration: none; will-change: transform; user-select: none; -webkit-user-drag: none; }
+  .tile .pic { display: grid; place-items: center; width: var(--tw); height: var(--th); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px, #0A0A0A; transition: border-color .15s; }
+  .tile .pic svg { width: 58%; height: 58%; pointer-events: none; }
+  .tile b { display: block; margin-top: 12px; font: 400 clamp(18px, 2.4vh, 24px)/1.1 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .tile i { display: block; margin-top: 4px; font-style: normal; font-size: 14px; color: #8A8A8A; }
+  .tile:hover .pic, .tile:focus-visible .pic { border-color: var(--c); }
+  .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  @media (max-width: 640px) { .info { grid-template-columns: 1fr; } .bars { justify-content: flex-start; flex-wrap: wrap; } .info p { font-size: 16px; } }
 </style>
 </head>
 <body>
-<main>
-  <svg class="girder" id="g1" aria-hidden="true"></svg>
-  <section class="hero" id="hero">
-    <canvas id="dots" role="img" aria-label="GAME ON"></canvas>
-    <h1>수업 게임</h1>
-    <p class="sub">하고 싶은 게임을 골라 보세요.</p>
-    <a class="down" href="#g2" aria-label="게임 목록으로">↓</a>
-  </section>
-  <svg class="girder" id="g2" aria-hidden="true"></svg>
-  <div class="count"><span id="count"></span></div>
-  <div id="list"></div>
-</main>
+<h1 class="sr">수업 게임</h1>
+<section class="hero" id="hero">
+  <canvas id="dots" role="img" aria-label="GAME ON"></canvas>
+  <a class="down" href="#shelf" aria-label="게임 고르기로">↓</a>
+</section>
+<section class="shelf" id="shelf" aria-label="게임 고르기">
+  <div class="stage" id="stage"></div>
+  <div class="ledge"></div>
+  <div class="ov-layer" id="ov" aria-label="전체 게임 보기"></div>
+  <div class="info">
+    <div>
+      <div class="no" id="no"></div>
+      <h2 id="ttl"></h2>
+      <p id="dsc"></p>
+      <div class="tags" id="tg"></div>
+      <div class="ctl"><button id="prev" aria-label="이전 게임">‹</button><a class="open" id="open" href="#">시작하기</a><button id="next" aria-label="다음 게임">›</button></div>
+    </div>
+    <div><div class="bars" id="bars"></div><span class="hint" id="view" role="button" tabindex="0" aria-expanded="false">전체보기</span></div>
+  </div>
+</section>
 <script src="games.js"></script>
 <script>
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -90,17 +125,10 @@
     memory: ['GGGGGGGGG', 'G.......G', 'G..WWW..G', 'G.W...W.G', 'G.....W.G', 'G....W..G', 'G...W...G', 'G.......G', 'G...W...G', 'GGGGGGGGG'],
   };
   const KEY = { 'nine-mens-morris': 'morris', 'blind-gomoku': 'blind', gomoku: 'omok', 'number-baseball': 'baseball', 'picture-telephone': 'phone', 'loyal-traitor': 'crown', 'invest-donate': 'coin', 'point-auction': 'flag', 'horror-race': 'pumpkin', othello: 'disc', chess: 'chess', hexagon: 'hexagon', scale: 'scale', 'color-code': 'color', 'memory-pieces': 'memory' };
-  const sprite = (rows, extra) => { // extra: 'style=...' 같은 속성
-    const w = Math.max(...rows.map(r => r.length)), h = rows.length;
-    let r = ''; rows.forEach((row, y) => [...row].forEach((ch, x) => { if (COL[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`; }));
-    return `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" ${extra || ''}>${r}</svg>`;
-  };
   // 글자 도트(5x7)
   const FONT = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], '!': ['#', '#', '#', '#', '#', '.', '#'] };
   const LC = [COL.P, COL.B, COL.G, COL.Y, COL.O, COL.C, COL.W]; // 글자 색(COL에서 가져옴)
   // 철골 띠
-  const girder = (id, c1, c2) => { const el = document.getElementById(id); el.innerHTML = `<defs><pattern id="${id}p" width="24" height="16" patternUnits="userSpaceOnUse"><path d="M0 1H24M0 15H24" stroke="${c1}" stroke-width="2"/><path d="M0 15L12 1L24 15" stroke="${c2}" stroke-width="2" fill="none"/></pattern></defs><rect width="100%" height="16" fill="url(#${id}p)"/>`; };
-  girder('g1', COL.B, COL.P); girder('g2', COL.G, COL.Y);
   // 점들이 모여 GAME ON! 글자가 되고, 마우스·손가락에 흩어졌다 돌아온다
   (() => {
     const cv = document.getElementById('dots'), ctx = cv.getContext('2d'), hero = document.getElementById('hero');
@@ -154,27 +182,126 @@
     document.addEventListener('visibilitychange', wake);
     new ResizeObserver(size).observe(hero);
   })();
-  // 카드 색은 게임 폴더에 붙인다(게임을 더하거나 순서를 바꿔도 색이 안 바뀐다). 새 게임은 아래에 한 줄 추가
   const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C' };
-  const tags = m => `<div class="tags">${String(m || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('')}</div>`;
-  document.getElementById('count').textContent = `게임 ${GAMES.length}개`;
-  document.getElementById('list').innerHTML = GAMES.map((g, i) => {
-    const folder = (g.path.match(/games\/([^/]+)\//) || [])[1], c = CARD[folder] || 'P';
-    return `<a class="game" style="--c:${COL[c]}" href="${esc(g.path)}">
-      <div class="head">${sprite(SPR[KEY[folder]] || SPR.heart)}<h2>${esc(g.title)}</h2></div>
-      <p>${esc(g.desc)}</p>${tags(g.modes)}</a>`;
-  }).join('');
-  // 맨 위(인트로)에서 처음 아래로 내리면 게임 목록으로 부드럽게 넘긴다. 중간에서나 스크롤바를 끌 때는 건드리지 않는다
-  (() => {
-    const to = document.getElementById('g2'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let busy = false, y0 = null;
-    const atTop = () => scrollY < 40;
-    const go = () => { busy = true; to.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => { busy = false; }, 900); };
-    addEventListener('wheel', e => { if (busy) e.preventDefault(); else if (e.deltaY > 0 && atTop()) { e.preventDefault(); go(); } }, { passive: false });
-    addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
-    addEventListener('touchmove', e => { if (y0 !== null && !busy && y0 - e.touches[0].clientY > 24 && atTop()) { y0 = null; if (e.cancelable) e.preventDefault(); go(); } }, { passive: false });
-    addEventListener('keydown', e => { if (['ArrowDown', 'PageDown', ' '].includes(e.key) && atTop() && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); go(); } });
-  })();
+  const $ = id => document.getElementById(id);
+  const SZ = 150, N = GAMES.length, stage = $('stage'), shelf = $('shelf');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idx = 0;
+  const folderOf = g => (g.path.match(/games\/([^/]+)\//) || [])[1];
+  const cards = GAMES.map((g, i) => {
+    const f = folderOf(g), a = document.createElement('a');
+    a.className = 'gcard'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']); a.dataset.k = KEY[f] || 'heart';
+    a.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><canvas class="dcv" width="${SZ * 2}" height="${SZ * 2}" aria-hidden="true"></canvas><h3>${esc(g.title)}</h3>`;
+    a.addEventListener('click', e => { if (dragged) { e.preventDefault(); return; } if (i !== idx) { e.preventDefault(); go(i); } });
+    a.addEventListener('focus', () => { if (i !== idx) go(i); });
+    stage.append(a); return a;
+  });
+  const bars = $('bars');
+  GAMES.forEach((g, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', g.title); b.onclick = () => go(i); bars.append(b); });
+  // 카드 그림: 점 입자. 가까운 카드만 만들고 그린다
+  const items = []; let run = false;
+  const ICON = 130;
+  const makeIcon = a => {
+    const cv = a.querySelector('.dcv'), rows = SPR[a.dataset.k], ctx = cv.getContext('2d'); ctx.scale(2, 2);
+    const w = Math.max(...rows.map(r => r.length)), h = rows.length, s = Math.min(ICON / w, ICON / h), ox = (SZ - w * s) / 2, oy = (SZ - h * s) / 2, P = [];
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(3, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: reduce ? tx : Math.random() * SZ, y: reduce ? ty : Math.random() * SZ, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
+    const it = { cv, ctx, P, mx: -1e4, my: -1e4, vis: true }; a._it = it; items.push(it);
+    a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); it.mx = (e.clientX - r.left) * SZ / r.width; it.my = (e.clientY - r.top) * SZ / r.height; wake(); });
+    a.addEventListener('pointerleave', () => { it.mx = it.my = -1e4; });
+    if (reduce) draw(it);
+  };
+  const draw = it => { it.ctx.clearRect(0, 0, SZ, SZ); let last = ''; for (const p of it.P) { if (p.c !== last) { last = p.c; it.ctx.fillStyle = last; } it.ctx.fillRect(p.x, p.y, 2.4, 2.4); } };
+  const R = 46;
+  const tick = () => {
+    let moving = false;
+    for (const it of items) {
+      if (!it.vis) continue;
+      for (const p of it.P) {
+        const dx = p.x - it.mx, dy = p.y - it.my, d2 = dx * dx + dy * dy;
+        if (d2 < R * R && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / R) * 3; p.vx += dx / d * f; p.vy += dy / d * f; }
+        p.vx = (p.vx + (p.tx - p.x) * 0.06) * 0.86; p.vy = (p.vy + (p.ty - p.y) * 0.06) * 0.86; p.x += p.vx; p.y += p.vy;
+        if (Math.abs(p.vx) + Math.abs(p.vy) > 0.02 || Math.abs(p.tx - p.x) > 0.1) moving = true;
+      }
+      draw(it);
+    }
+    if (moving || items.some(i => i.vis && i.mx > -1e3)) requestAnimationFrame(tick); else run = false;
+  };
+  const wake = () => { if (!run && !reduce) { run = true; requestAnimationFrame(tick); } };
+  // 카드 배치: 가운데가 크고 정면, 옆 카드는 안쪽으로 기울어 물러난다
+  const render = () => {
+    const cw = cards[0].offsetWidth;
+    cards.forEach((a, i) => {
+      const off = i - idx, ab = Math.abs(off), sg = Math.sign(off);
+      const x = off === 0 ? 0 : sg * (cw * 0.78 + (ab - 1) * cw * 0.4);
+      a.style.transform = `translateX(${x}px) translateZ(${-ab * 70}px) rotateY(${-sg * Math.min(ab, 2) * 26}deg) scale(${ab === 0 ? 1 : Math.max(0.7, 0.9 - (ab - 1) * 0.08)})`;
+      a.style.opacity = ab > 3 ? 0 : 1; a.style.pointerEvents = ab > 3 ? 'none' : '';
+      a.style.zIndex = 10 - ab; a.classList.toggle('side', ab > 0); a.tabIndex = ab === 0 ? 0 : -1;
+      if (ab <= 1 && !a._it) makeIcon(a);
+      if (a._it) a._it.vis = ab <= 1;
+    });
+    const g = GAMES[idx], c = COL[CARD[folderOf(g)] || 'P'];
+    shelf.style.setProperty('--c', c);
+    $('no').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+    $('ttl').textContent = g.title; $('dsc').textContent = g.desc;
+    $('tg').innerHTML = String(g.modes || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('');
+    $('open').href = g.path;
+    [...bars.children].forEach((b, i) => b.setAttribute('aria-current', i === idx));
+    wake();
+  };
+  const go = i => { idx = Math.max(0, Math.min(N - 1, i)); render(); };
+  $('prev').onclick = () => go(idx - 1); $('next').onclick = () => go(idx + 1);
+  // 휠: 선반 안에서는 카드를 넘기고, 처음·끝에서는 페이지가 그대로 스크롤된다
+  let lock = 0;
+  shelf.addEventListener('wheel', e => {
+    if (ovOn) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, dir = Math.sign(d);
+    if (!dir || (dir > 0 && idx === N - 1) || (dir < 0 && idx === 0 && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
+    e.preventDefault(); const t = performance.now(); if (t - lock > 380) { lock = t; go(idx + dir); }
+  }, { passive: false });
+  let inView = false; new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.5 }).observe(shelf);
+  addEventListener('keydown', e => { if (ovOn) { if (e.key === 'Escape') toggle(false); return; } if (!inView) return; if (e.key === 'ArrowRight') { go(idx + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { go(idx - 1); e.preventDefault(); } });
+  // 끌기(마우스·손가락): 옆으로 40px 넘게 끌면 한 칸
+  let x0 = null, dragged = false;
+  stage.addEventListener('pointerdown', e => { x0 = e.clientX; dragged = false; });
+  stage.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { dragged = true; go(idx + (e.clientX < x0 ? 1 : -1)); setTimeout(() => { dragged = false; }, 0); } x0 = null; });
+  // 전체보기: 카드를 넓은 판 위에 펼치고 어느 방향으로나 끌어서 둘러본다. 판은 가장자리에서 이어진다
+  const ov = $('ov'), view = $('view'), mod = (a, n) => ((a % n) + n) % n;
+  let ovOn = false, tiles = [], px = 40, py = 60, vx = 0, vy = 0, W = 0, Hh = 0, CW = 0, RH = 0, down = false, lx = 0, ly = 0, moved = 0, spin = 0;
+  const sprite = r => {
+    const w = Math.max(...r.map(x => x.length)); let o = '';
+    r.forEach((row, y) => [...row].forEach((ch, x) => { if (COL[ch]) o += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`; }));
+    return `<svg viewBox="0 0 ${w} ${r.length}" shape-rendering="crispEdges" aria-hidden="true">${o}</svg>`;
+  };
+  const place = () => tiles.forEach(t => { t.a.style.transform = `translate3d(${mod(t.bx + px + CW, W) - CW}px,${mod(t.by + py + RH, Hh) - RH}px,0)`; });
+  const build = () => {
+    ov.innerHTML = ''; tiles = [];
+    const th = Math.min(innerHeight * 0.38, 300), tw = th * 0.7; CW = tw + 44; RH = th + 96;
+    const cols = Math.max(4, Math.ceil((innerWidth + tw) / CW) + 1), rows = Math.max(3, Math.ceil((innerHeight + th) / RH) + 1);
+    W = cols * CW; Hh = rows * RH; ov.style.setProperty('--tw', tw + 'px'); ov.style.setProperty('--th', th + 'px');
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const i = (r * cols + c) % N, g = GAMES[i], f = folderOf(g), a = document.createElement('a');
+      a.className = 'tile'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']);
+      a.innerHTML = `<span class="pic">${sprite(SPR[KEY[f] || 'heart'])}</span><b>${esc(g.title)}</b><i>${esc(String(g.modes || '').split(' · ').join(' / '))}</i>`;
+      a.addEventListener('click', e => { e.preventDefault(); if (moved > 6) return; go(i); toggle(false); });
+      ov.append(a); tiles.push({ a, bx: c * CW, by: r * RH + (c % 2 ? RH / 2 : 0) });
+    }
+    place();
+  };
+  const toggle = on => {
+    ovOn = on; if (on && !tiles.length) build();
+    ov.classList.toggle('on', on); shelf.classList.toggle('ov', on);
+    view.textContent = on ? '선반으로 돌아가기' : '전체보기'; view.setAttribute('aria-expanded', on);
+  };
+  view.onclick = () => toggle(!ovOn);
+  view.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(!ovOn); } };
+  const glide = () => { if (down) return; px += vx; py += vy; vx *= 0.94; vy *= 0.94; place(); spin = Math.abs(vx) + Math.abs(vy) > 0.2 ? requestAnimationFrame(glide) : 0; };
+  ov.addEventListener('pointerdown', e => { down = true; lx = e.clientX; ly = e.clientY; moved = 0; vx = vy = 0; });
+  addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; px += dx; py += dy; vx = dx; vy = dy; moved += Math.abs(dx) + Math.abs(dy); place(); });
+  addEventListener('pointerup', () => { if (!down) return; down = false; if (!spin && !reduce) spin = requestAnimationFrame(glide); });
+  ov.addEventListener('wheel', e => { e.preventDefault(); px -= e.deltaX; py -= e.deltaY; place(); }, { passive: false });
+  addEventListener('resize', () => { if (tiles.length) { build(); } });
+  addEventListener('resize', render);
+  render();
 </script>
 </body>
 </html>
