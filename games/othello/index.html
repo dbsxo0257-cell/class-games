@@ -35,7 +35,7 @@
   .hit { fill: transparent; cursor: pointer; outline: none; }
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .06; }
   .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
-  .flip { animation: flip .32s ease-in-out; transform-box: fill-box; transform-origin: center; }
+  .flip { animation: flip .22s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes drop { from { transform: scale(1.25); opacity: .5; } to { transform: scale(1); opacity: 1; } }
   @keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.08); } 100% { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) { .drop, .flip { animation: none; } }

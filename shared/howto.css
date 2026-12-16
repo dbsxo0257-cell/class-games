@@ -16,7 +16,7 @@
 .hw-read ol, .hw-read ul { line-height: 1.7; margin: 8px 0; padding-left: 1.4em; }
 .hw :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
 .hw-tap { animation: hwtap .6s ease-out; }
-@keyframes hwtap { 0% { transform: scale(1); } 40% { transform: scale(1.35); box-shadow: 0 0 0 6px var(--lichen); } 100% { transform: scale(1); } }
+@keyframes hwtap { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .hw-hi { outline: 4px solid var(--lichen); outline-offset: 2px; }
 .hw-badge { text-align: center; font: 400 34px var(--serif); color: var(--lichen); margin-top: 6px; }
 .hw-in { opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; } .hw-in.on { opacity: 1; transform: none; }
@@ -31,7 +31,7 @@
 .hw-box small { display: block; color: var(--mute); font-size: 14px; }
 .hw-box b { font: 400 30px var(--serif); }
 .hw-fade { opacity: 0; transition: opacity .5s; } .hw-fade.on { opacity: 1; }
-.hw-pop { transform: scale(.4); opacity: 0; transition: transform .35s cubic-bezier(.3,1.5,.5,1), opacity .25s; } .hw-pop.on { transform: none; opacity: 1; }
+.hw-pop { transform: scale(.9); opacity: 0; transition: transform .25s cubic-bezier(.23,1,.32,1), opacity .25s; } .hw-pop.on { transform: none; opacity: 1; }
 .hw-svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
 .hw-big .hw-svg { max-width: 640px; }
 .hw-mark { text-align: center; font: 400 28px var(--serif); margin: 6px 0; min-height: 1.3em; }

@@ -54,7 +54,7 @@ button:disabled, select:disabled { color: #777; background: #1a1a1a; border-colo
 .st-choice.st-main span, .st-choice.st-main b { color: var(--dark); }
 .st-choice.st-side { background: var(--well); }
 /* 움직임 줄이기 설정을 켠 기기에서는 모든 움직임을 끈다 */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-property: color, background-color, border-color, opacity !important; } } /* 움직임은 끄고 색·투명도 전환은 남긴다 */
 /* 머리글: 돌아가기 링크는 작은 버튼 모양, 모드 표시는 네모 딱지, 처음으로는 오른쪽 끝. 아래는 철골 띠 */
 header { align-items: center; padding-bottom: 12px; }
 header > a, #start > a, #tour a.tback, #home { display: inline-block; padding: 5px 12px; color: var(--ink); background: var(--dark); border: 2px solid var(--c); text-decoration: none; font-size: 16px; }

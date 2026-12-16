@@ -20,12 +20,15 @@
   /* 선반: 카드를 책처럼 세워 놓고 하나씩 고른다 */
   .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
   .stage { position: absolute; left: 0; right: 0; top: calc(8 * var(--V)); height: var(--ch); perspective: 1500px; touch-action: pan-y; }
-  .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s, filter .4s; will-change: transform; user-select: none; -webkit-user-drag: none; }
+  .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .35s cubic-bezier(.23, 1, .32, 1), opacity .3s; user-select: none; -webkit-user-drag: none; }
   .gcard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
   .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; object-fit: contain; }
   .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
-  .gcard.side { filter: brightness(.55); }
+  /* 옆 카드는 어둡게: filter 대신 검은 막의 opacity만 바꾼다(칠하기 비용 없음). 키보드로 넘길 때(.kb)는 더 짧게 */
+  .gcard::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .gcard.side::after { opacity: .45; }
+  .shelf.kb .gcard, .shelf.kb .gcard::after { transition-duration: .15s; }
   .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8 * var(--V) + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
   .ledge::after { content: ''; display: block; height: 26px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, .06), transparent); }
   .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
@@ -56,15 +59,19 @@
   .tile .pic { display: grid; place-items: center; width: var(--tw); height: var(--th); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px, #0A0A0A; transition: border-color .15s; }
   .tile .pic svg { width: 58%; height: 58%; pointer-events: none; }
   .tile .in { display: block; animation: bob var(--d, 6s) ease-in-out var(--dl, 0s) infinite alternate; animation-play-state: paused; }
-  .ov-layer.on .tile .in { animation-play-state: running; }
+  .tile .pic { animation: tilt var(--d, 6s) ease-in-out var(--dl, 0s) infinite alternate; animation-play-state: paused; }
+  .ov-layer.on .tile .in, .ov-layer.on .tile .pic { animation-play-state: running; }
   .tile .pic { transform-origin: 50% 0; transition: border-color .15s, transform .25s cubic-bezier(.2, .7, .2, 1); }
   .tile .no { display: block; margin-bottom: 8px; font: 400 13px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #8A8A8A; white-space: nowrap; }
   .tile .no em { font-style: normal; color: var(--c); margin-right: 10px; }
   .tile:hover { z-index: 2; }
-  .tile:hover .pic, .tile:focus-visible .pic { border-color: var(--c); transform: scale(1.12); }
+  .tile:focus-visible .pic { border-color: var(--c); transform: scale(1.12); }
+  @media (hover: hover) and (pointer: fine) { .tile:hover .pic { border-color: var(--c); transform: scale(1.12); } }
   .tile:hover .no { color: #fff; }
-  @keyframes bob { from { transform: translate(0, 0) rotate(var(--r0, -.6deg)); } to { transform: translate(var(--dx, 3px), var(--dy, 5px)) rotate(var(--r1, .6deg)); } }
-  @media (prefers-reduced-motion: reduce) { .tile .in { animation: none; } .tile .pic { transition: border-color .15s; } .tile:hover .pic { transform: none; } }
+  /* 흔들림: 위치는 .in 전체(글자 포함)가, 기울기는 그림(.pic)만 — 글자가 회전하며 흐려지지 않게 */
+  @keyframes bob { from { translate: 0 0; } to { translate: var(--dx, 3px) var(--dy, 5px); } }
+  @keyframes tilt { from { rotate: var(--r0, -.6deg); } to { rotate: var(--r1, .6deg); } }
+  @media (prefers-reduced-motion: reduce) { .tile .in, .tile .pic { animation: none; } .tile .pic { transition: border-color .15s; } .tile:hover .pic, .tile:focus-visible .pic { transform: none; } }
   .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
   @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
@@ -136,7 +143,7 @@
       S = Math.min(W * 0.9 / COLS, H * (stack ? 0.6 : 0.5) / ROWS); OX = (W - COLS * S) / 2; OY = (H - ROWS * S) / 2; aim();
       if (first) for (let i = 0; i < N; i++) { px[i] = Math.random() * W; py[i] = Math.random() * H; }
       if (still) for (let i = 0; i < N; i++) { px[i] = tx[i]; py[i] = ty[i]; }
-      draw();
+      draw(); wake();
     };
     const draw = () => {
       ctx.clearRect(0, 0, W, H); let last = -1;
@@ -146,16 +153,17 @@
     const tick = () => {
       run = vis && !document.hidden;
       if (!run) return;
+      let m = 0; // 아직 움직이는 정도(다 자리 잡으면 루프를 멈춘다)
       for (let i = 0; i < N; i++) {
         const dx = px[i] - mx, dy = py[i] - my, d2 = dx * dx + dy * dy;
         if (d2 < R2 && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / R) * 3; vx[i] += dx / d * f; vy[i] += dy / d * f; }
         vx[i] = (vx[i] + (tx[i] - px[i]) * 0.05) * 0.88; vy[i] = (vy[i] + (ty[i] - py[i]) * 0.05) * 0.88;
-        px[i] += vx[i]; py[i] += vy[i];
+        px[i] += vx[i]; py[i] += vy[i]; m += Math.abs(vx[i]) + Math.abs(vy[i]) + Math.abs(tx[i] - px[i]) + Math.abs(ty[i] - py[i]);
       }
-      draw(); requestAnimationFrame(tick);
+      draw(); if (mx > -1e3 || m > N * 0.05) requestAnimationFrame(tick); else run = false;
     };
     const wake = () => { if (!still && !run && vis && !document.hidden) { run = true; requestAnimationFrame(tick); } };
-    hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+    hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; wake(); });
     hero.addEventListener('pointerleave', () => { mx = my = -1e4; });
     new IntersectionObserver(([e]) => { vis = e.isIntersecting; wake(); }).observe(hero);
     document.addEventListener('visibilitychange', wake);
@@ -235,6 +243,7 @@
     wake();
   };
   const go = i => { idx = Math.max(0, Math.min(N - 1, i)); render(); };
+  shelf.addEventListener('pointerdown', () => shelf.classList.remove('kb')); shelf.addEventListener('wheel', () => shelf.classList.remove('kb'), { passive: true });
   $('prev').onclick = () => go(idx - 1); $('next').onclick = () => go(idx + 1);
   // 휠: 선반 안에서는 카드를 넘기고, 처음·끝에서는 페이지가 그대로 스크롤된다
   let lock = 0;
@@ -245,7 +254,7 @@
     e.preventDefault(); const t = performance.now(); if (t - lock > 380) { lock = t; go(idx + dir); }
   }, { passive: false });
   let inView = false; new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.5 }).observe(shelf);
-  addEventListener('keydown', e => { if (ovOn) { if (e.key === 'Escape') toggle(false); return; } if (!inView) return; if (e.key === 'ArrowRight') { go(idx + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { go(idx - 1); e.preventDefault(); } });
+  addEventListener('keydown', e => { if (ovOn) { if (e.key === 'Escape') toggle(false); return; } if (!inView) return; if (e.key === 'ArrowRight') { shelf.classList.add('kb'); go(idx + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { shelf.classList.add('kb'); go(idx - 1); e.preventDefault(); } });
   // 끌기(마우스·손가락): 옆으로 40px 넘게 끌면 한 칸
   let x0 = null, dragged = false;
   stage.addEventListener('pointerdown', e => { x0 = e.clientX; dragged = false; });
@@ -283,7 +292,8 @@
   };
   view.onclick = () => toggle(!ovOn);
   view.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(!ovOn); } };
-  const glide = () => { if (down) return; px += vx; py += vy; vx *= 0.94; vy *= 0.94; place(); spin = Math.abs(vx) + Math.abs(vy) > 0.2 ? requestAnimationFrame(glide) : 0; };
+  let gl = 0; // 미끄러짐: 프레임 수가 아니라 흐른 시간으로 계산(120Hz 화면에서도 같은 속도)
+  const glide = now => { if (down) { spin = 0; gl = 0; return; } const f = gl ? Math.min(3, (now - gl) / 16.667) : 1; gl = now; px += vx * f; py += vy * f; vx *= Math.pow(0.94, f); vy *= Math.pow(0.94, f); place(); if (Math.abs(vx) + Math.abs(vy) > 0.2) spin = requestAnimationFrame(glide); else { spin = 0; gl = 0; } };
   ov.addEventListener('pointerdown', e => { down = true; lx = e.clientX; ly = e.clientY; moved = 0; vx = vy = 0; });
   addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; px += dx; py += dy; vx = dx; vy = dy; moved += Math.abs(dx) + Math.abs(dy); place(); });
   addEventListener('pointerup', () => { if (!down) return; down = false; if (!spin && !reduce) spin = requestAnimationFrame(glide); });
@@ -316,7 +326,7 @@
 // 시작하기: 점이 처음 화면(GAME ON!)처럼 스프링으로 튀며 모여 그 게임 이름 글자가 된 뒤 게임으로 넘어간다.
 (() => {
   const cv = $('fx'), cx = cv.getContext('2d'), open = $('open'), DPR = Math.min(devicePixelRatio || 1, 2);
-  const HOLD = 1.55; // 이 시각에 글자가 완성돼 있어 게임으로 넘어간다
+  const HOLD = 1.0; // 이 시각에 글자가 완성돼 있어 게임으로 넘어간다(누르거나 키를 눌러 건너뛸 수 있다)
   let P = [], W = 0, H = 0, t = 0, busy = false, last = 0, acc = 0;
   // 게임 이름을 화면 가운데에 그려서 글자 모양의 점 위치를 얻는다(최대 약 5200개)
   const targets = () => {
@@ -334,7 +344,7 @@
     const Z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
     W = Math.round(innerWidth / Z); H = Math.round(innerHeight / Z);
     cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    P = targets().map(p => Object.assign(p, { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, dl: Math.random() * 0.35 }));
+    P = targets().map(p => Object.assign(p, { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, dl: Math.random() * 0.25 }));
   };
   const step = () => {
     t += 1 / 60;
@@ -350,11 +360,15 @@
     const href = open.href;
     if (reduce) { location.href = href; return; }
     prep(); cv.classList.add('on'); last = performance.now();
+    let leaving = false; const leave = () => { if (leaving) return; leaving = true; location.href = href; };
+    addEventListener('pointerdown', leave, { once: true }); addEventListener('keydown', leave, { once: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }, { once: true }); // 탭이 가려지면 rAF가 멈추므로 바로 이동
+    setTimeout(leave, (HOLD + 0.6) * 1000);
     const frame = now => {
       acc += Math.min(3, (now - last) / 16.667); last = now;
       while (acc >= 1) { step(); acc -= 1; }
       draw();
-      if (t < HOLD + 0.1) requestAnimationFrame(frame); else location.href = href;
+      if (t < HOLD + 0.05) requestAnimationFrame(frame); else leave();
     };
     requestAnimationFrame(frame);
   });

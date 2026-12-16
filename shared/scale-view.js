@@ -10,7 +10,7 @@
   const CSS = `
 .sc{--slab:#FFE9B0;color:var(--ink)}
 .sc-svg{display:block;width:100%;max-width:680px;margin:0 auto;height:auto}
-.sc-beam,.sc-pan{transition:transform .55s cubic-bezier(.3,1.4,.5,1)}
+.sc-beam,.sc-pan{transition:transform .3s cubic-bezier(.34,1.2,.5,1)}
 @media (prefers-reduced-motion:reduce){.sc-beam,.sc-pan{transition:none}}
 .sc.ok .sc-beam rect{fill:var(--lichen)}
 .sc.bad .sc-beam rect{fill:var(--warn)}

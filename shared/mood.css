@@ -13,7 +13,9 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .st-choice { padding: 26px 24px; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 0; box-shadow: none; transition: border-color .15s, transform .25s cubic-bezier(.2, .7, .2, 1); }
 .st-choice b { font-size: 30px; }
 .st-choice span { color: #8A8A8A; }
-.st-choice:hover:not(.st-soon), .st-choice:focus-visible { outline: 0; border-color: var(--c); transform: translateY(-4px); }
+.st-choice:hover:not(.st-soon), .st-choice:focus-visible { outline: 0; border-color: var(--c); }
+.st-choice:focus-visible { transform: translateY(-4px); }
+@media (hover: hover) and (pointer: fine) { .st-choice:hover:not(.st-soon) { transform: translateY(-4px); } } /* 터치의 가짜 hover 방지 */
 .st-choice:active:not(.st-soon) { transform: none; box-shadow: none; }
 .st-choice.st-main { background: color-mix(in srgb, var(--c) 16%, #0A0A0A); border-color: var(--c); }
 .st-choice.st-main b { color: var(--c); }
@@ -21,4 +23,4 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .st-choice.st-side { background: #0A0A0A; }
 .st-choice.st-soon { border-style: solid; opacity: .5; }
 .st-wrap h2 { font-size: 28px; }
-@media (prefers-reduced-motion: reduce) { .st-choice:hover:not(.st-soon) { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .st-choice:hover:not(.st-soon), .st-choice:focus-visible { transform: none; } }
