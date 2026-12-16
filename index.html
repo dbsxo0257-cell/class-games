@@ -188,7 +188,7 @@
   const $ = id => document.getElementById(id);
   const SZ = 150, N = GAMES.length, stage = $('stage'), shelf = $('shelf');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let idx = 0;
+  let idx = 0, introOn = true;
   const folderOf = g => (g.path.match(/games\/([^/]+)\//) || [])[1];
   const cards = GAMES.map((g, i) => {
     const f = folderOf(g), a = document.createElement('a');
@@ -255,7 +255,7 @@
   // 휠: 선반 안에서는 카드를 넘기고, 처음·끝에서는 페이지가 그대로 스크롤된다
   let lock = 0;
   shelf.addEventListener('wheel', e => {
-    if (ovOn) return;
+    if (ovOn || introOn) return;
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, dir = Math.sign(d);
     if (!dir || (dir > 0 && idx === N - 1) || (dir < 0 && idx === 0 && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
     e.preventDefault(); const t = performance.now(); if (t - lock > 380) { lock = t; go(idx + dir); }
@@ -303,6 +303,24 @@
   addEventListener('pointerup', () => { if (!down) return; down = false; if (!spin && !reduce) spin = requestAnimationFrame(glide); });
   ov.addEventListener('wheel', e => { e.preventDefault(); px -= e.deltaX; py -= e.deltaY; place(); }, { passive: false });
   addEventListener('resize', () => { if (tiles.length) { build(); } });
+  // 첫 화면: 아래로 내리는 동작(휠·아래 화살표/스페이스·터치로 밀기·클릭·↓)은 한 번에 선반으로 넘어간다.
+  // 넘어간 뒤에는 첫 화면을 없애서 다시 올라올 수 없다(새로 고치면 처음부터).
+  (() => {
+    history.scrollRestoration = 'manual'; scrollTo(0, 0); // 새로 고쳐도 항상 첫 화면부터
+    const hero = $('hero'); let busy = false, y0 = null;
+    const go = () => {
+      if (busy || !introOn) return; busy = true;
+      shelf.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      setTimeout(() => { introOn = false; hero.remove(); scrollTo(0, 0); }, reduce ? 50 : 900);
+    };
+    hero.querySelector('.down').addEventListener('click', e => e.preventDefault());
+    hero.addEventListener('click', go);
+    addEventListener('wheel', e => { if (!introOn) return; e.preventDefault(); if (e.deltaY > 0) go(); }, { passive: false });
+    addEventListener('keydown', e => { if (introOn && ['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) { e.preventDefault(); go(); } });
+    addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', e => { if (!introOn || y0 === null) return; if (e.cancelable) e.preventDefault(); if (y0 - e.touches[0].clientY > 24) { y0 = null; go(); } }, { passive: false });
+    addEventListener('scroll', () => { if (introOn && !busy && scrollY > 8) go(); }); // 스크롤바를 끌 때
+  })();
   addEventListener('resize', render);
   render();
 </script>
