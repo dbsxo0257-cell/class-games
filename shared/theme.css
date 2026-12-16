@@ -87,13 +87,8 @@ body .tcard { margin-top: 12px; margin-bottom: 12px; }
 body .card h2, body .tcard h2 { font-size: 20px; margin: 0 0 8px; }
 body p.mute, body p.plan, body p.tmute, body p.st-mute { font-size: 14px; margin: 6px 0; }
 body .opt { margin: 10px 0; }
-/* 접을 수 있는 설정 카드 (Start.fold) */
-.cfg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.cfg-h button { font-size: 15px; padding: 4px 12px; }
-.folded > .cfg-body { display: none; }
-.folded > .cfg-h { margin-bottom: 0; }
-/* QR 칸은 QR 폭(320) + 안쪽 여백·테두리(46)에 딱 맞추고, 남는 폭은 설정 칸이 쓴다 */
-.grid2.lobby { grid-template-columns: minmax(0, 1fr) 366px; }
+/* QR 칸은 QR 폭(240) + 안쪽 여백에 맞추고, 남는 폭은 설정 칸이 쓴다 */
+.grid2.lobby { grid-template-columns: minmax(0, 1fr) 300px; }
 @media (max-width: 820px) { .grid2.lobby { grid-template-columns: minmax(0, 1fr); } }
 /* 큰 화면(교실 프로젝터·데스크톱): 화면 전체를 키운다. px로 짠 폭·글자·판이 함께 커진다.
    zoom은 vh 단위도 같이 키우므로, 높이를 vh로 잡는 곳은 var(--z)로 나눈다. 기억의 조각 TV 창은 자체 크기를 쓴다. */

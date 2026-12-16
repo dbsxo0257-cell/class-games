@@ -125,16 +125,6 @@
     paint();
   }
 
-  // 카드 하나를 접을 수 있게 만든다: 제목(h2) 오른쪽에 접기 버튼, 나머지는 .cfg-body로 묶는다. 처음엔 펼쳐져 있다.
-  function fold(card) {
-    const h = card && card.querySelector('h2'); if (!h || card.querySelector('.cfg-body')) return;
-    const body = document.createElement('div'); body.className = 'cfg-body';
-    while (h.nextSibling) body.appendChild(h.nextSibling);
-    card.appendChild(body); h.classList.add('cfg-h');
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = '접기'; b.setAttribute('aria-expanded', 'true'); h.appendChild(b);
-    b.onclick = () => { const f = card.classList.toggle('folded'); b.textContent = f ? '펼치기' : '접기'; b.setAttribute('aria-expanded', String(!f)); };
-  }
-
-  root.Start = { first, pick, testUrl, readTest, practiceBox, qrScreen, groupAssign, esc, fold };
+  root.Start = { first, pick, testUrl, readTest, practiceBox, qrScreen, groupAssign, esc };
   if (typeof module !== 'undefined') module.exports = root.Start;
 })(globalThis);

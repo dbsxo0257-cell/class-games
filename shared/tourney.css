@@ -4,9 +4,6 @@
 .tcard { background: var(--well); border-radius: 12px; padding: 18px 22px; margin: 14px 0; max-width: 560px; }
 .tdash .tcard { max-width: none; }
 .tcard h2 { margin: 0 0 12px; font: 400 24px/1.2 var(--serif); }
-.tcard h2:has(.tfold) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.tcard.folded h2 { margin-bottom: 0; }
-.tcard.folded #tCfgBody { display: none; }
 .tcard h3 { margin: 4px 0 6px; font: 400 17px var(--serif); }
 .tcard label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; font-size: 17px; }
 .tcard select, .tcard input[type=text] { font: inherit; font-size: 17px; padding: 7px 12px; max-width: 60%; }
@@ -16,7 +13,7 @@
 .tbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .tmute { color: var(--mute); font-size: 16px; margin: 6px 0; }
 .terr { color: var(--warn); min-height: 1.3em; margin: 8px 0 0; }
-.tqr { width: min(100%, 300px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+.tqr { width: min(100%, 240px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
 .tqr svg { display: block; width: 100%; height: auto; }
 .tcode { font: 400 46px/1.2 var(--serif); letter-spacing: .18em; color: var(--lichen); text-align: center; margin-top: 8px; }
 .tnames { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
@@ -24,9 +21,10 @@
 .tdash header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
 .tdash header h2 { margin: 0; font: 400 34px/1.2 var(--serif); }
 .tdash header .tbtns { margin: 0 0 0 auto; }
-.tlobby { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.tlobby { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 0 24px; align-items: stretch; }
+.tlobby .tleft, .tlobby .tright { display: flex; flex-direction: column; }
+.tlobby .tleft > .tcard, .tlobby .tright > .tcard { flex: 1; } /* 설정·QR 카드 높이는 긴 쪽에 맞춘다 */
 .tlobby #tDyn { grid-column: 1 / -1; }
-.tlobby .tright { order: -1; }
 .tlobby .tcard { max-width: none; }
 @media (max-width: 720px) { .tlobby { grid-template-columns: minmax(0, 1fr); } }
 .tcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 20px; align-items: start; }

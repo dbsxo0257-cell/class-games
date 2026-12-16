@@ -104,13 +104,7 @@
   const short = n => { if (!n) return '0'; const m = Math.floor(n / 10000), c = Math.floor(n % 10000 / 1000); return (m ? m + '만' : '') + (c ? c + '천' : ''); };
   let current = null, cleanup = () => {}, storeP = null;
   const ensureStore = () => storeP || (storeP = Store.open());
-  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
-    <li>모두 15만 원(1천 원 10장, 5천 원 10장, 1만 원 4장, 5만 원 1장)을 받고, 9라운드를 해요. 돈은 바꾸거나 줄 수 없어요.</li>
-    <li>라운드마다 가진 지폐 안에서 투자금과 기부금을 비밀로 내요. 둘 다 0원도 돼요. 거스름돈은 없어요. 낸 지폐는 사라져요.</li>
-    <li>끝나면 총 투자액, 총 기부액, 대주주와 구두쇠만 공개돼요. 누가 얼마를 냈는지는 비밀이에요.</li>
-    <li><b>대주주</b>: 투자금이 가장 많은 사람. 1등이 여럿이면 그 사람들은 못 받고, 그다음으로 많이 낸 한 사람이 받아요. 투자를 0원 낸 사람은 못 받아요.</li>
-    <li><b>구두쇠</b>: 기부금이 가장 적은 사람(같으면 모두). 그 라운드의 대주주는 빼고, 그다음으로 적은 사람이 받아요.</li>
-    <li>마지막에 구두쇠가 가장 많은 사람이 최하위예요. 최하위를 뺀 사람 중 대주주가 가장 많은 사람이 우승해요.</li></ul></details>`;
+  const RULES = ''; // 규칙은 게임 방법에 있다(예전 "규칙 보기"는 중복이라 뺐다)
   const SEL = {
     n: [[9, '9라운드'], [7, '7라운드'], [5, '5라운드']],
     sec: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초']],
@@ -328,7 +322,6 @@
         app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
           <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><div class="chips" id="pl"></div></section>${RULES}`;
-        Start.fold($('cfgCard'));
         for (const id of ['cN', 'cS', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });

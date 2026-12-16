@@ -382,7 +382,6 @@
         <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(c)}</section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card">${Room.whoHead('학생 진행 상황', { startId: 'goBtn' })}<p class="mute" id="goMsg"></p><div id="prog"></div></section>`;
-        Start.fold($('cfgCard'));
       $('goBtn').onclick = () => { room.go = 1; store.set(R(code) + '/go', 1).catch(e => console.error(e)); this.refresh(); };
       for (const id of ['cCount', 'cLevel', 'cQ']) $(id).onchange = () => { const nc = readCfg(cfg().kind, cfg().gsize); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
       $('close').onclick = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('scale-host-room'); await store.remove(R(code)); } };

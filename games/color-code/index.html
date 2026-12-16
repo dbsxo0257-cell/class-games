@@ -51,8 +51,6 @@
   .cc-side h3 { margin-top: 0; }
   .cfg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .cfg-h button { font-size: 15px; padding: 4px 12px; }
-  .folded > .cfg-body { display: none; }
-  .folded > .cfg-h { margin-bottom: 0; }
   .cc-board { position: relative; display: grid; gap: 5px; margin: 0 auto; touch-action: manipulation; }
   .cc-cell { aspect-ratio: 1 / 1; border: 0; border-radius: 10px; padding: 0; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); }
   .cc-cell:disabled { opacity: 1; cursor: default; }
@@ -446,8 +444,6 @@
     } };
   }
 
-  const foldBtn = '<button type="button" class="cfg-fold" aria-expanded="true">접기</button>';
-  const foldInit = card => { const b = card.querySelector('.cfg-fold'); b.onclick = () => { const f = card.classList.toggle('folded'); b.textContent = f ? '펼치기' : '접기'; b.setAttribute('aria-expanded', String(!f)); }; };
   const chips = (ids, x, now) => ids.map(p => `<span class="chip${p === now ? ' now' : ''}">${esc(nameOf(p))}${x ? `<button data-x="${p}" aria-label="${esc(nameOf(p))} 내보내기">✕</button>` : ''}</span>`).join('');
   const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div>`; };
   const hostLobby = {
@@ -457,7 +453,6 @@
       app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
         <section class="card" id="cfgCard"><h2>설정</h2>${optHtml('방식', 'way')}<p class="plan" id="wt"></p>${settingsHtml()}<p class="plan" id="plan"></p></section></div>
         <section class="card">${Room.whoHead('참가한 학생')}<p class="err" id="e"></p><div class="chips" id="chips"></div></section>`;
-      Start.fold($('cfgCard'));
       const sync = () => { $('wt').textContent = WAY[local.way]; };
       fillOpts(app, local, () => { const c = withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
       $('start').onclick = () => start(withWay(local));
@@ -478,10 +473,9 @@
     build() {
       const g = cfg().kind === 'group', local = this.local = g ? { ...cfg() } : { ...cfg(), way: 'solo' }; this.gsig = '';
       app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
-        <section class="card" id="cfgCard"><h2 class="cfg-h">설정 ${foldBtn}</h2><div class="cfg-body">${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}</div></section></div>
+        <section class="card" id="cfgCard"><h2>설정</h2><div>${g ? '' : optHtml('방식', 'way') + '<p class="plan" id="wt"></p>'}${settingsHtml()}</div></section></div>
         ${g ? '<div class="grid2"><section class="card"><h2>모둠 짜기</h2><div id="grp"></div></section><section class="card"><h2>모둠 순위</h2><div id="gr"></div></section></div>' : ''}
         <section class="card">${Room.whoHead('학생 진행 상황', { startId: 'goBtn' })}<p class="mute" id="goMsg"></p><div id="prog"></div></section>`;
-      foldInit($('cfgCard'));
       const sync = () => { if ($('wt')) $('wt').textContent = WAY[local.way]; };
       fillOpts(app, local, () => { const c = g ? { ...local } : withWay(local); room.cfg = c; store.set(R(code) + '/cfg', c); sync(); }); sync();
       $('goBtn').onclick = () => this.act();

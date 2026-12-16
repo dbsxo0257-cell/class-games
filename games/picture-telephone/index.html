@@ -285,7 +285,6 @@
           <p class="plan" id="plan"></p></section></div>
         <section class="card">${Room.whoHead('참가한 학생')}<p class="err" id="e"></p><div class="chips" id="chips"></div></section>
         ${group ? '<section class="card"><h2>모둠 짜기</h2><div id="grp"></div><p class="mute">모둠마다 3명 이상이어야 해요.</p></section>' : ''}`;
-        Start.fold($('cfgCard'));
       let t; const save = () => store.set(R(code) + '/cfg', readCfg(c.kind));
       for (const id of ['cDraw', 'cGuess', 'cSteps']) $(id).onchange = save;
       $('cMode').onchange = () => { save(); this.refresh(); };

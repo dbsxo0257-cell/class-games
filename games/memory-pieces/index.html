@@ -385,7 +385,6 @@
         app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2><div id="cfgbox"><p class="mute">그림 목록을 불러오는 중…</p></div></section></div>
           <section class="card">${Room.whoHead('참가한 모둠', { startOff: true, extra: `<button type="button" id="tv" title="프로젝터에 띄워요. 그림과 순위가 나와요.">TV 창 열기</button>` })}<p class="hint" id="hint"></p><div class="chips" id="tm"></div><p class="mute" id="info"></p><div id="tot"></div></section>`;
-        Start.fold($('cfgCard'));
         $('tv').onclick = openTv; $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
         loadLib().then(lib => {

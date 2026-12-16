@@ -130,11 +130,7 @@
   };
   const DEF = { sec: 0, settle: 1, auto: 1 };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
-  const RULES = `<details><summary>규칙 보기</summary><ul class="mute">
-    <li>강시, 미라, 드라큘라, 좀비, 유령 다섯 캐릭터가 12칸 트랙을 달려요. 시작할 때 응원할 캐릭터 2개를 비밀로 골라요.</li>
-    <li>내 차례에 <b>뽑기</b>(코인 박스에서 코인 3개가 무작위로 나와서, 1·2·4구역에 마음대로 놓아요) 또는 <b>포기</b>를 해요. 뽑은 뒤에는 포기할 수 없어요. 포기는 라운드마다 한 명만 할 수 있고, 포기한 사람은 다음 라운드에 맨 뒤가 돼요.</li>
-    <li>모두 끝나면 구역마다 코인이 가장 많은 캐릭터가 구역 숫자(1, 2, 4)만큼 가요. 가장 많은 캐릭터가 둘 이상이면 그 캐릭터들은 못 가고, 그다음으로 많은 캐릭터가 (혼자일 때만) 가요.</li>
-    <li>한 캐릭터가 결승선에 들어가면 끝나요. 결승선에 가까운 순서로 1등 10점, 2등 8점, 3등 5점이고, 내가 응원한 두 캐릭터의 점수를 더해서 가장 높은 사람이 우승해요.</li></ul></details>`;
+  const RULES = ''; // 규칙은 게임 방법에 있다(예전 "규칙 보기"는 중복이라 뺐다)
 
   // ── 화면 조각 ──
   function trackHtml(pos, moved) {
@@ -363,7 +359,6 @@
         app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
           <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><p class="mute">✔ = 캐릭터를 고른 학생 (모두 골라야 시작)</p><div class="chips" id="pl"></div></section>${RULES}`;
-        Start.fold($('cfgCard'));
         for (const id of ['cS', 'cT', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => Promise.resolve(startGame()).catch(e => { console.error(e); toast('시작하지 못했어요'); });
