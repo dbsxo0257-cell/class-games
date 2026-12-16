@@ -84,49 +84,13 @@
   </div>
 </section>
 <script src="games.js"></script>
+<script src="card-art.js"></script>
 <script>
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const COL = { P: '#FF4FA3', B: '#2FA4FF', G: '#2EDB6E', Y: '#FFD21F', O: '#FF8A1F', R: '#FF4A3D', V: '#A06BFF', C: '#38E1E1', W: '#FFFFFF', K: '#3A3A3A' };
-  // 도트 그림: 글자 하나가 칸 하나, '.'은 빈칸
-  const SPR = {
-    heart: ['.PP.PP.', 'PPPPPPP', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...'],
-    star: ['..Y..', '.YYY.', 'YYYYY', '.YYY.', '..Y..'],
-    alien: ['.G.....G.', '..G...G..', '.GGGGGGG.', 'GG.GGG.GG', 'GGGGGGGGG', 'G.GGGGG.G', 'G.G...G.G', '...GG.GG.'],
-    morris: ['BBBBBBBBB', 'B...B...B', 'B.Y.Y.Y.B', 'B...B...B', 'B...B...B', 'B...B...B', 'BBBBBBBBB'],
-    blind: ['WW.WW.KK.WW.WW', 'WW.WW.KK.WW.WW'],
-    omok: ['YY.YY.YY.YY.YY', 'YY.YY.YY.YY.YY'],
-    baseball: ['....R....', '...RRR...', '..RRRRR..', '.RRRWRRR.', '..RRRRR..', '...RRR...', '....R....'],
-    phone: ['......YY.', '.....YOY.', '....YOY..', '...YOY...', '..YOY....', '.PPY.....', 'PPP......'],
-    crown: ['Y...Y...Y', 'YY.YYY.YY', 'YYYYYYYYY', 'YYYYYYYYY', 'OOOOOOOOO'],
-    coin: ['..YYYYY..', '.YYOOOYY.', 'YYYOYYYYY', 'YYYOOOYYY', 'YYYYYOYYY', '.YYOOOYY.', '..YYYYY..'],
-    flag: ['WRRRR....', 'WRRRRR...', 'WRRRR....', 'W........', 'W........', 'W........', 'WWWWW....'],
-    scale: ['....G....', 'GGGGGGGGG', 'G...G...G', 'G...G...G', 'BBB.G.BBB', '....G....', '..GGGGG..'],
-    rocket: ['....W....', '...WWW...', '...WBW...', '...WWW...', '..WWWWW..', '.RWWWWWR.', 'RR.WWW.RR', '...OOO...', '....O....'],
-    chili: ['...GG...', '..RRRG..', '..RRRR..', '.RRRRR..', '.RRRR...', 'RRRR....', 'RRR.....'],
-    boombox: ['..BBBBBBB..', 'BBBBBBBBBBB', 'BKKBBYBBKKB', 'BKKBBBBBKKB', 'BKKBBBBBKKB', 'BBBBBBBBBBB'],
-    pyramid: ['....Y....', '...YYY...', '..YYKYY..', '.YYYYYYY.', 'YYYYYYYYY'],
-    jelly: ['.CCCCC.', 'CCCCCCC', 'CCCCCCC', 'C.C.C.C', '.C.C.C.', 'C.C.C.C'],
-    wheel: ['..VVVVV..', '.V..V..V.', 'V...V...V', 'VVVVVVVVV', 'V...V...V', '.V..V..V.', '..VVVVV..', '...V.V...', '..V...V..'],
-    disco: ['.BWBWB.', 'BWBWBWB', 'WBWBWBW', 'BWBWBWB', 'WBWBWBW', '.BWBWB.'],
-    cheese: ['YYYYYYYY.', 'YYKYYYYYY', 'YYYYYYKYY', 'YKYYYYYYY', 'YYYYKYYYY', 'YYYYYYYYY'],
-    burger: ['..OOOOO..', '.OOOOOOO.', 'GGGGGGGGG', 'RRRRRRRRR', 'KKKKKKKKK', 'OOOOOOOOO', '.OOOOOOO.'],
-    drink: ['..R..', 'RRRRR', 'WWWWW', 'RRRRR', 'WWWWW', 'RRRRR', '.RRR.'],
-    fish: ['...O.....', '.OOOOO..O', 'OOKOOOOOO', '.OOOOO..O', '...O.....'],
-    note: ['..PPP', '..P.P', '..P..', '..P..', 'PPP..', 'PPP..'],
-    apple: ['...G...', '..GG...', 'RRRRRRR', 'RRRRRRR', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..R.R..'],
-    ghost: ['.WWWWW.', 'WWWWWWW', 'WKWWWKW', 'WKWWWKW', 'WWWWWWW', 'WWWWWWW', 'WWWWWWW', 'W.WWW.W'],
-    robot: ['..BBB..', '.BBBBB.', 'BKBBBKB', 'BBBBBBB', '.BBBBB.', 'BBBBBBB', 'B.BBB.B', 'B.BBB.B'],
-    racket: ['.GGGGG.', 'G.....G', 'G.....G', 'G.....G', '.GGGGG.', '...O...', '...O...', '...O...'],
-    spark: ['.R.R.', 'RRRRR', '.RRR.', 'RRRRR', '.R.R.'],
-    pad: ['VVVVVVVVVVV', 'VVWVVVVVYVV', 'VWWWVVVYVYV', 'VVWVVVVVYVV', 'VVVVVVVVVVV'],
-    color: ['PPPYYY', 'PPPYYY', 'PPPYYY', 'BBBGGG', 'BBBGGG', 'BBBGGG'],
-    disc: ['..WWWW..', '.WWWWWW.', 'WWWWWWWW', 'WWWWKKKK', 'WWWWKKKK', 'WWWWWWWW', '.WWWWWW.', '..WWWW..'],
-    chess: ['WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW', 'WKWKWKWK', 'KWKWKWKW'],
-    hexagon: ['..YYYYY..', '.YYYYYYY.', 'YYYYYYYYY', 'YYYYKYYYY', 'YYYYYYYYY', '.YYYYYYY.', '..YYYYY..'],
-    pumpkin: ['....G....', '...GG....', '.OOOGOOO.', 'OOOOOOOOO', 'OKOOOOOKO', 'OOOKOKOOO', 'OOKKKKKOO', '.OOOOOOO.'],
-    memory: ['GGGGGGGGG', 'G.......G', 'G..WWW..G', 'G.W...W.G', 'G.....W.G', 'G....W..G', 'G...W...G', 'G.......G', 'G...W...G', 'GGGGGGGGG'],
-  };
-  const KEY = { 'nine-mens-morris': 'morris', 'blind-gomoku': 'blind', gomoku: 'omok', 'number-baseball': 'baseball', 'picture-telephone': 'phone', 'loyal-traitor': 'crown', 'invest-donate': 'coin', 'point-auction': 'flag', 'horror-race': 'pumpkin', othello: 'disc', chess: 'chess', hexagon: 'hexagon', scale: 'scale', 'color-code': 'color', 'memory-pieces': 'memory' };
+  const COL = { P: '#FF4FA3', B: '#2FA4FF', G: '#2EDB6E', Y: '#FFD21F', O: '#FF8A1F', R: '#FF4A3D', V: '#A06BFF', C: '#38E1E1', W: '#FFFFFF', K: '#3A3A3A', X: '#8A8A8A' };
+  // 카드 그림은 card-art.js(ART). 없는 게임은 하트. 글자 하나가 칸 하나, '.'은 빈칸
+  const HEART = ['.PP.PP.', 'PPPPPPP', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...'];
+  const rowsOf = f => ART[f] || HEART;
   // 글자 도트(5x7)
   const FONT = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'], '!': ['#', '#', '#', '#', '#', '.', '#'] };
   const LC = [COL.P, COL.B, COL.G, COL.Y, COL.O, COL.C, COL.W]; // 글자 색(COL에서 가져옴)
@@ -192,7 +156,7 @@
   const folderOf = g => (g.path.match(/games\/([^/]+)\//) || [])[1];
   const cards = GAMES.map((g, i) => {
     const f = folderOf(g), a = document.createElement('a');
-    a.className = 'gcard'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']); a.dataset.k = KEY[f] || 'heart';
+    a.className = 'gcard'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']); a.dataset.k = f;
     a.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><canvas class="dcv" width="${SZ * 2}" height="${SZ * 2}" aria-hidden="true"></canvas><h3>${esc(g.title)}</h3>`;
     a.addEventListener('click', e => { if (dragged) { e.preventDefault(); return; } if (i !== idx) { e.preventDefault(); go(i); } });
     a.addEventListener('focus', () => { if (i !== idx) go(i); });
@@ -204,9 +168,9 @@
   const items = []; let run = false;
   const ICON = 130;
   const makeIcon = a => {
-    const cv = a.querySelector('.dcv'), rows = SPR[a.dataset.k], ctx = cv.getContext('2d'); ctx.scale(2, 2);
+    const cv = a.querySelector('.dcv'), rows = rowsOf(a.dataset.k), ctx = cv.getContext('2d'); ctx.scale(2, 2);
     const w = Math.max(...rows.map(r => r.length)), h = rows.length, s = Math.min(ICON / w, ICON / h), ox = (SZ - w * s) / 2, oy = (SZ - h * s) / 2, P = [];
-    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(3, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: reduce ? tx : Math.random() * SZ, y: reduce ? ty : Math.random() * SZ, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: reduce ? tx : Math.random() * SZ, y: reduce ? ty : Math.random() * SZ, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
     const it = { cv, ctx, P, mx: -1e4, my: -1e4, vis: true }; a._it = it; items.push(it);
     a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); it.mx = (e.clientX - r.left) * SZ / r.width; it.my = (e.clientY - r.top) * SZ / r.height; wake(); });
     a.addEventListener('pointerleave', () => { it.mx = it.my = -1e4; });
@@ -271,7 +235,7 @@
   let ovOn = false, tiles = [], px = 40, py = 60, vx = 0, vy = 0, W = 0, Hh = 0, CW = 0, RH = 0, down = false, lx = 0, ly = 0, moved = 0, spin = 0;
   const sprite = r => {
     const w = Math.max(...r.map(x => x.length)); let o = '';
-    r.forEach((row, y) => [...row].forEach((ch, x) => { if (COL[ch]) o += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`; }));
+    r.forEach((row, y) => { let x = 0; while (x < row.length) { const ch = row[x]; let e = x; while (e < row.length && row[e] === ch) e++; if (COL[ch]) o += `<rect x="${x}" y="${y}" width="${e - x + .02}" height="1.02" fill="${COL[ch]}"/>`; x = e; } });
     return `<svg viewBox="0 0 ${w} ${r.length}" shape-rendering="crispEdges" aria-hidden="true">${o}</svg>`;
   };
   const place = () => tiles.forEach(t => { t.a.style.transform = `translate3d(${mod(t.bx + px + CW, W) - CW}px,${mod(t.by + py + RH, Hh) - RH}px,0)`; });
@@ -284,7 +248,7 @@
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const i = (r * cols + c) % N, g = GAMES[i], f = folderOf(g), a = document.createElement('a');
       a.className = 'tile'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']);
-      a.innerHTML = `<span class="pic">${sprite(SPR[KEY[f] || 'heart'])}</span><b>${esc(g.title)}</b><i>${esc(String(g.modes || '').split(' · ').join(' / '))}</i>`;
+      a.innerHTML = `<span class="pic">${sprite(rowsOf(f))}</span><b>${esc(g.title)}</b><i>${esc(String(g.modes || '').split(' · ').join(' / '))}</i>`;
       a.addEventListener('click', e => { e.preventDefault(); if (moved > 6) return; go(i); toggle(false); });
       ov.append(a); tiles.push({ a, bx: c * CW, by: r * RH + (c % 2 ? RH / 2 : 0) });
     }
