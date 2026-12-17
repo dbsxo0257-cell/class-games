@@ -113,4 +113,13 @@ assert.deepStrictEqual(B.rank([]), []);
     assert(Math.abs(st.g.A.length - st.g.B.length) <= 1);
   }
 }
+// 모둠전 짧은 잠금: 다른 모둠원이 방금 냈을 때만 막는다
+{
+  const cur = [{ g: '123', t: 10000, by: 'a' }];
+  assert.strictEqual(B.teamLock([], 'b', 10000), 0, '첫 추측은 막지 않음');
+  assert.strictEqual(B.teamLock(cur, 'b', 10000), B.TEAM_LOCK_MS, '방금 친구가 냈으면 잠김');
+  assert.strictEqual(B.teamLock(cur, 'b', 11000), B.TEAM_LOCK_MS - 1000, '남은 시간');
+  assert.strictEqual(B.teamLock(cur, 'b', 10000 + B.TEAM_LOCK_MS), 0, '시간이 지나면 풀림');
+  assert.strictEqual(B.teamLock(cur, 'a', 10000), 0, '같은 사람은 이어서 낼 수 있음');
+}
 console.log('OK engine');

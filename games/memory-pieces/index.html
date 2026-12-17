@@ -115,15 +115,16 @@
   // ── 설정 ──
   const SEL = {
     lv: LV.map((l, i) => [i, `${l} (보기 ${Memory.NOPT[i]}개)`]),
-    n: [6, 8, 10].map(n => [n, n + '문제']),
+    n: [5, 7, 10].map(n => [n, n + '문제']),
     hearts: [1, 2, 3, 4, 5].map(n => [n, '♥ ' + n + '개']),
     sec: [['auto', '자동 (난이도에 맞춰요)']].concat([15, 20, 30, 40, 60, 90, 120, 150, 180].map(n => [n, n + '초'])),
-    look: [['auto', '자동 (그림 등급에 맞춰요)']].concat([30, 60, 90, 120, 180, 240, 300].map(n => [n, n + '초'])),
+    look: [300, 360, 420, 480, 540, 600].map(n => [n, n / 60 + '분']),
     meet: [['auto', '자동 (난이도에 맞춰요)'], ['paper', '종이 사용'], ['oral', '말로만'], ['none', '회의 없음']],
     meetSec: [30, 60, 120, 180, 300, 600].map(n => [n, n + '초']),
     mode: [['mc', '보기 고르기 (모둠 태블릿에서 골라요)'], ['judge', '선생님 판정 (말로 답하고 선생님이 ○×)']]
   };
-  const DEF = { mode: 'mc', pic: 'random', lv: 1, n: 6, hearts: 2, sec: 'auto', look: 'auto', meet: 'auto', meetSec: 120 };
+  const DEF = { mode: 'mc', pic: 'random', lv: 1, n: 5, hearts: 3, sec: 'auto', look: 300, meet: 'auto', meetSec: 120 };
+  const lookOf = v => [300, 360, 420, 480, 540, 600].includes(+v) ? +v : 300; // 예전 '자동'·초 단위 값은 5분으로
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
   const MEET = { paper: '종이에 적어 가며 의논해요', oral: '말로만 의논해요 (적지 않아요)' };
   const picOpts = (lib0, cur, mode) => { const lib = forMode(lib0, mode || 'mc'); return `<option value="random"${cur === 'random' ? ' selected' : ''}>무작위 (안 쓴 그림부터)</option>` + lib.map(p => `<option value="${esc(p.id)}"${cur === p.id ? ' selected' : ''}>[${LV[p.grade]}] ${esc(p.title)}</option>`).join(''); };
@@ -161,7 +162,7 @@
     cleanup(); cleanup = () => {}; current = 'menu';
     let lib = []; try { lib = await loadLib(); } catch (e) { /* 그림 목록 없이도 무작위로 만든다 */ }
     if (current !== 'menu') return;
-    Start.qrScreen(app, { fields: [{ k: 'pic', label: '그림', v: 'random', opts: [['random', '무작위 (안 쓴 그림부터)']].concat(forMode(lib, 'mc').map(p => [p.id, '[' + LV[p.grade] + '] ' + p.title])) }, { k: 'lv', label: '문제 난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '문제 수', v: 6, opts: SEL.n }, { k: 'hearts', label: '하트', v: 2, opts: SEL.hearts }, { k: 'look', label: '그림 보는 시간', v: 'auto', opts: SEL.look }], make: v => ({ p: 1, pic: v.pic, lv: v.lv, n: v.n, hearts: v.hearts, look: v.look }), onBack: goMenu });
+    Start.qrScreen(app, { fields: [{ k: 'pic', label: '그림', v: 'random', opts: [['random', '무작위 (안 쓴 그림부터)']].concat(forMode(lib, 'mc').map(p => [p.id, '[' + LV[p.grade] + '] ' + p.title])) }, { k: 'lv', label: '문제 난이도', v: 1, opts: SEL.lv }, { k: 'n', label: '문제 수', v: 5, opts: SEL.n }, { k: 'hearts', label: '하트', v: 3, opts: SEL.hearts }, { k: 'look', label: '그림 보는 시간', v: 300, opts: SEL.look }], make: v => ({ p: 1, pic: v.pic, lv: v.lv, n: v.n, hearts: v.hearts, look: v.look }), onBack: goMenu });
   }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null; document.body.classList.remove('tv');
@@ -183,12 +184,12 @@
     app.innerHTML = '<p class="mute">그림을 불러오는 중…</p>';
     const lib = forMode(await loadLib(), 'mc'); if (current !== 'test') return;
     const c = c0 || {};
-    const cfg = { pic: lib.some(p => p.id === c.pic) ? c.pic : 'random', lv: int(c.lv, 0, 4, 1), n: [6, 8, 10].includes(+c.n) ? +c.n : 6, hearts: int(c.hearts, 1, 5, 2), look: [30, 60, 90, 120, 180, 240, 300].includes(+c.look) ? +c.look : 'auto' };
+    const cfg = { pic: lib.some(p => p.id === c.pic) ? c.pic : 'random', lv: int(c.lv, 0, 4, 1), n: [5, 7, 10].includes(+c.n) ? +c.n : 5, hearts: int(c.hearts, 1, 5, 3), look: lookOf(c.look) };
     let G = null, stopClock = () => {};
     function start() {
       if (!lib.length) { G = null; return; }
       const pic = cfg.pic === 'random' ? lib[Math.floor(Math.random() * lib.length)] : lib.find(p => p.id === cfg.pic);
-      const pk = Memory.pickQuestions(pic.mcQ, cfg.lv, cfg.n), d = Memory.defaults(cfg.lv, pic.grade), look = cfg.look === 'auto' ? d.look : cfg.look;
+      const pk = Memory.pickQuestions(pic.mcQ, cfg.lv, cfg.n), d = Memory.defaults(cfg.lv, pic.grade), look = cfg.look;
       G = { pic, Q: pk.qs.map(q => Memory.buildQuestion(q, cfg.lv)), hearts: cfg.hearts, sec: d.sec, ph: 'look', until: Date.now() + look * 1000, T: null, gid: rid(), rev: false };
     }
     const toSolve = () => { G.ph = 'solve'; G.T = Memory.teamNew(G.hearts, Date.now(), G.sec); };
@@ -227,7 +228,7 @@
         <div class="row"><button id="rs">새로 시작</button></div></section><div id="pbody"></div>`;
       $('rs').onclick = mount;
       if (withQr) {
-        const upd = () => { cfg.pic = $('cPic').value; cfg.lv = +$('cLv').value; cfg.n = +$('cN').value; cfg.hearts = +$('cH').value; cfg.look = $('cLook').value === 'auto' ? 'auto' : +$('cLook').value; mount(); };
+        const upd = () => { cfg.pic = $('cPic').value; cfg.lv = +$('cLv').value; cfg.n = +$('cN').value; cfg.hearts = +$('cH').value; cfg.look = +$('cLook').value; mount(); };
         ['cPic', 'cLv', 'cN', 'cH', 'cLook'].forEach(id => { $(id).onchange = upd; });
         $('hint').textContent = hintOf(cfg, lib);
       }
@@ -343,7 +344,7 @@
       if (!pic) { const fresh = lib.filter(p => !m.used.includes(p.id)), pool = fresh.length ? fresh : lib; if (!fresh.length) m.used = []; pic = pool[Math.floor(Math.random() * pool.length)]; }
       const pk = Memory.pickQuestions(qsOf(pic, mode), c.lv, c.n), Q = pk.qs.map(q => mode === 'judge' ? Memory.buildJudge(q) : Memory.buildQuestion(q, c.lv)), d = Memory.defaults(c.lv, pic.grade), gid = rid();
       if (pk.short) toast(`문제가 ${pk.short}개 모자라서 ${Q.length}문제로 해요`);
-      const G = { gid, mode, pic: { id: pic.id, file: pic.file, title: pic.title }, lv: +c.lv, hearts: +c.hearts, sec: c.sec === 'auto' ? d.sec : +c.sec, look: c.look === 'auto' ? d.look : +c.look,
+      const G = { gid, mode, pic: { id: pic.id, file: pic.file, title: pic.title }, lv: +c.lv, hearts: +c.hearts, sec: c.sec === 'auto' ? d.sec : +c.sec, look: lookOf(c.look),
         meet: c.meet === 'auto' ? d.meet : c.meet, meetSec: +c.meetSec, ph: 'ready', until: 0, T: {}, rev: false, rk: null };
       m.used = [...new Set([...m.used, pic.id])];
       room.gs = JSON.stringify(G);
@@ -379,7 +380,7 @@
 
     // ───────────── 선생님: 대기실 ─────────────
     const readCfg = () => ({ mode: $('cMode').value, pic: $('cPic').value, lv: +$('cLv').value, n: +$('cN').value, hearts: +$('cH').value, sec: $('cSec').value === 'auto' ? 'auto' : +$('cSec').value,
-      look: $('cLook').value === 'auto' ? 'auto' : +$('cLook').value, meet: $('cMeet').value, meetSec: +$('cMS').value });
+      look: +$('cLook').value, meet: $('cMeet').value, meetSec: +$('cMS').value });
     const hostLobby = { id: 'hostLobby', lib: null,
       build() {
         this.lib = null; this.sig = '';

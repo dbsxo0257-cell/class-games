@@ -110,7 +110,7 @@
     n: [[4, '4×4 (땅 16칸, 4칸 빙고)'], [3, '3×3 (땅 9칸, 3칸 빙고)']],
     ord: [['rand', '추첨 (순서를 섞어요)'], ['seq', '1번부터 차례로']]
   };
-  const DEF = { tn: 6, pts: 100, n: 4, ord: 'rand' };
+  const DEF = { tn: 5, pts: 100, n: 4, ord: 'seq' };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
   const tag = t => `<b class="tag t${LET.indexOf(t)}">${esc(t)}</b>`;
 
@@ -161,7 +161,7 @@
   // ───────────── 첫 화면 ─────────────
   function qrMenu() {
     cleanup(); cleanup = () => {}; current = 'menu';
-    Start.qrScreen(app, { fields: [{ k: 'k', label: '컴퓨터 팀', v: 3, opts: [[1,'1팀'],[2,'2팀'],[3,'3팀'],[4,'4팀'],[5,'5팀'],[6,'6팀'],[7,'7팀']] }, { k: 'pts', label: '시작 포인트', v: 100, opts: SEL.pts }, { k: 'n', label: '땅 판', v: 4, opts: SEL.n }, { k: 'ord', label: '땅 순서', v: 'rand', opts: SEL.ord }], make: v => ({ p: 1, k: v.k, pts: v.pts, n: v.n, ord: v.ord }), onBack: goMenu });
+    Start.qrScreen(app, { fields: [{ k: 'k', label: '컴퓨터 팀', v: 3, opts: [[1,'1팀'],[2,'2팀'],[3,'3팀'],[4,'4팀'],[5,'5팀'],[6,'6팀'],[7,'7팀']] }, { k: 'pts', label: '시작 포인트', v: 100, opts: SEL.pts }, { k: 'n', label: '땅 판', v: 4, opts: SEL.n }, { k: 'ord', label: '땅 순서', v: 'seq', opts: SEL.ord }], make: v => ({ p: 1, k: v.k, pts: v.pts, n: v.n, ord: v.ord }), onBack: goMenu });
   }
   function goMenu() {
     cleanup(); cleanup = () => {}; current = null;
@@ -180,7 +180,7 @@
   const cpuBid = (pts, left) => { const fair = pts / Math.max(1, left), r = Math.random(), f = r < .25 ? 0 : r < .8 ? .5 + Math.random() * 1.2 : 1.5 + Math.random() * 2; return Math.min(pts, Math.floor(fair * f)); };
   function practiceView(withQr, c0) {
     current = 'test'; $('home').hidden = !withQr;
-    const c = c0 || {}, cfg = { k: Math.min(7, Math.max(1, +c.k || 3)), pts: SEL.pts.some(o => o[0] === +c.pts) ? +c.pts : 100, n: +c.n === 3 ? 3 : 4, ord: c.ord === 'seq' ? 'seq' : 'rand' };
+    const c = c0 || {}, cfg = { k: Math.min(7, Math.max(1, +c.k || 3)), pts: SEL.pts.some(o => o[0] === +c.pts) ? +c.pts : 100, n: +c.n === 3 ? 3 : 4, ord: c.ord === 'rand' ? 'rand' : 'seq' };
     let G = null;
     const start = () => { const teams = LET.slice(0, cfg.k + 1).split(''), g = Auction.newState(teams, cfg, Math.random); G = { S: g.S, pts: g.pts, rv: null }; };
     function paint() {

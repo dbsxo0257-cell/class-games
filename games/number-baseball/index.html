@@ -548,6 +548,8 @@
           pad($('pd'), { n: c.n, submit: x => {
             if (cur.some(y => y.g === x)) return '이미 해 본 수예요';
             const t = store.now();
+            const wait = g ? B.teamLock(cur, pid, t) : 0;
+            if (wait) return '친구가 방금 냈어요. ' + Math.ceil(wait / 1000) + '초 뒤에 해 봐요';
             if (g) saveTeam(G, rr, x, t); else { mineSub.list.push({ r: rr, g: x, t }); saveMine(); }
             this.sig = ''; schedule(); return '';
           } });

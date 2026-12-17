@@ -145,6 +145,14 @@
     return { rounds: out, r, cur, t0, done: r >= total, solved: won.length, guesses: won.reduce((n, o) => n + o.list.length, 0), secs: won.reduce((n, o) => n + (o.t1 - o.t0) / 1000, 0) };
   }
 
-  root.Baseball = { why, valid, judge, solved, seeded, randomSecret, secretFor, candidates, consistent, cpuGuess, duelNew, duelGuess, rank, teamRun, tourAdapter };
+  // 모둠전 짧은 잠금: 다른 모둠원이 방금 낸 추측이 있으면 남은 ms를 돌려준다(없으면 0). 같은 사람이 이어서 내는 건 막지 않는다.
+  // shortcut: 동시에 낸 두 수는 기기 지연 때문에 완전히 못 막는다, 문제가 되면 차례 돌아가기로 바꾼다.
+  const TEAM_LOCK_MS = 3000;
+  function teamLock(cur, pid, now) {
+    const last = cur[cur.length - 1];
+    return last && last.by !== pid ? Math.max(0, TEAM_LOCK_MS - (now - last.t)) : 0;
+  }
+
+  root.Baseball = { why, valid, judge, solved, seeded, randomSecret, secretFor, candidates, consistent, cpuGuess, duelNew, duelGuess, rank, teamRun, teamLock, TEAM_LOCK_MS, tourAdapter };
   if (typeof module !== 'undefined') module.exports = root.Baseball;
 })(globalThis);

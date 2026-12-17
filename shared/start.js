@@ -57,7 +57,7 @@
   // 학생이 QR로 들어온 화면(?room= 방, ?test= 연습)에서는 게임 목록·처음 화면으로 가는 링크를 숨긴다
   if (root.document && /[?&](room|test)=/.test(root.location.search || '')) {
     const st = root.document.createElement('style');
-    st.textContent = 'a[href^="../../index.html"], #home, #toStart, #tBack { display: none !important; }';
+    st.textContent = 'a[href^="../../index.html"], #home, #home[hidden], #toStart, #tBack { display: none !important; }';
     root.document.head.appendChild(st);
   }
 

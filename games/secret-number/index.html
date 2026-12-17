@@ -37,7 +37,8 @@
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
   .turn { font: 400 26px var(--serif); }
-  .timer { font: 400 34px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; } .timer.low { color: var(--warn); }
+  .timer { font: 400 34px var(--serif); color: var(--lichen); min-width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+  .clock { display: inline-flex; gap: 10px; align-items: baseline; } .clock .mute { font-size: 15px; }
   .banner { font: 400 30px var(--serif); text-align: center; margin: 8px 0; }
   .banner.ok { color: var(--lichen); } .banner.bad { color: var(--warn); }
   .tickets { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -87,7 +88,8 @@
   const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
   const R = c => 'rooms/' + c;
   const TY = Secret.TYPES, TN = Secret.NAME;
-  const mmss = left => String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+  const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const clock = (id, v) => `<span class="clock"><span class="mute">경과 시간</span><span class="timer" id="${id}">${v || ''}</span></span>`;
   let current = null, cleanup = () => {}, storeP = null;
   const ensureStore = () => storeP || (storeP = Store.open());
 
@@ -114,12 +116,12 @@
   function practiceView(withQr) {
     current = 'test'; $('home').hidden = !withQr;
     const N = 6, ids = Array.from({ length: N }, (_, i) => 'b' + i), nameOf = p => (+p.slice(1) + 1) + '번';
-    let sec, S, type = 'sum', done = false, msg = '', t0, iv;
-    const left = () => Math.max(0, S.tl - Math.floor((Date.now() - t0) / 1000));
-    const fresh = () => { sec = Secret.assign(ids, Math.random); S = Secret.newState(ids, { minutes: 15 }, Date.now()); done = false; msg = ''; type = 'sum'; t0 = Date.now(); paint(true); };
+    let sec, S, type = 'sum', done = false, msg = '', t0, t1 = 0, iv;
+    const elapsed = () => Math.floor(((t1 || Date.now()) - t0) / 1000);
+    const fresh = () => { sec = Secret.assign(ids, Math.random); S = Secret.newState(ids, Date.now()); done = false; msg = ''; type = 'sum'; t0 = Date.now(); t1 = 0; paint(true); };
     function paint(rebuild) {
       if (rebuild) {
-        app.innerHTML = `<section class="card"><div class="top"><h2>연습하기</h2><span class="timer" id="tm"></span></div>
+        app.innerHTML = `<section class="card"><div class="top"><h2>연습하기</h2>${clock('tm')}</div>
           <p class="mute">반 친구 ${N}명의 번호는 비밀이에요. 두 친구와 티켓 종류를 골라 콘택트를 하고, 단서로 모두의 번호를 알아내 보세요. 기록은 남지 않아요.</p>
           <div class="row"><label><span>친구</span><select id="pa"></select></label><label><span>친구</span><select id="pb"></select></label></div>
           <div class="tickets" id="ty"></div><div class="row"><button class="go" id="ct">콘택트</button><button id="mr">티켓 더 받기</button><button id="nw">새 문제</button></div>
@@ -145,14 +147,14 @@
       $('bd').innerHTML = boardHtml(S.board, nameOf); $('tk').innerHTML = ticketsHtml(S, nameOf); $('msg').textContent = msg;
       $('ct').disabled = $('mr').disabled = $('sb').disabled = done;
     }
-    function tick() { const el = $('tm'); if (!el) return clearInterval(iv); const l = left(); el.textContent = mmss(l); el.classList.toggle('low', l <= 60); }
+    function tick() { const el = $('tm'); if (!el) return clearInterval(iv); el.textContent = mmss(elapsed()); }
     function submit() {
       const g = {}; app.querySelectorAll('#gs input').forEach(i => { g[i.dataset.p] = +i.value; });
       if (ids.some(p => !(g[p] >= 1 && g[p] <= 100))) { msg = '모든 번호를 1~100으로 적어요'; return paint(); }
-      done = true;
+      done = true; t1 = Date.now(); tick();
       const ok = ids.filter(p => g[p] === sec[p]).length;
       app.querySelectorAll('#gs label').forEach((l, i) => { const good = g[ids[i]] === sec[ids[i]]; l.classList.add(good ? 'good' : 'bad'); if (!good) l.insertAdjacentHTML('beforeend', `<span class="mute">정답 ${sec[ids[i]]}</span>`); });
-      $('rs').className = 'banner ' + (ok === N ? 'ok' : 'bad'); $('rs').textContent = ok === N ? `모두 맞혔어요 콘택트 ${S.board.length}번` : `${N}명 중 ${ok}명 맞혔어요`;
+      $('rs').className = 'banner ' + (ok === N ? 'ok' : 'bad'); $('rs').textContent = ok === N ? `모두 맞혔어요 콘택트 ${S.board.length}번 · 걸린 시간 ${mmss(elapsed())}` : `${N}명 중 ${ok}명 맞혔어요`;
       clearInterval(iv); paint();
     }
     cleanup = () => clearInterval(iv);
@@ -163,8 +165,7 @@
   // ───────────── 방 ─────────────
   // entry: {setup:1} 선생님 방 만들기 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
   async function roomMode(entry) {
-    const GAME = 'secret', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs'];
-    const DEF = { minutes: 15 };
+    const GAME = 'secret', BASE = ['game', 'hostUid', 'phase', 'players', 'gs'];
     app.innerHTML = '<p class="mute">연결하는 중…</p>';
     let store;
     try { store = await ensureStore(); }
@@ -177,11 +178,10 @@
     let room = {}, seen = new Set(), unsubs = [];
     const players = () => room.players || {};
     const nameOf = p => (players()[p] && players()[p].name) || '?';
-    const cfg = () => ({ ...DEF, ...(room.cfg || {}) });
     const gs = () => json(room.gs, null);
     const secretsOf = () => { const o = {}; for (const [p, v] of Object.entries(room.priv || {})) if (v && v.n) o[p] = v.n; return o; };
     const reqOf = r => { const v = r && json(r.d, null); return v && v.to && TY.includes(v.t) && +v.i ? v : null; };
-    const timeLeft = S => Math.max(0, S.tl - Math.floor((store.now() - S.ts) / 1000));
+    const elapsed = S => Math.max(0, Math.floor(((S.te || store.now()) - S.ts) / 1000));
 
     function detach() { Room.qrToggle(null); unsubs.forEach(f => f()); unsubs = []; }
     function attach(c) {
@@ -224,13 +224,13 @@
     function finish(S) {
       const ids = S.ord, sec = secretsOf(), ans = {}, all = (room.subs && room.subs.ans) || {};
       for (const p of ids) { const v = all[p] && json(all[p].d, null); if (v && v.g) ans[p] = v.g; }
-      push({ ...S, st: 'end', res: { sec, ...Secret.grade(sec, ans, ids) } });
+      push({ ...S, st: 'end', te: store.now(), res: { sec, ...Secret.grade(sec, ans, ids) } });
     }
     function poll() {
       const S = gs();
       if (!S || S.st !== 'play' || room.phase !== 'play' || !room.priv) return;
       const ids = S.ord, ans = (room.subs && room.subs.ans) || {};
-      if (store.now() - S.ts > S.tl * 1000 + 1500 || ids.every(p => ans[p])) return finish(S);
+      if (ids.every(p => ans[p])) return finish(S);
       const reqs = (room.subs && room.subs.req) || {}, sec = secretsOf();
       for (const a of ids) {
         const ra = reqOf(reqs[a]); if (!ra || ra.i <= (S.dn[a] || 0) || !ids.includes(ra.to)) continue;
@@ -244,19 +244,16 @@
       if (ids.length < Secret.MIN_PLAYERS) return toast(`학생이 ${Secret.MIN_PLAYERS}명 이상 있어야 시작해요`);
       const sec = Secret.assign(ids, Math.random), priv = {};
       ids.forEach(p => { priv[p] = { n: sec[p] }; });
-      room.gs = JSON.stringify(Secret.newState(ids, cfg(), store.now()));
+      room.gs = JSON.stringify(Secret.newState(ids, store.now()));
       await store.update(R(code), { phase: 'play', gs: room.gs, priv, subs: null });
     }
 
     // ───────────── 선생님: 방 만들기 / 학생: 이름 쓰고 참가 ─────────────
-    const SEL = { minutes: [10, 15, 20, 30, 45].map(n => [n, n + '분']) };
-    const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${+cur === v ? ' selected' : ''}>${t}</option>`).join('');
-    const settingsHtml = c => `<label><span>게임 시간</span><select id="cMin">${opts(SEL.minutes, c.minutes)}</select></label>
-      <p class="mute">학생마다 1~100 중 서로 다른 번호를 받아요. 시작할 때 티켓은 4종 1장씩이고, 게임 중에 선생님이 한 세트씩 더 줄 수 있어요.</p>`;
+    const infoHtml = '<p class="mute">학생마다 1~100 중 서로 다른 번호를 받아요. 시작할 때 티켓은 4종 1장씩이고, 게임 중에 선생님이 한 세트씩 더 줄 수 있어요.</p><p class="mute">제한 시간은 없어요. 모두 번호를 제출하면 끝나고, 걸린 시간이 보여요.</p>';
     const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div>`; };
     const setupView = { id: 'setup', build() {
       app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
-      Room.create(store, { game: GAME, hostKey: 'secret-host-room', cfg: DEF }).then(c => { role = 'host'; attach(c); })
+      Room.create(store, { game: GAME, hostKey: 'secret-host-room', cfg: {} }).then(c => { role = 'host'; attach(c); })
         .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
     const joinView = c0 => ({ id: 'join', build() {
@@ -278,10 +275,9 @@
     const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('secret-host-room'); await store.remove(R(code)); } };
     const hostLobby = { id: 'hostLobby',
       build() {
-        app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section>
+        app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>진행 방법</h2>${infoHtml}</section>
           <section class="card qrcard">${qrBox()}</section></div>
           <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><div class="chips" id="pl"></div></section>`;
-        $('cMin').onchange = () => { const nc = { minutes: +$('cMin').value }; room.cfg = nc; store.set(R(code) + '/cfg', nc); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
       },
@@ -298,7 +294,7 @@
     const hostPlay = { id: 'hostPlay',
       build() {
         app.innerHTML = '<div id="hp"></div>';
-        const iv = setInterval(() => { const S = gs(), el = $('tm'); if (!S || !el || S.st !== 'play') return; const l = timeLeft(S); el.textContent = mmss(l); el.classList.toggle('low', l <= 60); }, 500);
+        const iv = setInterval(() => { const S = gs(), el = $('tm'); if (!S || !el || S.st !== 'play') return; el.textContent = mmss(elapsed(S)); }, 500);
         stopLocal = () => clearInterval(iv);
       },
       refresh() {
@@ -306,11 +302,11 @@
         const ans = (room.subs && room.subs.ans) || {}, got = S.ord.filter(p => ans[p]).length;
         let head, ctl;
         if (S.st === 'play') {
-          head = `<div class="top"><span class="turn">콘택트로 모두의 번호를 알아내요</span><span class="timer" id="tm">${mmss(timeLeft(S))}</span></div>`;
+          head = `<div class="top"><span class="turn">콘택트로 모두의 번호를 알아내요</span>${clock('tm', mmss(elapsed(S)))}</div>`;
           ctl = `<button class="go" id="more">티켓 더 주기 (지금까지 ${S.sets}세트)</button><button class="warn" id="stop">지금 끝내기</button><span class="mute">제출 ${got} / ${S.ord.length}명</span>`;
         } else {
           const r = S.res || {};
-          head = `<div class="banner ${r.success ? 'ok' : 'bad'}">${r.success ? '반 전체 성공' : '아쉽게도 성공하지 못했어요'}</div><p class="mute" style="text-align:center">제출한 학생 ${r.submitted} / ${S.ord.length}명 · 모든 번호를 맞힌 학생 ${r.perfect.length}명 · 콘택트 ${S.board.length}번</p>`;
+          head = `<div class="banner ${r.success ? 'ok' : 'bad'}">${r.success ? '반 전체 성공' : '아쉽게도 성공하지 못했어요'}</div><p class="mute" style="text-align:center">걸린 시간 ${mmss(elapsed(S))} · 제출한 학생 ${r.submitted} / ${S.ord.length}명 · 모든 번호를 맞힌 학생 ${r.perfect.length}명 · 콘택트 ${S.board.length}번</p>`;
           ctl = '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>';
         }
         const r = S.res;
@@ -330,9 +326,9 @@
     const playerPlay = { id: 'playerPlay',
       build() {
         this.sig = {}; this.to = null; this.type = 'sum';
-        app.innerHTML = `<section class="card"><div class="top"><b class="turn" id="who"></b><span class="timer" id="tm"></span></div><p class="mute">내 번호는 나도 몰라요. 친구와 같은 티켓을 내서 콘택트를 하고, 단서판을 보며 모두의 번호를 알아내요.</p></section>
+        app.innerHTML = `<section class="card"><div class="top"><b class="turn" id="who"></b>${clock('tm')}</div><p class="mute">내 번호는 나도 몰라요. 친구와 같은 티켓을 내서 콘택트를 하고, 단서판을 보며 모두의 번호를 알아내요.</p></section>
           <section class="card" id="cx"></section><div class="grid2"><section class="card"><h2>단서판</h2><div id="bd"></div></section><section class="card"><h2>내 티켓</h2><div id="mt"></div></section></div><section class="card" id="sb"></section>`;
-        const iv = setInterval(() => { const S = gs(), el = $('tm'); if (!S || !el) return; if (S.st === 'play') { const l = timeLeft(S); el.textContent = mmss(l); el.classList.toggle('low', l <= 60); } else el.textContent = ''; }, 500);
+        const iv = setInterval(() => { const S = gs(), el = $('tm'); if (!S || !el) return; el.textContent = mmss(elapsed(S)); }, 500);
         stopLocal = () => clearInterval(iv);
       },
       refresh() {
@@ -369,7 +365,7 @@
               if (S.ord.some(p => !(g[p] >= 1 && g[p] <= 100))) { $('se').textContent = '모든 번호를 1~100으로 적어요'; return; }
               $('sm').disabled = true; store.set(R(code) + '/subs/ans/' + pid, { d: JSON.stringify({ g }) }).catch(e => { console.error(e); $('sm').disabled = false; toast('보내지 못했어요. 다시 해 보세요'); });
             };
-          } else if (S.st === 'play') box.innerHTML = '<h2>제출했어요</h2><p class="mute">다른 친구가 끝나거나 시간이 다 될 때까지 기다려요.</p>';
+          } else if (S.st === 'play') box.innerHTML = '<h2>제출했어요</h2><p class="mute">다른 친구가 모두 제출할 때까지 기다려요.</p>';
           else {
             const my = res && res.per[pid];
             box.innerHTML = `<div class="banner ${res && res.success ? 'ok' : 'bad'}">${res && res.success ? '반 전체 성공' : '아쉽게도 성공하지 못했어요'}</div>

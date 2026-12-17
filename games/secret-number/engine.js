@@ -1,6 +1,6 @@
 // 시크릿 넘버 규칙 (화면과 무관). 전역 Secret, node에서도 require 가능.
 // 상태 S(공개): { st:'play'|'end', ord:[학생], tk:{학생:[더하기,곱하기,나누기,0 티켓 장수]}, sets:지급한 세트 수,
-//   board:[{a,b,t,x}] 단서판, dn:{학생:처리한 신청 번호}, ts:시작 시각, tl:제한 초 }
+//   board:[{a,b,t,x}] 단서판, dn:{학생:처리한 신청 번호}, ts:시작 시각, te:끝난 시각(끝나면), 제한 시간은 없음 }
 (function (root) {
   const TYPES = ['sum', 'prod', 'div', 'zero'];
   const NAME = { sum: '더하기', prod: '곱하기', div: '나누기', zero: '0' };
@@ -23,9 +23,9 @@
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const o = {}; ids.forEach((p, i) => { o[p] = pool[i]; }); return o;
   }
-  function newState(ids, cfg, now) {
+  function newState(ids, now) {
     const tk = {}; ids.forEach(p => { tk[p] = [1, 1, 1, 1]; });
-    return { st: 'play', ord: ids.slice(), tk, sets: 1, board: [], dn: {}, ts: now, tl: Math.max(1, +cfg.minutes || 15) * 60 };
+    return { st: 'play', ord: ids.slice(), tk, sets: 1, board: [], dn: {}, ts: now };
   }
   // 두 학생이 같은 티켓을 내면 콘택트. 안 되면 null. secrets는 {학생:번호}
   function contact(S, secrets, a, b, t) {

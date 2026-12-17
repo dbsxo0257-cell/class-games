@@ -28,8 +28,8 @@ for (let n = 4; n <= 30; n++) {
 
 // ── 콘택트·티켓 ──
 const ids = ['a', 'b', 'c', 'd'], sec = { a: 10, b: 27, c: 50, d: 7 };
-let st = S.newState(ids, { minutes: 15 }, 1000);
-assert.strictEqual(st.tl, 900); assert.deepStrictEqual(st.tk.a, [1, 1, 1, 1]);
+let st = S.newState(ids, 1000);
+assert.strictEqual(st.ts, 1000); assert.strictEqual(st.tl, undefined, '제한 시간 없음'); assert.deepStrictEqual(st.tk.a, [1, 1, 1, 1]);
 const s1 = S.contact(st, sec, 'a', 'b', 'sum');
 assert(s1 && s1.board[0].x === '합은 37' && s1.tk.a[0] === 0 && s1.tk.b[0] === 0 && s1.tk.c[0] === 1);
 assert.strictEqual(st.tk.a[0], 1, '원래 상태는 바뀌지 않음');
