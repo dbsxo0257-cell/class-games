@@ -49,8 +49,8 @@
   table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
   table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; }
   table.tb td.none { color: var(--mute); opacity: .5; }
-  .guess { display: flex; flex-wrap: wrap; gap: 10px 16px; }
-  .guess label { margin: 0; } .guess input { width: 76px; }
+  .guess { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 16px; }
+  .guess label { margin: 0; justify-content: space-between; flex-wrap: nowrap; } .guess input { width: 76px; flex: none; }
   .guess .good { color: var(--lichen); } .guess .bad { color: var(--warn); }
   @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 </style>

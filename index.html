@@ -75,7 +75,7 @@
   .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
   @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
-  @media (max-width: 640px) { .info { grid-template-columns: 1fr; } .bars { justify-content: flex-start; flex-wrap: wrap; } .info p { font-size: 16px; } }
+  @media (max-width: 640px) { .info { grid-template-columns: 1fr; } .bars { justify-content: flex-start; } .bars button { flex: 1 1 0; min-width: 0; max-width: 20px; } .info p { font-size: 16px; } }
 </style>
 <style>
   .fx { position: fixed; left: 0; top: 0; z-index: 200; display: none; }
