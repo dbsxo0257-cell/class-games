@@ -1,0 +1,40 @@
+/* 저울 연산 도전모드 화면 */
+.ch { --g1: #FF5A5A; --g2: #FFD21F; --g3: #38D68B; --g4: #4F8BFF; --g5: #B06BFF; }
+.ch .mute { color: var(--mute); }
+.ch .gem { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #111; font-size: 15px; background: var(--gc); }
+.ch .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ch .turn { font: 400 26px var(--serif); } .ch .turn.me { color: var(--lichen); }
+.ch .team { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.ch .who { padding: 6px 12px; border: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); font-size: 16px; color: var(--mute); }
+.ch .who.now { border-color: var(--c); color: var(--ink); } .ch .who.out { opacity: .45; } .ch .who.me { text-decoration: underline; text-underline-offset: 4px; }
+.ch .hint { margin: 4px 0 10px; }
+.ch .tray { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.ch .tray button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px; }
+.ch .tray button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ch .tray button:disabled { opacity: .35; }
+.ch .scales { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
+.ch .scale { padding: 12px 14px 14px; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: var(--slate); }
+.ch .scale.sub { border-color: color-mix(in srgb, var(--ink) 25%, transparent); }
+.ch .scale h3 { margin: 0 0 2px; font-size: 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ch .scale p { margin: 0 0 4px; font-size: 14px; color: var(--mute); }
+.ch .state { font-size: 15px; color: var(--mute); } .ch .state.ok { color: var(--c); }
+.ch .beam { position: relative; height: 66px; }
+.ch .beam i { position: absolute; left: 6%; right: 6%; top: 26px; height: 4px; background: var(--ink); border-radius: 2px; transform-origin: 50% 50%; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.ch .beam u { position: absolute; left: 50%; top: 28px; width: 4px; height: 38px; margin-left: -2px; background: var(--ink); opacity: .5; }
+.ch .pans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ch .pan { min-height: 88px; padding: 8px; border: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent); display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; background: none; text-align: left; }
+.ch .pan:not(:disabled) { cursor: pointer; } .ch .pan:not(:disabled):hover { border-color: var(--c); }
+.ch .pan:disabled { opacity: 1; cursor: default; }
+.ch .pan small { flex-basis: 100%; font-size: 13px; color: var(--mute); }
+.ch .ctl { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0 0; }
+.ch .ans { margin-top: 14px; padding: 14px 16px; border: 2px solid var(--c); }
+.ch .ans label { display: inline-flex; align-items: center; gap: 8px; margin: 6px 14px 6px 0; }
+.ch .ans label > span { min-width: 0; }
+.ch .ans input { width: 64px; font: inherit; font-size: 18px; padding: 6px 8px; }
+.ch .msg { margin: 10px 0 0; min-height: 1.4em; } .ch .msg.err { color: var(--warn); } .ch .msg.ok { color: var(--c); }
+.ch .log { margin: 14px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--mute); line-height: 1.8; max-height: 220px; overflow: auto; }
+.ch .log b { color: var(--ink); font-weight: 400; }
+.ch .end { margin-top: 14px; padding: 14px 16px; border: 2px solid var(--c); font-size: 18px; }
+.ch .end.bad { border-color: var(--warn); }
+@media (max-width: 720px) { .ch .scales { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ch .beam i { transition: none; } }

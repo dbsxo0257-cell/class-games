@@ -7,7 +7,7 @@ const GAMES = [
   { title: '블라인드 오목', desc: '돌이 전부 같은 색, 내 돌을 기억해 5개를 이어요.', modes: '컴퓨터 · 2명 · 개인전', path: 'games/blind-gomoku/index.html', thumb: 'games/blind-gomoku/thumb.svg' },
   { title: '일반 오목', desc: '정식 렌주룰 오목, 흑은 삼삼·사사·장목 금수.', modes: '컴퓨터 · 2명 · 개인전', path: 'games/gomoku/index.html', thumb: 'games/gomoku/thumb.svg' },
   { title: '그림 전화', desc: '그림을 글로 맞히고, 글을 다시 그려요.', modes: '모둠전 · 단체전', path: 'games/picture-telephone/index.html', thumb: 'games/picture-telephone/thumb.svg' },
-  { title: '저울 연산', desc: '추를 올려 양쪽 저울을 맞춰요.', modes: '혼자 풀기 · 개인전 · 모둠전', path: 'games/scale/index.html', thumb: 'games/scale/thumb.svg' },
+  { title: '저울 연산', desc: '추를 올려 양쪽 저울을 맞춰요. 도전모드는 광물 무게를 추리해요.', modes: '혼자 풀기 · 개인전 · 모둠전 · 도전모드', path: 'games/scale/index.html', thumb: 'games/scale/thumb.svg' },
   { title: '컬러 코드', desc: '카드 속 2×2 색 칸이 판의 어디에서 왔는지 찾아요.', modes: '혼자 풀기 · 개인전 · 모둠전', path: 'games/color-code/index.html', thumb: 'games/color-code/thumb.svg' },
   { title: '충신과 역적', desc: '거짓말을 섞어 수를 등록하고 역적을 찾아내요.', modes: '단체전 · 숫자 만들기 연습', path: 'games/loyal-traitor/index.html', thumb: 'games/loyal-traitor/thumb.svg' },
   { title: '투자와 기부', desc: '지폐를 투자와 기부로 나눠 비밀로 내요. 대주주는 모으고 구두쇠는 피해요.', modes: '개인전 · 컴퓨터 연습', path: 'games/invest-donate/index.html', thumb: 'games/invest-donate/thumb.svg' },
