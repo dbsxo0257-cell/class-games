@@ -277,7 +277,7 @@
   const hostLobby = {
     id: 'hostLobby',
     build() {
-      freshGame(); this.gsig = ''; this.gsize = 4;
+      freshGame(); this.gsig = ''; this.gsize = 8;
       const c = cfg(), group = c.kind === 'group';
       app.innerHTML = `<div class="grid2 lobby">
         <section class="card qrcard">${qrBox()}</section>
@@ -303,7 +303,7 @@
         const sig = JSON.stringify([ids, room.gmap, this.gsize]);
         if (sig !== this.gsig) {
           this.gsig = sig;
-          Start.groupAssign($('grp'), { ids, joined: players(), nameOf, groups: gmap(), size: this.gsize, min: E.MIN_GROUP,
+          Start.groupAssign($('grp'), { ids, joined: players(), nameOf, groups: gmap(), size: this.gsize, sizes: [3, 4, 5, 6, 7, 8], min: E.MIN_GROUP,
             onChange: g => { room.gmap = JSON.stringify(g); store.set(R(code) + '/gmap', room.gmap); this.refresh(); },
             onSize: n => { this.gsize = n; } });
         }
@@ -419,19 +419,10 @@
         return;
       }
       if (type === 'draw') {
-        let text;
-        if (r === 1) { const w = (room.words || {})[pid] || ''; text = `<b>${esc(w)}</b>${eul(w)} 그려요. 말로 알려 주면 안 돼요`; }
-        let ref = ''; // 3단계부터는 추측 글을 보여 주지 않고, 그 앞 그림(두 단계 전)만 보고 다시 그린다
-        if (r > 1) {
-          const two = g[(g.indexOf(pid) - 2 + g.length * 2) % g.length];
-          const s = await store.get(R(code) + `/subs/${r - 2}/${two}`); if (curKey !== k) return;
-          text = '앞 친구의 그림을 보고 똑같이 그려요'; ref = `<canvas id="ref" class="ro" aria-label="앞 친구의 그림"></canvas>`;
-          app.innerHTML = head + `<div class="prompt">${text}</div>${ref}<canvas id="cv"></canvas>
-          <div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
-          const rc = $('ref'); rc.width = 800; Draw.render(rc, Draw.parse(s && s.d));
-          buildPad(r); $('sub').onclick = () => submit();
-          return;
-        }
+        let w = '';
+        if (r === 1) w = (room.words || {})[pid] || '';
+        else { const s = await store.get(R(code) + `/subs/${r - 1}/${prev}`); if (curKey !== k) return; w = (s && s.d) || ''; } // 바로 앞 친구의 추측 글을 그림으로
+        const text = `<b>${esc(w)}</b>${eul(w)} 그려요. 말로 알려 주면 안 돼요`;
         app.innerHTML = head + `<div class="prompt">${text}</div><canvas id="cv"></canvas>
           <div class="tools" id="tools"></div><button class="go big" id="sub">다 그렸어요</button></section>`;
         buildPad(r);

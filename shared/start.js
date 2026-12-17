@@ -64,6 +64,7 @@
   // ── 모둠(팀) 짜기: 팀 칸에 학생 이름이 들어가고, 끌어서 옮긴다 ──
   // o: {ids, nameOf(id), groups:{id:팀}, joined(선택: players, t로 들어온 순서 정렬),
   //     keys(선택: 팀 이름이 정해진 경우 ['A','B',..], 없으면 모둠 번호 1,2,..), label(key), size/min/onSize(번호 모둠일 때),
+  //     sizes(선택: 모둠 크기 고르기 목록, 기본 [3,4,5,6]),
   //     onRemove(id)(선택: ✕ 내보내기), onChange(groups)}
   // 아직 팀이 없는 학생은 들어온 순서대로 인원이 가장 적은 팀에 자동으로 들어간다(onChange로 알림).
   function groupAssign(el, o) {
@@ -88,7 +89,7 @@
     const commit = (g, quiet) => { cur = g; o.onChange(Object.assign({}, g)); if (!quiet) paint(); };
     function paint() {
       const placed = place(cur), keys = real(cur), cols = letters || keys.length >= 12 ? keys : keys.concat([keys.length + 1]);
-      el.innerHTML = `<div class="tb-top">${o.onSize && !letters ? `<label>모둠 크기 <select id="stSize">${[3, 4, 5, 6].map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${n}명</option>`).join('')}</select></label>` : ''}
+      el.innerHTML = `<div class="tb-top">${o.onSize && !letters ? `<label>모둠 크기 <select id="stSize">${(o.sizes || [3, 4, 5, 6]).map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${n}명</option>`).join('')}</select></label>` : ''}
         <button class="go" id="stAuto">자동으로 섞기</button><span class="st-mute">이름을 끌어서 다른 칸에 놓으면 옮겨져요. 이름을 누른 뒤 칸을 눌러도 돼요.</span></div>
         <div class="tb-cols">${cols.map((k, i) => { const mem = ids.filter(id => cur[id] === k), extra = i >= keys.length;
           return `<div class="tb-col${extra ? ' tb-new' : ''}" data-k="${esc(k)}"><h4>${extra ? '새 모둠' : esc(label(k))}<small>${extra ? '' : mem.length + '명'}</small></h4>${mem.map(id =>

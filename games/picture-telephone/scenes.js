@@ -22,7 +22,7 @@ const HOW = (() => {
         const d = Howto.h(`<div class="hw-fig"><div class="hw-box">${CAT}</div><div class="hw-box"><small>남은 시간</small><b>0:42</b></div></div>`);
         st.appendChild(d); draw(d);
       } },
-      { text: '받은 그림만 보고 무엇인지 글로 추측해요. 이 글은 다음 사람에게 보여 주지 않아요. 다음 사람은 앞의 그림만 보고 다시 그려요.', ms: 8500, run(st, c) {
+      { text: '받은 그림만 보고 무엇인지 글로 추측해요. 다음 사람은 그 글만 보고 다시 그림을 그려요. 이렇게 그림과 글이 번갈아 이어져요.', ms: 8500, run(st, c) {
         const d = Howto.h(`<div class="hw-fig"><div class="hw-box">${CAT}</div><span class="hw-mark">→</span></div>`);
         st.appendChild(d); c.at(1200, () => fade(d, '<div class="hw-box"><small>내 추측</small><b>호랑이?</b></div>')) ;
       } },
