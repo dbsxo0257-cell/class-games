@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="#FFE3E0"/>
+<g font-family="Malgun Gothic,sans-serif" font-weight="800" text-anchor="middle">
+<rect x="40" y="60" width="90" height="120" rx="10" fill="#FFFFFF"/><rect x="170" y="60" width="90" height="120" rx="10" fill="#FFFFFF"/>
+<text x="85" y="135" font-size="52" fill="#C23A2E">20</text><text x="215" y="135" font-size="52" fill="#C23A2E">1</text>
+<text x="85" y="162" font-size="20" fill="#C23A2E">하이</text><text x="215" y="162" font-size="20" fill="#C23A2E">로우</text>
+<text x="150" y="238" font-size="30" fill="#C23A2E">9 − 4 × 7</text>
+</g>
+</svg>

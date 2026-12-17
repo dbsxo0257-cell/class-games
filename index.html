@@ -169,7 +169,7 @@
     document.addEventListener('visibilitychange', wake);
     new ResizeObserver(size).observe(hero);
   })();
-  const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C', 'secret-number': 'C' };
+  const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C', 'secret-number': 'C', 'equation-hilo': 'R' };
   const $ = id => document.getElementById(id);
   const SZ = 150, N = GAMES.length, stage = $('stage'), shelf = $('shelf');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
