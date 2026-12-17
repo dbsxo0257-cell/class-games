@@ -20,4 +20,5 @@ const GAMES = [
   { title: '헥사곤', desc: '숫자 19칸을 외우고, 뒤집힌 판에서 합이 맞는 일직선 세 칸을 찾아요.', modes: '혼자 연습 · 개인전', path: 'games/hexagon/index.html', thumb: 'games/hexagon/thumb.svg' },
   { title: '시크릿 넘버', desc: '내 번호는 나도 몰라요. 친구와 티켓을 내서 단서를 모으고, 반 전체가 모두의 번호를 알아내요.', modes: '학생 협동 · 연습', path: 'games/secret-number/index.html', thumb: 'games/secret-number/thumb.svg' },
   { title: '수식 하이로우', desc: '카드 숫자로 수식을 만들어 하이는 20, 로우는 1에 가깝게! 칩을 걸고 겨루는 모둠 게임이에요.', modes: '학생 모둠 · 연습 · 도전모드', path: 'games/equation-hilo/index.html', thumb: 'games/equation-hilo/thumb.svg' },
+  { title: '하나 빼기', desc: '카드 2장을 내고 1장만 써요. 겹치지 않은 가장 낮은 숫자가 이겨요.', modes: '학생 모둠 · 연습', path: 'games/one-out/index.html', thumb: 'games/one-out/thumb.svg' },
 ];

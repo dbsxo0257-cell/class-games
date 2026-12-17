@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하나 빼기</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--slate); color: var(--ink); font-family: var(--sans); font-size: 18px; }
+  header { max-width: 1100px; margin: 0 auto; padding: 16px 20px 0; display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header a { color: var(--mute); font-size: 16px; }
+  header h1 { margin: 0; font: 400 30px var(--serif); }
+  #mode { color: var(--lichen); font-size: 15px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 20px 48px; }
+  h2 { margin: 0 0 10px; font: 400 22px var(--serif); }
+  h3 { margin: 14px 0 6px; font: 400 19px var(--serif); }
+  .card { background: var(--well); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  label { display: flex; gap: 10px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+  label > span { min-width: 7em; color: var(--mute); }
+  select, button, input[type=text] { font: inherit; font-size: 17px; padding: 9px 14px; }
+  input[type=text] { width: 100%; max-width: 320px; }
+  button { cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.big { font-size: 22px; padding: 14px 26px; }
+  button.warn { background: #6b3a35; }
+  :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .mute { color: var(--mute); }
+  .err { color: var(--warn); min-height: 1.4em; margin: 8px 0 0; }
+  .ok { color: var(--lichen); }
+  .qr { width: min(100%, 280px); background: #fff; border-radius: 10px; margin: 4px auto 0; overflow: hidden; }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border-radius: 999px; padding: 6px 14px; font-size: 17px; }
+  .chip button { background: none; border: 0; padding: 0 0 0 8px; color: var(--mute); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff; padding: 12px 20px; border-radius: 10px; z-index: 9; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .turn { font: 400 24px var(--serif); }
+  .timer { font: 400 30px var(--serif); color: var(--lichen); font-variant-numeric: tabular-nums; }
+  .clock { display: inline-flex; gap: 10px; align-items: baseline; } .clock .mute { font-size: 15px; }
+  [aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
+  table.tb { width: 100%; border-collapse: collapse; } table.tb th { color: var(--mute); font-weight: 400; }
+  table.tb td, table.tb th { padding: 6px 10px 6px 0; text-align: left; vertical-align: top; }
+  /* 카드 */
+  .pc { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 62px; padding: 0 6px; border: 3px solid var(--c); background: var(--well); color: var(--ink); font: 400 28px var(--serif); border-radius: 6px; }
+  button.pc { min-width: 56px; height: 72px; font-size: 32px; }
+  .pc.used { border-style: dashed; border-color: var(--mute); color: var(--mute); text-decoration: line-through; }
+  .pc.temp { border-style: dashed; border-color: var(--mute); color: var(--mute); }
+  .pc.dup { border-style: dashed; border-color: var(--mute); color: var(--mute); text-decoration: line-through; }
+  .pc.win { background: var(--c); color: #111; }
+  .pc.big { min-width: 96px; height: 120px; font-size: 56px; }
+  .hand { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 10px 0; }
+  .seat { border: 2px solid var(--mute); border-radius: 10px; padding: 10px 12px; } .seat.me { border-color: var(--c); }
+  .seat .nm { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; } .seat .nm b { font-weight: 400; font-size: 19px; }
+  .seat .cs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .seat .cs:empty { display: none; } .seat .st { margin-top: 8px; font-size: 15px; color: var(--mute); }
+  .seat.out { opacity: .6; } .seat.gone { opacity: .45; }
+  .surv { border: 2px solid var(--c); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .seats { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<link rel="stylesheet" href="../../shared/start.css">
+<link rel="stylesheet" href="../../shared/howto.css">
+<script src="../../shared/enter.js"></script>
+<link rel="stylesheet" href="../../shared/theme.css">
+<link rel="stylesheet" href="../../shared/mood.css">
+</head>
+<body style="--c:#38E1E1">
+<header>
+  <a href="../../index.html?back">← 게임 목록</a>
+  <a href="#" id="home" hidden>‹ 뒤로</a>
+  <h1>하나 빼기</h1><span class="mute" id="sub"></span>
+  <span id="mode"></span>
+</header>
+<main id="app"></main>
+
+<script src="../../shared/howto.js"></script>
+<script src="../../shared/howto-art.js"></script>
+<script src="scenes.js"></script>
+<script>Howto.install(HOW, { into: document.querySelector("header"), hostAfter: document.querySelector("header") });</script>
+<script src="../../shared/firebase-config.js"></script>
+<script src="../../shared/store.js"></script>
+<script src="../../shared/qrcode.js"></script>
+<script src="../../shared/room.js"></script>
+<script src="../../shared/start.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), app = $('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const json = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+  const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
+  const R = c => 'rooms/' + c;
+  const O = OneOut;
+  const REVIEW_SEC = 12, SURV_SEC = 20; // 결과를 보여 주는 시간(정산이 있는 라운드는 더 길게)
+  const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  let cleanup = () => {}, storeP = null;
+  const ensureStore = () => storeP || (storeP = Store.open());
+  const tickAll = now => document.querySelectorAll('[data-dl]').forEach(el => { el.textContent = mmss(Math.max(0, Math.ceil((+el.dataset.dl - now()) / 1000))); });
+  const settleAt = T => (O.plan(T.n).singles.find(x => x >= T.rd) || T.total);
+
+  // ───────────── 내 테이블 화면 (방 학생·연습이 같이 씀) ─────────────
+  // vm: {T 테이블 상태, me, nameOf, myPick 낸 카드|null, myUse 고른 쪽|null, onPick(카드 둘), onUse(0|1), repaint, next|null, again|null, now, noClock, pickSec, useSec}
+  const SEL = { rd: -1, me: null, c: [] }; // 카드 고르는 중(다시 그려도 남는다)
+  function tableUI(box, vm) {
+    const T = vm.T, me = vm.me, isMe = p => p === me, nm = p => vm.nameOf(p) + (isMe(p) && vm.nameOf(p) !== '나' ? ' (나)' : '');
+    if (SEL.rd !== T.rd || SEL.me !== me) { SEL.rd = T.rd; SEL.me = me; SEL.c = []; }
+    const alive = T.alive.includes(me), outMe = T.out.find(o => o.p === me), res = T.res;
+    const pc = (v, cls) => `<span class="pc ${cls || ''}">${esc(v)}</span>`;
+    const seat = p => {
+      const o = T.out.find(x => x.p === p), inR = T.st === 'end' ? !!(res && p in res.used) : T.alive.includes(p);
+      let cards = '', s = '';
+      if (o) s = o.top ? `생존 · ${o.rd}라운드 · 최종 1등` : `생존 · ${o.rd}라운드`; else if (T.fin === p) s = '탈락';
+      else if (T.st === 'pick') s = (T.rdy || []).includes(p) ? '냈어요' : '고르는 중';
+      else if (T.st === 'use') s = (T.rdy || []).includes(p) ? '골랐어요' : '고르는 중';
+      if (inR && T.sub && (T.st === 'use' || T.st === 'end')) cards = T.sub[p].map(v => pc(v, T.st === 'end' && res ? (v === res.used[p] ? (res.dup.includes(v) ? 'dup' : res.win === p ? 'win' : '') : 'temp') : '')).join('');
+      return `<div class="seat${isMe(p) ? ' me' : ''}${inR ? '' : ' gone'}"><div class="nm"><b>${esc(nm(p))}</b><span>승점 ${T.pts[p]} · 표식 ${T.tok[p]}</span></div><div class="cs">${cards}</div><div class="st">${esc(s)}</div></div>`;
+    };
+
+    if (T.st === 'done') {
+      const rk = O.rank(T), lab = p => { const o = T.out.find(x => x.p === p); return o ? (o.top ? `생존(${o.rd}라운드) · 최종 1등` : `생존(${o.rd}라운드)`) : T.fin === p ? '탈락' : '진행 중'; };
+      box.innerHTML = `<div class="top"><h2>게임 끝${T.aborted ? ' (중간에 끝냈어요)' : ''}</h2></div>
+        <h3>순위</h3><p class="mute">먼저 생존한 순서예요. 마지막 정산의 1등이 가장 앞이에요.</p>
+        <table class="tb"><tr><th>순위</th><th>이름</th><th>결과</th></tr>${rk.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(nm(p))}</td><td>${esc(lab(p))}</td></tr>`).join('')}</table>
+        ${vm.again ? '<div class="row"><button class="go big" id="again">다시 하기</button></div>' : '<p class="mute">선생님이 다음 게임을 정해요.</p>'}`;
+      const a = box.querySelector('#again'); if (a) a.onclick = vm.again; return;
+    }
+    const dl = vm.noClock ? null : T.st === 'pick' ? T.ts + vm.pickSec * 1000 : T.st === 'use' ? T.ts + vm.useSec * 1000 : null;
+    const head = `<div class="top"><span class="turn">${T.rd} / ${T.total}라운드 · ${settleAt(T) === T.total ? '마지막 정산' : settleAt(T) + '라운드 정산'}</span>${dl ? `<span class="clock"><span class="mute">남은 시간</span><span class="timer" data-dl="${dl}"></span></span>` : ''}</div>`;
+    const seats = `<div class="seats">${T.ids.map(seat).join('')}</div>`;
+    let body = '';
+    if (!alive && T.st !== 'end') body = `<p class="mute">${outMe ? '생존했어요! 남은 친구들이 겨루는 걸 구경해요.' : '구경해요.'}</p>`;
+    else if (T.st === 'pick') {
+      if (vm.myPick) body = `<h3>냈어요</h3><p>${vm.myPick.map(v => pc(v)).join('')}</p><p class="mute">다른 친구들을 기다려요.</p>`;
+      else body = `<h3>카드 2장 내기</h3><p class="mute">낼 카드 2장을 골라요. 모두 낸 뒤에 모두의 2장이 공개되고, 그중 1장만 몰래 골라서 써요.</p>
+        <div class="hand">${O.NUMS.map(c => { const u = T.used[me].includes(c), t = T.temp[me] === c; return `<button class="pc${u ? ' used' : t ? ' temp' : ''}" data-c="${c}" aria-pressed="${SEL.c.includes(c)}"${u || t ? ' disabled' : ''} aria-label="${c}${u ? ' 이미 썼어요' : t ? ' 이번엔 못 써요' : ''}">${c}</button>`; }).join('')}</div>
+        <p class="mute">줄이 그어진 카드는 이미 썼어요. 점선 카드는 지난 라운드에 안 쓴 카드라서 이번에는 쓸 수 없어요. 6라운드가 끝나면 모두 돌아와요.</p>
+        <div class="row"><button class="go big" id="pk"${SEL.c.length === 2 ? '' : ' disabled'}>제출</button></div>`;
+    } else if (T.st === 'use') {
+      const mine = T.sub && T.sub[me];
+      body = !mine ? '' : `<h3>쓸 카드 고르기</h3><p class="mute">내 카드 2장 중 1장만 몰래 써요. 겹치지 않은 가장 낮은 숫자가 이겨요. 안 쓴 카드는 다음 라운드에 못 써요.</p>
+        <div class="hand">${mine.map((v, i) => `<button class="pc big" data-u="${i}" aria-pressed="${vm.myUse === i}">${v}</button>`).join('')}</div>
+        <p class="mute">${vm.myUse == null ? '모두 고르면 결과가 나와요.' : '골랐어요. 모두 고를 때까지 바꿀 수 있어요.'}</p>`;
+    } else if (T.st === 'end' && res) {
+      const u = res.used, wn = res.win;
+      const why = wn ? `${res.dup.length ? `겹친 숫자 ${res.dup.join(', ')}은(는) 빠졌어요. ` : ''}${nm(wn)}이(가) 가장 낮은 ${u[wn]}을(를) 써서 이겼어요. 승점 +${u[wn]}, 표식 +1`
+        : '쓴 카드가 모두 겹쳐서 이긴 사람이 없어요.';
+      let sv = '';
+      if (res.surv) {
+        const S = res.surv, line = p => `${esc(nm(p))} (승점 ${S.scores[p].pts} + 표식 ${S.scores[p].tok} = ${S.scores[p].sum}점)`;
+        sv = S.kind === 'single' ? `<div class="surv"><b>${T.rd}라운드 정산</b><p>${line(S.safe[0])} → <b class="ok">생존!</b> 이 친구는 게임에서 빠져요. 남은 친구의 승점은 0이 돼요(표식은 그대로).</p></div>`
+          : `<div class="surv"><b>마지막 정산</b><p class="ok">1등(생존): ${line(S.safe[0])}</p><p class="ok">2등(생존): ${line(S.safe[1])}</p><p>탈락: ${line(S.lose)}</p></div>`;
+      }
+      body = `<h3>결과</h3><p class="${wn ? 'ok' : ''}">${esc(why)}</p>
+        <table class="tb"><tr><th>이름</th><th>쓴 카드</th><th>안 쓴 카드</th></tr>${Object.keys(u).map(p => `<tr><td>${esc(nm(p))}</td><td>${pc(u[p], res.dup.includes(u[p]) ? 'dup' : wn === p ? 'win' : '')}</td><td>${pc(res.other[p], 'temp')}</td></tr>`).join('')}</table>
+        ${sv}${vm.next ? `<div class="row"><button class="go big" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : `<p class="mute">${T.rd >= T.total ? '곧 순위가 나와요' : '다음 라운드까지'} <span class="timer" data-dl="${T.te + (res.surv ? SURV_SEC : REVIEW_SEC) * 1000}"></span></p>`}`;
+    }
+    box.innerHTML = head + seats + body;
+    box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const c = +b.dataset.c, i = SEL.c.indexOf(c); if (i >= 0) SEL.c.splice(i, 1); else { SEL.c.push(c); if (SEL.c.length > 2) SEL.c.shift(); } vm.repaint(); }; });
+    const pk = box.querySelector('#pk'); if (pk) pk.onclick = () => vm.onPick(SEL.c.slice().sort((a, b) => a - b));
+    box.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => vm.onUse(+b.dataset.u); });
+    const nx = box.querySelector('#next'); if (nx) nx.onclick = vm.next;
+    tickAll(vm.now);
+  }
+
+  // ───────────── 첫 화면 ─────────────
+  const NS = [3, 4, 5, 6, 7];
+  function qrMenu() {
+    cleanup(); cleanup = () => {}; $('home').hidden = true;
+    Start.qrScreen(app, { desc: '학생이 컴퓨터 친구와 하나 빼기를 혼자 연습해요. 기록은 남지 않아요.',
+      fields: [{ k: 'n', label: '인원', opts: NS.map(n => [n, `나 + 컴퓨터 ${n - 1}명 · ${3 * n - 3}라운드`]), v: 4 }],
+      make: v => ({ n: v.n }), onBack: goMenu });
+  }
+  function goMenu() {
+    cleanup(); cleanup = () => {};
+    $('home').hidden = true; $('sub').textContent = ''; $('mode').textContent = '';
+    const add = Start.first(app, { onTest: () => practiceView(true, {}), onRoom: () => enter({ setup: 1 }), onQr: qrMenu });
+    const saved = localStorage.getItem('oneout-host-room');
+    if (saved) ensureStore().then(st => st.get(R(saved) + '/hostUid').then(u => {
+      if (u !== st.uid || !$('stRow')) return;
+      add(`이어서 진행하기 (${saved})`, () => enter({ resume: saved }));
+    })).catch(() => {});
+  }
+  $('home').onclick = e => { e.preventDefault(); goMenu(); };
+  function enter(entry) { cleanup(); cleanup = () => {}; $('home').hidden = false; $('sub').textContent = ''; roomMode(entry); }
+
+  // ───────────── 테스트 / 학생 연습: 컴퓨터 친구와 ─────────────
+  function practiceView(teacher, o) {
+    $('home').hidden = !teacher;
+    let n = NS.includes(+o.n) ? +o.n : 4, T, myPick = null, myUse = null;
+    const ME = 'me', ids = () => [ME, ...Array.from({ length: n - 1 }, (_, i) => 'c' + (i + 1))], nm = p => (p === ME ? '나' : '컴퓨터 ' + p.slice(1));
+    const now = () => Date.now(), bots = () => T.alive.filter(p => p !== ME);
+    const aiPicks = () => Object.fromEntries(bots().map(p => [p, O.aiPick(T, p)]));
+    const aiUses = () => Object.fromEntries(bots().map(p => [p, O.aiUse(T, p)]));
+    const settleStep = u => { T = O.settle(T, { ...(u != null ? { [ME]: u } : {}), ...aiUses() }, now()); };
+    function auto() { // 내가 이미 생존했으면 컴퓨터끼리 결과가 나올 때까지 진행
+      while ((T.st === 'pick' || T.st === 'use') && !T.alive.includes(ME)) { if (T.st === 'pick') T = O.closePick(T, aiPicks(), now()); else settleStep(null); }
+    }
+    function deal() { // 새 라운드: 컴퓨터는 미리 냈다고 표시
+      T.rdy = bots(); myPick = null; myUse = null; auto(); paint();
+    }
+    function newGame() { T = O.start(ids(), now()); deal(); }
+    function paint() {
+      if (!$('pt')) return;
+      tableUI($('pt'), { T, me: ME, nameOf: nm, myPick, myUse, now, noClock: true, pickSec: 0, useSec: 0, repaint: paint,
+        onPick: c => { myPick = c; T = O.closePick(T, { [ME]: c, ...aiPicks() }, now()); T.rdy = bots(); paint(); },
+        onUse: u => { myUse = u; settleStep(u); paint(); },
+        next: T.st === 'end' ? () => { T = O.next(T, now()); if (T.st === 'done') { paint(); } else deal(); } : null, again: newGame });
+    }
+    app.innerHTML = `<section class="card"><div class="top"><h2>연습하기</h2>${teacher ? `<label><span>인원</span><select id="pn">${NS.map(k => `<option value="${k}"${k === n ? ' selected' : ''}>나 + 컴퓨터 ${k - 1}명 · ${3 * k - 3}라운드</option>`).join('')}</select></label>` : `<span class="mute">컴퓨터 친구 ${n - 1}명 · ${3 * n - 3}라운드 · 기록은 남지 않아요</span>`}</div><div id="pt"></div></section>`;
+    if (teacher) $('pn').onchange = () => { n = +$('pn').value; newGame(); };
+    cleanup = () => {};
+    newGame();
+  }
+
+  // ───────────── 방 ─────────────
+  // entry: {setup:1} 선생님 방 만들기 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
+  async function roomMode(entry) {
+    const GAME = 'oneout', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs', 'grp'];
+    app.innerHTML = '<p class="mute">연결하는 중…</p>';
+    let store;
+    try { store = await ensureStore(); }
+    catch (e) { console.error(e); storeP = null; app.innerHTML = '<div class="card"><h2>연결하지 못했어요</h2><p>Firebase에 연결하지 못했어요. 인터넷과 Firebase 설정(shared/firebase-config.js)을 확인하세요.</p></div>'; return; }
+    Store.sweep(store).catch(e => console.error(e));
+    $('mode').textContent = store.kind === 'local' ? '연습 모드: 이 컴퓨터의 브라우저 탭끼리만 연결돼요' : '';
+
+    let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {};
+    let room = {}, seen = new Set(), unsubs = [];
+    const players = () => room.players || {}, groups = () => room.grp || {};
+    const cfg = () => ({ pickSec: 30, useSec: 20, gsize: 7, ...(room.cfg || {}) });
+    const nameOf = p => (players()[p] && players()[p].name) || '?';
+    const gs = () => json(room.gs, null);
+
+    function detach() { Room.qrToggle(null); unsubs.forEach(f => f()); unsubs = []; }
+    function attach(c) {
+      code = c; room = {}; seen = new Set(); curKey = null; detach(); if (role === 'host') Room.qrToggle(c);
+      for (const k of BASE) unsubs.push(store.on(R(c) + '/' + k, v => { room[k] = v; seen.add(k); schedule(); }));
+      if (role === 'host') unsubs.push(store.on(R(c) + '/subs', v => { room.subs = v; schedule(); }));
+      else {
+        unsubs.push(store.on(R(c) + '/subs/pick/' + pid, v => { room.mypick = v; schedule(); }));
+        unsubs.push(store.on(R(c) + '/subs/use/' + pid, v => { room.myuse = v; schedule(); }));
+      }
+    }
+    function leave(msg) { sessionStorage.removeItem('oneout-me'); goMenu(); if (msg) toast(msg); }
+    let pend = 0;
+    const schedule = () => { if (!pend) pend = setTimeout(() => { pend = 0; route(); }, 0); };
+    cleanup = () => { stopLocal(); detach(); code = role = pid = null; };
+
+    function route() {
+      let v;
+      if (!code) v = pre;
+      else if (seen.size < BASE.length) return;
+      else if (room.phase == null) return leave('방이 닫혔어요');
+      else if (role === 'player' && !players()[pid]) return leave('방에서 나갔어요');
+      else if (role === 'host') v = room.phase === 'lobby' ? hostLobby : hostPlay;
+      else v = room.phase === 'lobby' ? playerLobby : playerPlay;
+      if (!v) return;
+      if (v.id !== curKey) { curKey = v.id; stopLocal(); stopLocal = () => {}; app.innerHTML = ''; v.build(); }
+      if (v.refresh) v.refresh();
+      $('home').hidden = role === 'player' || (!code && pre && pre.id === 'join');
+      if (role === 'host') poll();
+    }
+
+    // ── 진행(선생님 탭이 판정) ──
+    function push(S2) {
+      const gsT = JSON.stringify(S2); room.gs = gsT;
+      store.update(R(code), { gs: gsT }).catch(e => { console.error(e); toast('저장하지 못했어요. 인터넷을 확인하세요'); });
+      schedule();
+    }
+    // 테이블마다 카드 내기 → 쓸 카드 고르기 → 결과 → 다음 라운드. 학생이 쓴 값은 라운드 번호(r)가 맞는 것만 본다
+    function poll() {
+      const S = gs();
+      if (!S || room.phase !== 'play') return;
+      const now = store.now(), subs = room.subs || {}, picks = subs.pick || {}, uses = subs.use || {}, tables = { ...S.tables }, c = cfg();
+      let changed = false;
+      for (const [k, T0] of Object.entries(tables)) {
+        let T = T0; if (T.st === 'done') continue;
+        if (T.st === 'pick') {
+          const got = {}; for (const p of T.alive) { const v = json(picks[p] && picks[p].d, null); if (v && v.r === T.rd && O.okPick(T, p, v.c)) got[p] = v.c; }
+          const rdy = Object.keys(got).sort();
+          if (T.alive.every(p => got[p]) || now >= T.ts + c.pickSec * 1000) T = O.closePick(T, got, now);
+          else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
+        } else if (T.st === 'use') {
+          const got = {}; for (const p of T.alive) { const v = json(uses[p] && uses[p].d, null); if (v && v.r === T.rd && (v.u === 0 || v.u === 1)) got[p] = v.u; }
+          const rdy = Object.keys(got).sort();
+          if (T.alive.every(p => got[p] != null) || now >= T.ts + c.useSec * 1000) T = O.settle(T, got, now);
+          else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
+        } else if (T.st === 'end' && now >= T.te + (T.res && T.res.surv ? SURV_SEC : REVIEW_SEC) * 1000) T = O.next(T, now);
+        if (T !== T0) { tables[k] = T; changed = true; }
+      }
+      if (changed) push({ ...S, tables });
+    }
+    async function startGame() {
+      const ids = Object.keys(players()), grp = groups();
+      if (ids.some(p => !grp[p])) return toast('모둠이 없는 학생이 있어요');
+      const now = store.now(), tables = {};
+      for (const k of [...new Set(ids.map(p => grp[p]))]) {
+        const m = ids.filter(p => grp[p] === k); if (m.length < 3 || m.length > 7) return toast('한 모둠은 3~7명이어야 해요');
+        tables[k] = O.start(m, now);
+      }
+      room.gs = JSON.stringify({ tables, ts: now });
+      await store.update(R(code), { phase: 'play', gs: room.gs, subs: null });
+    }
+
+    // ───────────── 선생님: 방 만들기 / 학생: 이름 쓰고 참가 ─────────────
+    const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div>`; };
+    const setupView = { id: 'setup', build() {
+      app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
+      Room.create(store, { game: GAME, hostKey: 'oneout-host-room', cfg: { pickSec: 30, useSec: 20, gsize: 7 } }).then(c => { role = 'host'; attach(c); })
+        .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
+    } };
+    const joinView = c0 => ({ id: 'join', build() {
+      app.innerHTML = `<section class="card"><h2>${c0 ? '방 ' + esc(c0) + ' 에 참가' : '방 참가'}</h2>
+        <label><span>내 이름</span><input type="text" id="nm" maxlength="8" autocomplete="off"></label>
+        ${c0 ? '' : '<label><span>방 코드</span><input type="text" id="cd" maxlength="5" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label>'}
+        <button class="go big" id="jn">참가하기</button><p class="err" id="e2"></p></section>`;
+      const go = async () => {
+        $('jn').disabled = true;
+        try { const r = await Room.join(store, { game: GAME, code: c0 || $('cd').value, name: $('nm').value, meKey: 'oneout-me' }); pid = r.pid; role = 'player'; attach(r.code); }
+        catch (e) { $('e2').textContent = e.message; $('jn').disabled = false; }
+      };
+      $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
+      if ($('cd')) $('cd').onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('nm').focus();
+    } });
+
+    // ───────────── 선생님: 대기실 ─────────────
+    const closeRoom = async () => { if (confirm('방을 닫을까요? 학생들의 기록이 모두 지워져요.')) { localStorage.removeItem('oneout-host-room'); await store.remove(R(code)); } };
+    const setCfg = (k, v) => { room.cfg = { ...cfg(), [k]: v }; store.set(R(code) + '/cfg', room.cfg); };
+    const sel = (id, label, opts, cur) => `<label><span>${label}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    const hostLobby = { id: 'hostLobby',
+      build() {
+        const c = cfg();
+        app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>설정</h2>
+          ${sel('cP', '카드 내는 시간', [[20, '20초'], [30, '30초'], [45, '45초']], c.pickSec)}${sel('cU', '쓸 카드 고르는 시간', [[15, '15초'], [20, '20초'], [30, '30초']], c.useSec)}
+          <p class="mute">테이블(3~7명)마다 따로 겨뤄요. 라운드 수는 인원에 따라 달라요(7명 18라운드). 시간이 지나면 자동으로 정해져요. 시작한 뒤에는 입장할 수 없어요.</p></section>
+          <section class="card qrcard">${qrBox()}</section></div>
+          <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><p class="mute" id="tsum"></p><div id="tm"></div></section>`;
+        $('cP').onchange = () => setCfg('pickSec', +$('cP').value); $('cU').onchange = () => setCfg('useSec', +$('cU').value);
+        $('close').onclick = closeRoom;
+        $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
+      },
+      refresh() {
+        const ids = Object.keys(players()), grp = groups(), size = cfg().gsize;
+        $('cnt').textContent = `(${ids.length}명)`;
+        const sig = JSON.stringify([ids, grp, size]);
+        if (sig !== this.sig) {
+          this.sig = sig;
+          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, sizes: [3, 4, 5, 6, 7], min: 3, label: k => k + '모둠',
+            onSize: n => setCfg('gsize', n),
+            onRemove: id => store.remove(R(code) + '/players/' + id),
+            onChange: gr => { room.grp = Object.keys(gr).length ? gr : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
+        }
+        const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
+        const ks = Object.keys(cnt).sort((a, b) => a - b), bad = ks.some(k => cnt[k] < 3 || cnt[k] > 7);
+        $('tsum').textContent = ks.map(k => `${k}모둠 ${cnt[k]}명(${3 * cnt[k] - 3}라운드)`).join(' · ') || '아직 모둠이 없어요';
+        $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : bad ? '한 모둠은 3~7명이어야 해요' : `${ks.length}개 모둠이 겨뤄요`;
+        $('start').disabled = !ids.length || ids.some(p => !grp[p]) || bad;
+      } };
+
+    // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
+    const LABEL = { pick: '카드 내는 중', use: '쓸 카드 고르는 중', end: '결과', done: '끝' };
+    const hostPlay = { id: 'hostPlay',
+      build() {
+        app.innerHTML = '<div id="hp"></div>';
+        const iv = setInterval(() => { poll(); tickAll(store.now); }, 1000);
+        stopLocal = () => clearInterval(iv);
+      },
+      refresh() {
+        const S = gs(); if (!S) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
+        const ks = Object.keys(S.tables).sort((a, b) => a - b), c = cfg();
+        const all = ks.every(k => S.tables[k].st === 'done');
+        const cards = ks.map(k => { const T = S.tables[k], dl = T.st === 'pick' ? T.ts + c.pickSec * 1000 : T.st === 'use' ? T.ts + c.useSec * 1000 : null;
+          const stat = p => { const o = T.out.find(x => x.p === p); if (o) return `생존 · ${o.rd}라운드${o.top ? ' · 최종 1등' : ''}`; if (T.fin === p) return '탈락';
+            if (T.st === 'pick') return (T.rdy || []).includes(p) ? '냈어요' : '고르는 중'; if (T.st === 'use') return (T.rdy || []).includes(p) ? '골랐어요' : '고르는 중';
+            if (T.st === 'end' && T.res) return T.res.win === p ? `이겼어요 +${T.res.used[p]}` : `${T.res.used[p]}을(를) 썼어요`; return ''; };
+          const order = T.st === 'done' ? O.rank(T) : T.ids;
+          const rows = order.map((p, i) => `<tr><td>${T.st === 'done' ? i + 1 : ''}</td><td>${esc(nameOf(p))}</td><td>${T.pts[p]}</td><td>${T.tok[p]}</td><td>${esc(stat(p))}</td></tr>`).join('');
+          return `<section class="card"><div class="top"><h2>${esc(k)}모둠</h2><span class="mute">${T.st === 'done' ? '끝' : T.rd + ' / ' + T.total + '라운드'} · ${LABEL[T.st]}${dl ? ` <span class="timer" data-dl="${dl}"></span>` : ''}</span></div>
+            <table class="tb"><tr><th>${T.st === 'done' ? '순위' : ''}</th><th>이름</th><th>승점</th><th>표식</th><th>상태</th></tr>${rows}</table></section>`; }).join('');
+        const ctl = all ? '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>'
+          : '<button class="go" id="skip">결과 바로 넘기기</button><button class="warn" id="stop">지금 끝내기</button>';
+        $('hp').innerHTML = `<div class="grid2 big">${cards}</div><section class="card"><div class="row">${ctl}</div></section>`;
+        const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
+        on('skip', () => { const s = gs(), now = store.now(), t = { ...s.tables }; for (const k of Object.keys(t)) if (t[k].st === 'end') t[k] = { ...t[k], te: now - SURV_SEC * 1000 - 1 }; push({ ...s, tables: t }); });
+        on('stop', () => { if (confirm('지금 끝내고 순위를 낼까요?')) { const s = gs(), t = {}; for (const k of Object.keys(s.tables)) t[k] = O.abort(s.tables[k]); push({ ...s, tables: t }); } });
+        on('again', () => store.update(R(code), { phase: 'lobby', gs: null, subs: null }));
+        on('close2', closeRoom);
+        tickAll(store.now);
+      } };
+
+    // ───────────── 학생 ─────────────
+    const playerLobby = { id: 'playerLobby',
+      build() { app.innerHTML = '<section class="card"><h2 id="who"></h2><p>선생님이 시작할 때까지 기다려요.</p><p class="mute" id="n"></p></section>'; },
+      refresh() { const g = groups()[pid]; $('who').textContent = nameOf(pid) + '님, 들어왔어요'; $('n').textContent = (g ? g + '모둠 · ' : '') + Object.keys(players()).length + '명이 들어와 있어요'; } };
+    const playerPlay = { id: 'playerPlay',
+      build() {
+        app.innerHTML = '<section class="card" id="tb"></section>';
+        const iv = setInterval(() => tickAll(store.now), 500);
+        stopLocal = () => clearInterval(iv);
+      },
+      refresh() {
+        const S = gs(), T = S && S.tables[groups()[pid]];
+        if (!T) { $('tb').innerHTML = '<p class="mute">모둠을 찾는 중…</p>'; return; }
+        const mine = v => { const o = json(v && v.d, null); return o && o.r === T.rd ? o : null; };
+        const pk = mine(room.mypick), us = mine(room.myuse), c = cfg();
+        const send = (key, val, mark) => { const d = JSON.stringify({ r: T.rd, ...val }); room[mark] = { d }; store.set(R(code) + '/subs/' + key + '/' + pid, { d }).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }); this.refresh(); };
+        tableUI($('tb'), { T, me: pid, nameOf, myPick: pk ? pk.c : null, myUse: us ? us.u : null, now: store.now, pickSec: c.pickSec, useSec: c.useSec,
+          onPick: cc => send('pick', { c: cc }, 'mypick'), onUse: u => send('use', { u }, 'myuse'), repaint: () => this.refresh(), next: null, again: null });
+      } };
+
+    // ── 시작: 새로고침 뒤에도 이어서 하기 ──
+    if (entry.setup) pre = setupView;
+    else if (entry.resume) { role = 'host'; attach(entry.resume); return; }
+    else {
+      pre = joinView(entry.join);
+      try {
+        const me = JSON.parse(sessionStorage.getItem('oneout-me') || 'null');
+        if (me && (!entry.join || me.code === entry.join) && (await store.get(R(me.code) + '/players/' + me.pid))) { pid = me.pid; role = 'player'; attach(me.code); return; }
+      } catch (e) { /* 저장된 정보가 없으면 처음 화면 */ }
+    }
+    route();
+  }
+
+  const tp = Start.readTest();
+  if (Room.paramCode()) enter({ join: Room.paramCode() }); else if (tp) practiceView(false, tp); else goMenu();
+})();
+</script>
+</body>
+</html>
