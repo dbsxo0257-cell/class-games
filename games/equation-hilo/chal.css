@@ -1,0 +1,12 @@
+/* 수식 하이로우 도전모드: 카드 무늬(흑·동·은·금)와 베팅 줄 */
+.pc.s3 { border-color: #d9b44a; } .pc.s2 { border-color: #c9ced6; } .pc.s1 { border-color: #cd7f32; } .pc.s0 { border-color: #7a7a7a; }
+.pc small { font: 400 12px var(--sans); margin-left: 3px; color: var(--mute); align-self: flex-end; padding-bottom: 6px; }
+.pc.rt { min-width: 38px; border-radius: 50%; width: 46px; height: 46px; font-size: 22px; border-color: var(--c); }
+.seat.turn { outline: 2px solid var(--c); outline-offset: 2px; }
+.seat.fold { opacity: .55; }
+.bethist { margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--mute); }
+.rtrow { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 16px; color: var(--mute); }
+.rtrow button { min-width: 44px; height: 40px; }
+
+/* 휴대폰: 슬롯 7개가 한 줄에 들어가게, 계산값은 아래 줄 */
+@media (max-width: 760px) { .eqrow { gap: 4px; } .eqrow .sl { flex: 1 1 0; min-width: 0; padding: 0; height: 50px; font-size: 22px; } .eqrow .res { flex-basis: 100%; margin: 4px 0 0; font-size: 20px; } }
