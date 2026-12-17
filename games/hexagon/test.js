@@ -40,9 +40,11 @@ assert.strictEqual(H.judge(R0, [0, 1, 2.5], []).bad, true);
 // ── 방 한 판: 단계, 점수, 순위 ──
 const T0 = 1000;
 let S = H.newState(['a', 'b', 'c'], { n: 2, lv: 1 }, T0);
-assert.strictEqual(S.st, 'look'); assert.strictEqual(S.dl, T0 + 25000); assert.strictEqual(S.find, 60); assert.strictEqual(S.look, 25);
+assert.strictEqual(S.st, 'look'); assert.strictEqual(S.dl, T0 + 60000); assert.strictEqual(S.find, 60); assert.strictEqual(S.look, 60, '난이도와 상관없이 기본 60초');
+assert.strictEqual(H.newState(['a'], { n: 1, lv: 0 }, T0).look, 60); assert.strictEqual(H.newState(['a'], { n: 1, lv: 2 }, T0).find, 60);
+assert.strictEqual(H.newState(['a'], { n: 1, lv: 1, look: 105, find: 30 }, T0).look, 105); assert.strictEqual(H.newState(['a'], { n: 1, lv: 1, look: NaN, find: 'auto' }, T0).find, 60, '예전 자동 값도 60초');
 assert.strictEqual(H.submit(S, 'a', [0, 1, 2], 's1'), S, '외우는 중에는 제출할 수 없음');
-S = H.flip(S, T0 + 25000); assert.strictEqual(S.st, 'find'); assert.strictEqual(S.dl, T0 + 25000 + 60000);
+S = H.flip(S, T0 + 60000); assert.strictEqual(S.st, 'find'); assert.strictEqual(S.dl, T0 + 60000 + 60000);
 assert.strictEqual(H.flip(S, 5), S, '이미 뒤집었으면 그대로');
 const good = S.sols[0].split('-').map(Number), bad = H.LINES.map(l => l).find(l => !S.sols.includes(H.key(l)));
 let S1 = H.submit(S, 'a', good, 's1'); assert.strictEqual(S1.pts.a, 1); assert.strictEqual(H.found(S1, 'a'), 1);
@@ -55,7 +57,7 @@ let S2 = H.done(S1, 'c'); assert.strictEqual(H.allDone(S2), false); assert.stric
 S2 = H.done(H.done(S2, 'a'), 'b'); assert.strictEqual(H.allDone(S2), true);
 let V = H.reveal(S1); assert.strictEqual(V.st, 'rev'); assert.deepStrictEqual(V.sc, { a: 0, b: -1, c: 0 }); assert.strictEqual(V.hist.length, 1);
 assert.strictEqual(H.reveal(V), V, '두 번 공개해도 점수는 한 번만');
-let N2 = H.next(V, T0 + 99000); assert.strictEqual(N2.st, 'look'); assert.strictEqual(N2.r, 1); assert.deepStrictEqual(N2.F, {}); assert.strictEqual(N2.dl, T0 + 99000 + 25000);
+let N2 = H.next(V, T0 + 99000); assert.strictEqual(N2.st, 'look'); assert.strictEqual(N2.r, 1); assert.deepStrictEqual(N2.F, {}); assert.strictEqual(N2.dl, T0 + 99000 + 60000);
 let fin = H.next(H.reveal(H.flip(N2, 5)), 1); assert.strictEqual(fin.st, 'end'); assert(Array.isArray(fin.res));
 assert.deepStrictEqual(H.rank({ ids: ['a', 'b', 'c', 'd'], sc: { a: 3, b: 5, c: 3, d: -1 } }).map(e => e.id + e.rank), ['b1', 'a2', 'c2', 'd4'], '같은 점수는 같은 등수');
 // 외우는 중에 시간이 지나 바로 공개해도(건너뛰기) 점수는 0

@@ -12,7 +12,8 @@
     if (b !== undefined && c !== undefined) LINES.push([i, b, c]);
   }
   const key = cells => cells.slice().sort((a, b) => a - b).join('-');
-  const LEVELS = [{ max: 5, look: 30, find: 90 }, { max: 7, look: 25, find: 60 }, { max: 9, look: 20, find: 45 }]; // 쉬움·보통·어려움
+  const LEVELS = [{ max: 5 }, { max: 7 }, { max: 9 }]; // 쉬움·보통·어려움(숫자 범위만 다르고 시간은 난이도와 무관)
+  const DEF_SEC = 60; // 외우는 시간·찾는 시간 기본(초)
   const name = cells => cells.slice().sort((a, b) => a - b).map(i => LETTERS[i]).join('');
 
   // 한 라운드: 숫자판, 목표 합, 정답 조합 목록. 정답이 1~3개가 되게 뽑는다.
@@ -49,7 +50,7 @@
   }
   function newState(ids, o, now) {
     const lv = [0, 1, 2].includes(+o.lv) ? +o.lv : 1, L = LEVELS[lv];
-    const S = { ids: ids.slice(), n: o.n || 5, lv, look: o.look || L.look, find: o.find || L.find, r: 0, sc: {}, hist: [], res: null };
+    const S = { ids: ids.slice(), n: o.n || 5, lv, look: +o.look > 0 ? +o.look : DEF_SEC, find: +o.find > 0 ? +o.find : DEF_SEC, r: 0, sc: {}, hist: [], res: null };
     ids.forEach(p => { S.sc[p] = 0; });
     return startRound(S, now);
   }

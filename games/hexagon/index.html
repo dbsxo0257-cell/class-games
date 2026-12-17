@@ -100,12 +100,12 @@
   const SEL = {
     n: [3, 5, 7, 10].map(n => [n, n + '라운드']),
     lv: ['쉬움 (숫자 1~5)', '보통 (숫자 1~7)', '어려움 (숫자 1~9)'].map((t, i) => [i, t]),
-    look: [['auto', '자동 (난이도에 맞춰요)']].concat([10, 15, 20, 30, 45, 60].map(n => [n, n + '초'])),
-    find: [['auto', '자동 (난이도에 맞춰요)']].concat([30, 45, 60, 90, 120, 180].map(n => [n, n + '초']))
+    look: [30, 45, 60, 75, 90, 105, 120].map(n => [n, n + '초']),
+    find: [30, 45, 60, 75, 90, 105, 120].map(n => [n, n + '초'])
   };
-  const DEF = { n: 5, lv: 1, look: 'auto', find: 'auto' };
+  const DEF = { n: 5, lv: 1, look: 60, find: 60 };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
-  const stOpts = c => ({ n: +c.n, lv: +c.lv, look: c.look === 'auto' ? 0 : +c.look, find: c.find === 'auto' ? 0 : +c.find });
+  const stOpts = c => ({ n: +c.n, lv: +c.lv, look: +c.look || 0, find: +c.find || 0 }); // 0이면 엔진이 60초로(예전 'auto' 방도 60초)
   const RULES = ''; // 규칙은 게임 방법에 있다(예전 "규칙 보기"는 중복이라 뺐다)
 
   // ── 화면 조각 ──
@@ -271,7 +271,7 @@
       <label><span>난이도</span><select id="cL">${opts(SEL.lv, c.lv)}</select></label>
       <label><span>외우는 시간</span><select id="cLo">${opts(SEL.look, c.look)}</select></label>
       <label><span>찾는 시간</span><select id="cF">${opts(SEL.find, c.find)}</select></label>`;
-    const readCfg = () => ({ n: +$('cN').value, lv: +$('cL').value, look: $('cLo').value === 'auto' ? 'auto' : +$('cLo').value, find: $('cF').value === 'auto' ? 'auto' : +$('cF').value });
+    const readCfg = () => ({ n: +$('cN').value, lv: +$('cL').value, look: +$('cLo').value, find: +$('cF').value });
     const qrBox = () => `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(Room.linkFor(code))}</div>`;
     const setupView = { id: 'setup', build() {
       app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';

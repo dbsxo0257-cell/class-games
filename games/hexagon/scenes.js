@@ -1,14 +1,14 @@
 // 게임 방법 설명 장면 (shared/howto.js, howto-art.js, board.js)
 const HOW = (() => {
   const VALS = [1, 6, 2, 4, 3, 5, 7, 2, 8, 1, 3, 6, 9, 2, 4, 5, 3, 7, 1]; // 예시 판: A+B+C = 1+6+2 = 9
-  const board = (st, o) => { const d = Howto.h(`<div class="hw-fig" style="display:block">${HexBoard.svg({ vals: VALS, ...o })}</div>`); st.innerHTML = ''; st.appendChild(d); return d; };
+  const board = (st, o) => { const d = Howto.h(`<div class="hw-fig" style="display:block"><div class="hw-hex">${HexBoard.svg({ vals: VALS, ...o })}</div></div>`); st.innerHTML = ''; st.appendChild(d); return d; };
   const goal = n => `<div class="goal" style="text-align:center">목표 <b>${n}</b></div>`;
   return {
     title: '게임 방법',
     scenes: [
       { text: '육각형 19칸에 숫자가 하나씩 있어요. 한 라운드가 시작되면 먼저 숫자를 외워요.', ms: 7500, run(st, c) {
         const d = board(st, { mode: 'num' }); d.classList.add('hw-fade'); HowtoArt.after(() => d.classList.add('on'));
-        c.at(2200, () => d.insertAdjacentHTML('beforeend', '<div class="goal" style="text-align:center">외우는 시간 <b>30</b>초</div>'));
+        c.at(2200, () => d.insertAdjacentHTML('beforeend', '<div class="goal" style="text-align:center">외우는 시간 <b>60</b>초</div>'));
       } },
       { text: '시간이 지나면 칸이 뒤집혀서 글자만 보여요. 대신 목표 숫자가 나와요.', ms: 8000, run(st, c) {
         board(st, { mode: 'num' });
