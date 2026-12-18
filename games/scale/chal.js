@@ -1,4 +1,4 @@
-// 저울 연산 도전모드 화면: 판 그리기(board), 혼자 연습(practice), 방(room). 규칙은 chal-engine.js.
+// 양팔 저울 도전모드 화면: 판 그리기(board), 혼자 연습(practice), 방(room). 규칙은 chal-engine.js.
 (function (root) {
   const C = root.Chal;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

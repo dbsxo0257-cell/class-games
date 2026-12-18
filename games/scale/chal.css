@@ -1,4 +1,4 @@
-/* 저울 연산 도전모드 화면 */
+/* 양팔 저울 도전모드 화면 */
 .ch { --g1: #FF5A5A; --g2: #FFD21F; --g3: #38D68B; --g4: #4F8BFF; --g5: #B06BFF; }
 .ch .mute { color: var(--mute); }
 .ch .gem { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #111; font-size: 15px; background: var(--gc); }

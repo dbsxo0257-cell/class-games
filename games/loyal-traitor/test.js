@@ -10,7 +10,7 @@ assert(!L.legal([], 10) && !L.legal([], 0) && !L.legal([], 123), '빈 열의 첫
 assert(L.legal(col(9), 10) && !L.legal(col(9), 100), '한 자리 다음에 세 자리는 안 됨');
 assert(L.legal(col(11), 67) && !L.legal(col(67), 67) && !L.legal(col(67), 12), '이전 수보다 커야 함(같아도 안 됨)');
 assert(L.legal(col(99), 100) && L.legal(col(500), 1234), '세 자리 다음 네 자리는 한 단계라서 가능(999 초과)');
-assert(!L.legal(col(...Array(20).fill(0).map((_, i) => i + 1)), 99), '20칸이 차면 더 못 넣음');
+assert(!L.legal(col(...Array(15).fill(0).map((_, i) => i + 1)), 99), '15칸이 차면 더 못 넣음');
 
 // ── 카드로 만들기 ──
 assert(L.canForm([6, 7, 7, 9], 67) && L.canForm([6, 7, 7, 9], 7) && L.canForm([6, 7, 7, 9], 7796));
@@ -23,8 +23,8 @@ assert(L.hasMove([0, 0, 0, 1], col(9), col(9)), '10을 만들 수 있음');
 for (let i = 0; i < 300; i++) assert(L.hasMove(L.deal(rng, col(98), col(99)), col(98), col(99)) || false, '뽑은 카드는 항상 낼 수 있어야 함'); // 0000도 재뽑기
 
 // ── 인원별 역적 수 ──
-assert.deepStrictEqual([26, 21, 20, 16, 15, 12, 6, 4].map(L.traitorCount), [6, 6, 5, 5, 4, 4, 2, 1]);
-assert.deepStrictEqual([4, 5, 6, 3, 2, 1].map(L.needCatch), [2, 3, 3, 2, 1, 1]);
+assert.deepStrictEqual([26, 22, 21, 20, 16, 15, 12, 9, 6, 5, 4].map(L.traitorCount), [8, 7, 7, 6, 5, 5, 4, 3, 2, 1, 1], '전체의 3분의 1(내림)');
+assert.deepStrictEqual([7, 3, 2, 1].map(L.needCatch), [2, 2, 2, 1], '2명 지목, 역적이 1명이면 1명');
 const roles = L.assign(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 2, rng);
 assert.strictEqual(Object.values(roles).filter(r => r === 'T').length, 2);
 
@@ -40,11 +40,12 @@ assert(S1 && S1.A.length === 1 && S1.cur === S.ord[1] && S1.regs === 1 && S.A.le
 let T = L.newState(ids, { prisonN: 2 }, rng, 0); T.A = col(500); T.regs = 3;
 const over = L.register(T, T.cur, 'A', 1000, 1); assert.strictEqual(over.st, 'final');
 const rl = { a: 'T', b: 'T', c: 'L', d: 'L', e: 'L', f: 'L' };
-assert.strictEqual(L.judge(over, rl, ['a', 'b']).res.win, 'L', 'need=1(역적 2명→1명)');
+assert.strictEqual(L.judge(over, rl, ['a', 'b']).res.win, 'L', '둘 다 역적이면 충신 승');
+assert.strictEqual(over.need, 2); assert.strictEqual(L.judge(over, rl, ['a', 'c']).res.win, 'T', '한 명이라도 충신이면 역적 승');
 assert.strictEqual(L.judge({ ...over, need: 2 }, rl, ['a', 'c']).res.win, 'T');
-// 40칸 → 충신 승
-let F = L.newState(ids, {}, rng, 0); F.A = col(...Array.from({ length: 20 }, (_, i) => i + 1)); F.B = col(...Array.from({ length: 19 }, (_, i) => i + 1)); F.regs = 39;
-assert.strictEqual(L.register(F, F.cur, 'B', 20, 1).res.win, 'L');
+// 30칸 → 충신 승
+let F = L.newState(ids, {}, rng, 0); F.A = col(...Array.from({ length: 15 }, (_, i) => i + 1)); F.B = col(...Array.from({ length: 14 }, (_, i) => i + 1)); F.regs = 29;
+assert.strictEqual(L.register(F, F.cur, 'B', 15, 1).res.win, 'L');
 // 10개마다 투표, 감옥은 건너뜀
 let V = L.newState(ids, { prisonN: 2 }, rng, 0); V.regs = 9; V.A = col(1, 2, 3, 4, 5); V.B = col(1, 2, 3, 4);
 const V1 = L.register(V, V.cur, 'A', 6, 1); assert.strictEqual(V1.st, 'vote'); assert.strictEqual(V1.cur, V.cur, '투표 중엔 차례가 안 넘어감');
@@ -71,8 +72,8 @@ for (let g = 0; g < 1500; g++) {
       assert(!s.pris.includes(s.cur), '감옥 사람 차례 아님');
       s = L.register(s, s.cur, c, n2, steps); assert(s, '합법 수는 받아져야 함');
     } else if (s.st === 'vote') s = L.prison(s, L.tally(Object.fromEntries(pl.map(p => [p, [pl[Math.floor(rng() * n)]]])), pl, 1, rng), steps);
-    else s = L.judge(s, ro, L.shuffle(pl, rng).slice(0, s.T));
-    for (const cn of ['A', 'B']) { const a = s[cn]; assert(a.length <= 20); for (let i = 1; i < a.length; i++) assert(a[i][0] > a[i - 1][0] && String(a[i][0]).length <= String(a[i - 1][0]).length + 1); }
+    else s = L.judge(s, ro, L.shuffle(pl, rng).slice(0, s.need));
+    for (const cn of ['A', 'B']) { const a = s[cn]; assert(a.length <= 15); for (let i = 1; i < a.length; i++) assert(a[i][0] > a[i - 1][0] && String(a[i][0]).length <= String(a[i - 1][0]).length + 1); }
     assert.strictEqual(s.regs, s.A.length + s.B.length);
   }
   assert(['L', 'T'].includes(s.res.win));

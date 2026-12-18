@@ -49,4 +49,4 @@ for (let g = 0; g < 200; g++) {
   }
   assert(S2.over, 'game ' + g + ' did not end');
 }
-console.log('저울 연산 도전모드 규칙: 모두 통과');
+console.log('양팔 저울 도전모드 규칙: 모두 통과');
