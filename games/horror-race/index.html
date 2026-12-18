@@ -156,8 +156,10 @@
   const ga = w => ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가');
   function moveHtml(S) {
     const h = S.hist[S.hist.length - 1]; if (!h) return '';
+    const stopZ = h.goal != null ? h.moves[h.moves.length - 1].z : 9; // 골인한 구역 뒤로는 이동하지 않는다
     return h.zones.map((c, z) => {
       const m = h.moves.find(x => x.z === z);
+      if (z > stopZ) return `<p class="mv">${ZN[z]}: <span class="mute">${CH[h.goal]}${ga(CH[h.goal])} 결승선에 들어가서 이동하지 않아요</span></p>`;
       return `<p class="mv">${ZN[z]}: ${m ? `<b>${CH[m.ch]}</b>${ga(CH[m.ch])} ${m.by}칸 가요${m.second ? ' <span class="mute">(1등 동점이라 다음 캐릭터가 가요)</span>' : ''}` : '<span class="mute">아무도 못 가요 (동점이거나 코인이 없어요)</span>'}</p>`;
     }).join('') + (h.giv ? '' : '');
   }

@@ -2,9 +2,10 @@
 //  - 캐릭터 5종이 12칸 트랙을 달린다. 참가자는 응원 캐릭터 2개를 비밀로 고르고, 그 코인 2개를 가져간다. 나머지 코인은 "코인 박스"에 모인다.
 //  - 번호순으로 한 명씩: 코인 박스에서 3개를 무작위로 뽑아 1·2·4구역에 마음대로 놓거나, 뽑기 전에 "포기"한다(라운드마다 1명만).
 //  - 모두 끝나면 구역마다 코인이 가장 많은 캐릭터가 구역 숫자(1·2·4)만큼 이동한다. 가장 많은 캐릭터가 둘 이상이면 못 움직이고, 그다음으로 많은 캐릭터(단독일 때만)가 움직인다.
-//  - 한 캐릭터가 결승선(12칸)에 들어가면 그 라운드로 끝. 결승선에 가까운 순서로 1등 10점, 2등 8점, 3등 5점. 응원한 두 캐릭터 점수를 합쳐 가장 높은 사람이 우승.
+//  - 구역은 1→2→4 차례로 이동한다. 한 캐릭터가 결승선(12칸)에 들어가면 그 즉시 끝(남은 구역은 이동 안 함). 들어간 캐릭터가 1등, 나머지는 결승선에 가까운 순서(2·3등).
+//    점수: 1등 3점, 2등 2점, 3등 1점. 공동 2등은 둘 다 1점(3등은 없음), 공동 3등도 1점씩. 응원한 두 캐릭터의 점수를 합쳐 가장 높은 사람이 우승.
 (function (root) {
-  const CH = ['강시', '미라', '드라큘라', '좀비', '유령'], ZV = [1, 2, 4], GOAL = 12, PTS = [10, 8, 5];
+  const CH = ['강시', '미라', '드라큘라', '좀비', '유령'], ZV = [1, 2, 4], GOAL = 12, PTS = [3, 2, 1];
   const zero = () => CH.map(() => 0);
   const clone = S => JSON.parse(JSON.stringify(S));
   const shuffle = (a, rng) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -18,7 +19,7 @@
     ids.forEach(p => cheer[p].forEach(k => { pk[k]++; }));
     const ch = {}; ids.forEach(p => { ch[p] = cheer[p].slice(); });
     return { ids: ids.slice(), cheer: ch, N, pk, box: boxOf(N, pk), ord: shuffle(ids, rng), i: 0, r: 0, k: 0, zones: ZV.map(zero), hand: null, giv: null,
-      pos: zero(), hist: [], st: 'play', man: !!opt.man, over: false };
+      pos: zero(), goal: null, hist: [], st: 'play', man: !!opt.man, over: false };
   }
   const cur = S => (S.st === 'play' ? S.ord[S.i] : null);
 
@@ -43,10 +44,14 @@
   }
   function settle(S0) {
     if (S0.st !== 'wait' && S0.st !== 'play') return null;
-    const S = clone(S0), moves = ZV.map((v, z) => { const m = zoneMover(S.zones[z]); return m && { z, ch: m.ch, by: v, second: m.second }; }).filter(Boolean);
-    moves.forEach(m => { S.pos[m.ch] += m.by; });
-    S.hist.push({ r: S.r, zones: clone(S.zones), moves, giv: S.giv });
-    S.nord = nextOrder(S); S.over = S.pos.some(p => p >= GOAL); S.st = 'reveal'; S.k++;
+    const S = clone(S0), moves = [];
+    for (let z = 0; z < ZV.length && S.goal == null; z++) { // 1→2→4구역 차례로, 결승선에 들어가면 그 자리에서 멈춘다
+      const m = zoneMover(S.zones[z]); if (!m) continue;
+      S.pos[m.ch] += ZV[z]; moves.push({ z, ch: m.ch, by: ZV[z], second: m.second });
+      if (S.pos[m.ch] >= GOAL) S.goal = m.ch;
+    }
+    S.hist.push({ r: S.r, zones: clone(S.zones), moves, giv: S.giv, goal: S.goal });
+    S.nord = nextOrder(S); S.over = S.goal != null; S.st = 'reveal'; S.k++;
     return S;
   }
   function endRound(S) { if (S.man) { S.st = 'wait'; S.k++; return S; } return settle(S); }
@@ -75,8 +80,11 @@
   const autoZones = rng => [0, 1, 2].map(() => Math.floor((rng || Math.random)() * 3));
 
   function finish(S) {
-    const order = CH.map((_, k) => k).sort((a, b) => S.pos[b] - S.pos[a]), rk = zero(), pt = zero();
-    order.forEach((k, j) => { rk[k] = j > 0 && S.pos[order[j - 1]] === S.pos[k] ? rk[order[j - 1]] : j + 1; pt[k] = PTS[rk[k] - 1] || 0; });
+    const g = Number.isInteger(S.goal) ? S.goal : -1; // 결승선에 먼저 들어간 캐릭터가 1등(게임을 중간에 끝내면 없음)
+    const order = CH.map((_, k) => k).sort((a, b) => (b === g) - (a === g) || S.pos[b] - S.pos[a]), rk = zero(), pt = zero();
+    order.forEach((k, j) => { rk[k] = j > 0 && order[j - 1] !== g && S.pos[order[j - 1]] === S.pos[k] ? rk[order[j - 1]] : j + 1; });
+    const two = rk.filter(x => x === 2).length;
+    CH.forEach((_, k) => { pt[k] = rk[k] === 1 ? PTS[0] : rk[k] === 2 ? (two > 1 ? PTS[2] : PTS[1]) : rk[k] === 3 ? PTS[2] : 0; });
     const score = {}; S.ids.forEach(p => { score[p] = S.cheer[p].reduce((s, k) => s + pt[k], 0); });
     const best = Math.max(...S.ids.map(p => score[p]));
     return { rk, pt, score, win: S.ids.filter(p => score[p] === best), order };

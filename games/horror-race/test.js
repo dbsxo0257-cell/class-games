@@ -69,6 +69,8 @@ const play = (n, man, kickAt) => {
   assert(f.win.every(p => f.score[p] === Math.max(...S.ids.map(q => f.score[q]))));
   assert(tot >= 0);
   assert(f.rk[f.order[0]] === 1);
+  assert.strictEqual(f.order[0], S.goal, '결승선에 먼저 들어간 캐릭터가 1등');
+  assert.strictEqual(S.pos.filter(x => x >= H.GOAL).length, 1, '결승선에 들어간 캐릭터는 하나(그 뒤 구역은 안 움직임)');
   return { rounds, gave };
 };
 let maxR = 0, gaveAny = 0;
@@ -83,11 +85,17 @@ assert(gaveAny > 0, '포기가 한 번도 안 나왔어요');
 const T = { ids: ['a', 'b', 'c'], cheer: { a: [0, 1], b: [2, 3], c: [4, 0] }, pos: [13, 9, 9, 3, 0] };
 const f = H.finish(T);
 assert.deepStrictEqual(f.rk, [1, 2, 2, 4, 5]);
-assert.deepStrictEqual(f.pt, [10, 8, 8, 0, 0], '공동 2등은 둘 다 8점');
-assert.deepStrictEqual(f.score, { a: 18, b: 8, c: 10 });
+assert.deepStrictEqual(f.pt, [3, 1, 1, 0, 0], '공동 2등은 둘 다 1점(3등은 없음)');
+assert.deepStrictEqual(f.score, { a: 4, b: 1, c: 3 });
 assert.deepStrictEqual(f.win, ['a']);
 const T2 = { ids: ['a', 'b'], cheer: { a: [0, 4], b: [1, 2] }, pos: [12, 12, 1, 0, 0] };
-assert.deepStrictEqual(H.finish(T2).pt, [10, 10, 5, 0, 0], '공동 1등은 둘 다 10점, 다음은 3등');
+assert.deepStrictEqual(H.finish(T2).pt, [3, 3, 1, 0, 0], '(중간에 끝낸 경우) 공동 1등은 둘 다 3개, 다음은 3등');
+const T3 = { ids: ['a'], cheer: { a: [0, 4] }, pos: [5, 5, 5, 0, 0] };
+assert.deepStrictEqual(H.finish(T3).pt, [3, 3, 3, 0, 0], '셋이 같으면 모두 1등');
+// 결승선에 먼저 들어간 캐릭터가 1등: 더 멀리 간 캐릭터가 있어도
+const T4 = { ids: ['a'], cheer: { a: [0, 1] }, pos: [12, 15, 7, 7, 3], goal: 0 };
+const f4 = H.finish(T4); assert.deepStrictEqual(f4.rk, [1, 2, 3, 3, 5]); assert.deepStrictEqual(f4.pt, [3, 2, 1, 1, 0]);
+assert.deepStrictEqual(f4.order[0], 0);
 
 // 한 라운드 흐름 (손으로)
 {
@@ -106,5 +114,18 @@ assert.deepStrictEqual(H.finish(T2).pt, [10, 10, 5, 0, 0], '공동 1등은 둘 �
   U = H.act(U, p2, { t: 'skip' }); const p3 = H.cur(U);
   U = H.act(U, p3, { t: 'skip' }); assert.strictEqual(U.st, 'reveal');
   const nx = H.next(U); assert.strictEqual(nx.ord[2], first, '포기한 사람이 다음 라운드 맨 뒤'); assert.strictEqual(nx.r, 1);
+}
+// 골인 즉시 종료: 1구역에서 골인하면 2·4구역은 이동하지 않는다
+{
+  let S = H.newState(['a', 'b', 'c'], { a: [0, 1], b: [0, 2], c: [3, 4] }, rng, {});
+  S.pos = [11, 5, 0, 0, 0]; S.zones = [[3, 0, 0, 0, 0], [0, 0, 4, 0, 0], [0, 4, 0, 0, 0]];
+  const R = H.settle(S);
+  assert.strictEqual(R.goal, 0); assert.strictEqual(R.over, true);
+  assert.strictEqual(R.hist[0].moves.length, 1, '1구역 이동만 일어남');
+  assert.deepStrictEqual(R.pos, [12, 5, 0, 0, 0], '미라는 4구역에서 4칸 가지 못함');
+  const F = H.finish(R); assert.strictEqual(F.order[0], 0); assert.deepStrictEqual(F.pt, [3, 2, 1, 1, 1], '나머지 셋이 0칸으로 같아서 공동 3등은 1개씩');
+  // 골인이 아니면 세 구역을 차례로 모두 이동한다
+  const S2 = { ...S, pos: [0, 0, 0, 0, 0] }, R2 = H.settle(S2);
+  assert.strictEqual(R2.goal, null); assert.strictEqual(R2.hist[0].moves.length, 3); assert.deepStrictEqual(R2.pos, [1, 4, 2, 0, 0]);
 }
 console.log('OK horror-race');
