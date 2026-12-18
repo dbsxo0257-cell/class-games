@@ -62,3 +62,11 @@ input[type=text], input[type=number], textarea, .tcard input[type=text], .bidpad
 @media (max-width: 720px) { .st-wrap .st-two { grid-template-columns: minmax(0, 1fr); } }
 .st-two > #stQrBox { display: flex; }
 .st-two > #stQrBox > .st-card { flex: 1; }
+
+/* 누르는 칸은 손가락 기준 높이 36px 이상(보이는 모양은 그대로) */
+header > a, #start > a, #tour a.tback, #home, .st-back, aside > a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; }
+select { min-height: 36px; }
+input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--lichen); }
+label:has(> input[type=checkbox]) { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
+/* 휴대폰: 머리줄이 한 줄에 들어가게 제목·버튼을 줄인다 */
+@media (max-width: 480px) { header { gap: 8px; } header h1 { font-size: min(26px, 6vw); } header button { padding: 6px 12px; font-size: 15px; } #home[hidden] { display: none !important; } }

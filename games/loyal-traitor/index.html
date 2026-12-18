@@ -361,7 +361,7 @@
       refresh() {
         const S = gs(); if (!S) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
         const roles = rolesOf(), ids = S.ord;
-        const chips = ids.map(p => `<span class="chip${S.st === 'reg' && p === S.cur ? ' now' : ''}${S.pris.includes(p) ? ' jail' : ''}">${esc(nameOf(p))}${S.pris.includes(p) ? ' 🔒' : ''}</span>`).join('');
+        const chips = ids.map(p => `<span class="chip${S.st === 'reg' && p === S.cur ? ' now' : ''}${S.pris.includes(p) ? ' jail' : ''}">${esc(nameOf(p))}${S.pris.includes(p) ? ' (감옥)' : ''}</span>`).join('');
         let head = '', ctl = '';
         if (S.st === 'reg') {
           head = `<div class="top"><span class="turn">${esc(nameOf(S.cur))} 차례</span><span class="timer" id="tm"></span></div>`;
@@ -422,7 +422,7 @@
               if (this.sent === S.k) act.innerHTML = '<h3>등록했어요</h3><p class="mute">선생님 화면을 보세요. 잠시 뒤 다음 차례로 넘어가요.</p>';
               else { act.innerHTML = '<h3>카드로 수를 만들어요</h3><div id="np"></div>' + RULES; numPad($('np'), { cards: cards.d, A: S.A, B: S.B, onSubmit: (col, n) => { this.sent = S.k; store.set(R(code) + '/subs/mv/' + pid, { d: JSON.stringify({ k: S.k, col, n }) }).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); this.sent = -1; this.refresh(); }); } }); }
             } else if (myTurn) act.innerHTML = '<p class="mute">카드를 받는 중이에요…</p>';
-            else act.innerHTML = `<p>${jail ? '🔒 감옥에 있어서 이번 차례는 쉬어요. 다음 감옥 투표가 끝나면 풀려나요.' : '다른 친구가 숫자를 등록하는 중이에요. 잘 듣고 지켜보세요.'}</p>`;
+            else act.innerHTML = `<p>${jail ? '감옥에 있어서 이번 차례는 쉬어요. 다음 감옥 투표가 끝나면 풀려나요.' : '다른 친구가 숫자를 등록하는 중이에요. 잘 듣고 지켜보세요.'}</p>`;
           } else if (S.st === 'vote' || (S.st === 'final' && r === 'L')) {
             const lim = S.st === 'vote' ? 1 : S.need;
             ballot(act, { title: S.st === 'vote' ? '의심되는 사람을 골라요' : `역적이라고 생각하는 ${S.need}명을 골라요`, note: S.st === 'vote' ? `득표가 많은 ${S.pn}명이 감옥에 가요.` : `모두 역적이면 충신이 이겨요. ${esc(S.why || '')}`,
