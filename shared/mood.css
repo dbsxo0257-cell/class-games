@@ -28,6 +28,7 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .qrcard { display: grid; place-items: center; }
 .grid2.lobby { align-items: stretch; } /* 설정·QR 카드 높이는 긴 쪽에 맞춘다 */
 .lobby > .qrcard { order: 1; } /* QR은 오른쪽(설정 카드 다음) */
+.lobby > #cfgCard { order: 0; } /* 설정 카드가 HTML 첫 칸이어도 왼쪽에 둔다(theme.css의 :first-child 규칙을 이긴다) */
 .qrcard .qr, .qrcard .tqr, .qrcard .st-qr { margin: 0; width: min(100%, 240px); }
 .whohead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .whohead h2 { margin: 0; }
