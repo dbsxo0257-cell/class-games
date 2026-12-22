@@ -24,9 +24,18 @@
     return ids.filter(p => don[p] === m);
   }
 
-  function newState(ids, cfg) {
+  // 모둠: S.g = {id: 모둠 번호}. 없으면 전체가 한 모둠.
+  function teams(S) {
+    if (!S.g) return { 1: S.ids };
+    const t = {}; S.ids.forEach(p => { (t[S.g[p]] = t[S.g[p]] || []).push(p); });
+    return t;
+  }
+  // 라운드 기록에서 학생 p가 속한 모둠의 것
+  const view = (S, h, p) => (h.by ? h.by[S.g[p]] : h);
+
+  function newState(ids, cfg, g) {
     const z = o => Object.fromEntries(ids.map(p => [p, o(p)]));
-    return { n: Math.max(1, +(cfg && cfg.n) || 9), r: 0, st: 'play', ids: [...ids], hold: z(() => START.slice()), w: z(() => 0), c: z(() => 0), hist: [], log: [], dl: 0, ra: 0, res: null };
+    return { n: Math.max(1, +(cfg && cfg.n) || 9), r: 0, st: 'play', ids: [...ids], hold: z(() => START.slice()), w: z(() => 0), c: z(() => 0), hist: [], log: [], dl: 0, ra: 0, res: null, ...(g ? { g: z(p => g[p]) } : {}) };
   }
   // 한 라운드 판정. subs: {id: sub}. 잘못되었거나 안 낸 사람은 투자 0원·기부 0원.
   function settle(S, subs, now) {
@@ -36,16 +45,25 @@
       inv[p] = sum(g.i); don[p] = sum(g.d); row[p] = [inv[p], don[p]];
       hold[p] = h.map((n, k) => n - g.i[k] - g.d[k]);
     }
-    const big = bigHolder(inv), cheap = cheapOf(don, big), w = { ...S.w }, c = { ...S.c };
-    if (big) w[big]++; cheap.forEach(p => { c[p]++; });
-    const tot = o => Object.values(o).reduce((a, b) => a + b, 0);
-    return { ...S, st: 'reveal', ra: now || 0, hold, w, c, hist: [...S.hist, { tI: tot(inv), tD: tot(don), big, cheap }], log: [...S.log, row] };
+    const w = { ...S.w }, c = { ...S.c }, by = {};
+    for (const [k, mem] of Object.entries(teams(S))) {
+      const pick = o => Object.fromEntries(mem.map(p => [p, o[p]])), tot = o => mem.reduce((a, p) => a + o[p], 0);
+      const big = bigHolder(pick(inv)), cheap = cheapOf(pick(don), big);
+      if (big) w[big]++; cheap.forEach(p => { c[p]++; });
+      by[k] = { tI: tot(inv), tD: tot(don), big, cheap };
+    }
+    return { ...S, st: 'reveal', ra: now || 0, hold, w, c, hist: [...S.hist, S.g ? { by } : by[1]], log: [...S.log, row] };
   }
   // 9라운드(또는 끝낼 때) 결과: 구두쇠 표식이 가장 많은 사람이 최하위, 그 사람들을 뺀 사람 중 대주주 표식이 가장 많은 사람이 우승(동점이면 공동 우승).
+  // 모둠을 나눴으면 모둠마다 따로 정해서 합친다.
   function finish(S) {
-    const mc = Math.max(0, ...S.ids.map(p => S.c[p])), bottom = mc > 0 ? S.ids.filter(p => S.c[p] === mc) : [];
-    const rest = S.ids.filter(p => !bottom.includes(p)), mw = Math.max(0, ...rest.map(p => S.w[p]));
-    return { bottom, win: mw > 0 ? rest.filter(p => S.w[p] === mw) : [] };
+    const res = { bottom: [], win: [] };
+    for (const mem of Object.values(teams(S))) {
+      const mc = Math.max(0, ...mem.map(p => S.c[p])), bottom = mc > 0 ? mem.filter(p => S.c[p] === mc) : [];
+      const rest = mem.filter(p => !bottom.includes(p)), mw = Math.max(0, ...rest.map(p => S.w[p]));
+      res.bottom.push(...bottom); res.win.push(...(mw > 0 ? rest.filter(p => S.w[p] === mw) : []));
+    }
+    return res;
   }
   // 다음 라운드(마지막이면 끝). sec>0이면 제한 시간(초)을 건다.
   function next(S, now, sec) {
@@ -67,6 +85,6 @@
     return { i, d };
   }
 
-  const api = { DEN, START, sum, valid, bigHolder, cheapOf, newState, settle, finish, next, pay, cpuPlan };
+  const api = { DEN, START, sum, valid, bigHolder, cheapOf, teams, view, newState, settle, finish, next, pay, cpuPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Invest = api;
 })(globalThis);

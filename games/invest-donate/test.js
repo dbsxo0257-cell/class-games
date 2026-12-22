@@ -83,4 +83,11 @@ for (let g = 0; g < 1500; g++) {
   assert(tw <= rounds && tc >= rounds - 0, '표식 합계 범위');
   assert(s.res.bottom.every(p => !s.res.win.includes(p)), '최하위는 우승 못 함');
 }
+// 모둠: 모둠마다 대주주·구두쇠·우승이 따로
+let T = V.newState(['A', 'B', 'C', 'D', 'E', 'F'], { n: 1 }, { A: 1, B: 1, C: 1, D: 2, E: 2, F: 2 });
+T = V.settle(T, { A: sub([0, 0, 0, 1], [1, 0, 0, 0]), D: sub([1, 0, 0, 0], [0, 1, 0, 0]) }, 0);
+assert.strictEqual(V.view(T, T.hist[0], 'B').big, 'A'); assert.strictEqual(V.view(T, T.hist[0], 'E').big, 'D');
+assert.deepStrictEqual(V.view(T, T.hist[0], 'A').cheap, ['B', 'C']); assert.deepStrictEqual(V.view(T, T.hist[0], 'F').cheap, ['E', 'F']);
+assert.strictEqual(V.view(T, T.hist[0], 'D').tI, 1000, '총액은 모둠 것만');
+assert.deepStrictEqual(V.finish(T), { bottom: ['B', 'C', 'E', 'F'], win: ['A', 'D'] });
 console.log('OK engine');

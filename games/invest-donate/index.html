@@ -111,7 +111,7 @@
     sec: [[0, '제한 없음'], [30, '30초'], [60, '60초'], [90, '90초']],
     auto: [[0, '끄기 (선생님이 눌러요)'], [1, '켜기 (결과를 8초 보여 주고 다음으로)']]
   };
-  const DEF = { n: 9, sec: 0, auto: 0 };
+  const DEF = { n: 9, sec: 0, auto: 0, grp: 0, gsize: 7 };
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
 
   // ── 지폐 고르기: 투자·기부에 쓸 지폐 장수를 정해서 제출 ──
@@ -133,23 +133,27 @@
   }
   // ── 결과 그림 ──
   const names = (nm, list) => list.length ? list.map(nm).map(esc).join(', ') : '없음';
-  const resultHtml = (S, nm) => {
-    const h = S.hist[S.hist.length - 1];
-    return `<div class="res"><div class="mute">총 투자액<b>${won(h.tI)}</b></div><div class="mute">총 기부액<b>${won(h.tD)}</b></div></div>
+  // me가 있으면 내 모둠만, 없으면(선생님) 모든 모둠을 보여 준다.
+  const shown = (S, me) => Object.entries(V.teams(S)).filter(([, mem]) => !me || mem.includes(me));
+  const head = (S, k) => (S.g ? `<h3>${k}모둠</h3>` : '');
+  const resultHtml = (S, nm, me) => shown(S, me).map(([k, mem]) => {
+    const h = V.view(S, S.hist[S.hist.length - 1], mem[0]);
+    return head(S, k) + `<div class="res"><div class="mute">총 투자액<b>${won(h.tI)}</b></div><div class="mute">총 기부액<b>${won(h.tD)}</b></div></div>
       <p><span class="mark big">대주주</span> ${h.big ? esc(nm(h.big)) : '없음 (투자 1등이 같거나 아무도 투자하지 않았어요)'}</p>
       <p><span class="mark cheap">구두쇠</span> ${names(nm, h.cheap)}</p>`;
-  };
+  }).join('');
   const tallyHtml = (S, nm, me, end) => {
     const res = end ? (S.res || V.finish(S)) : null;
-    return `<div class="scroll"><table class="tb"><tr><th>이름</th><th class="num">대주주 표식</th><th class="num">구두쇠 표식</th>${end ? '<th class="num">남은 돈</th><th>결과</th>' : ''}</tr>
-      ${S.ids.map(p => `<tr${p === me ? ' class="me"' : ''}><td>${esc(nm(p))}${p === me ? ' (나)' : ''}</td><td class="num">${S.w[p]}</td><td class="num">${S.c[p]}</td>${end ? `<td class="num">${won(V.sum(S.hold[p]))}</td><td>${res.win.includes(p) ? '우승' : res.bottom.includes(p) ? '최하위' : ''}</td>` : ''}</tr>`).join('')}</table></div>`;
+    return shown(S, me).map(([k, mem]) => head(S, k) + `<div class="scroll"><table class="tb"><tr><th>이름</th><th class="num">대주주 표식</th><th class="num">구두쇠 표식</th>${end ? '<th class="num">남은 돈</th><th>결과</th>' : ''}</tr>
+      ${mem.map(p => `<tr${p === me ? ' class="me"' : ''}><td>${esc(nm(p))}${p === me ? ' (나)' : ''}</td><td class="num">${S.w[p]}</td><td class="num">${S.c[p]}</td>${end ? `<td class="num">${won(V.sum(S.hold[p]))}</td><td>${res.win.includes(p) ? '우승' : res.bottom.includes(p) ? '최하위' : ''}</td>` : ''}</tr>`).join('')}</table></div>`).join('');
   };
   const endHtml = (S, nm, me, detail) => {
     const res = S.res || V.finish(S), mine = me && (res.win.includes(me) ? 'ok' : res.bottom.includes(me) ? 'bad' : '');
     const msg = !me ? '' : res.win.includes(me) ? '<div class="banner ok">우승했어요!</div>' : res.bottom.includes(me) ? '<div class="banner bad">최하위예요. 우승할 수 없어요</div>' : '<div class="banner">아쉽게 우승은 못 했어요</div>';
-    return `${msg}<h2>게임 끝</h2><p>우승: <b>${names(nm, res.win)}</b></p><p>최하위: <b>${names(nm, res.bottom)}</b></p>
+    const who = shown(S, me).map(([k, mem]) => `${head(S, k)}<p>우승: <b>${names(nm, res.win.filter(p => mem.includes(p)))}</b></p><p>최하위: <b>${names(nm, res.bottom.filter(p => mem.includes(p)))}</b></p>`).join('');
+    return `${msg}<h2>게임 끝</h2>${who}
       ${detail ? `<div class="scroll"><table class="tb"><tr><th>이름</th>${S.log.map((_, k) => `<th class="num">${k + 1}라운드<br><small>투자/기부</small></th>`).join('')}</tr>
-        ${S.ids.map(p => `<tr><td>${esc(nm(p))}</td>${S.log.map(L => `<td class="num">${short(L[p][0])}/${short(L[p][1])}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}`;
+        ${Object.values(V.teams(S)).flat().map(p => `<tr><td>${S.g ? S.g[p] + '모둠 ' : ''}${esc(nm(p))}</td>${S.log.map(L => `<td class="num">${short(L[p][0])}/${short(L[p][1])}</td>`).join('')}</tr>`).join('')}</table></div>` : ''}`;
   };
 
   function qrMenu() {
@@ -206,7 +210,7 @@
   // ───────────── 방 ─────────────
   // entry: {setup:1} 선생님 방 설정 / {join:'코드'|''} 학생 참가 / {resume:'코드'} 선생님 이어하기
   async function roomMode(entry) {
-    const GAME = 'invest', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs'];
+    const GAME = 'invest', BASE = ['game', 'hostUid', 'phase', 'cfg', 'players', 'gs', 'grp'];
     app.innerHTML = '<p class="mute">연결하는 중…</p>';
     let store;
     try { store = await ensureStore(); }
@@ -283,18 +287,28 @@
     async function startGame() {
       const ids = order();
       if (ids.length < 3) return toast('학생이 3명 이상 있어야 시작해요');
-      const S = V.newState(ids, { n: cfg().n }); if (cfg().sec > 0) S.dl = store.now() + cfg().sec * 1000;
+      if (groupProblem()) return toast(groupProblem());
+      const S = V.newState(ids, { n: cfg().n }, cfg().grp ? room.grp : null); if (cfg().sec > 0) S.dl = store.now() + cfg().sec * 1000;
       room.gs = JSON.stringify({ S, gid: Math.random().toString(36).slice(2, 8) });
       await store.update(R(code), { phase: 'play', gs: room.gs, subs: null });
     }
+    // 모둠을 켰을 때 시작할 수 없는 까닭 (없으면 '')
+    const groupProblem = () => {
+      if (!cfg().grp) return '';
+      const g = room.grp || {}, cnt = {};
+      if (order().some(p => !g[p])) return '모둠이 없는 학생이 있어요';
+      order().forEach(p => { cnt[g[p]] = (cnt[g[p]] || 0) + 1; });
+      return Object.values(cnt).some(n => n < 3) ? '모둠마다 3명 이상이어야 해요' : '';
+    };
     const remain = S => (S.dl ? Math.max(0, Math.ceil((S.dl - store.now()) / 1000)) : null);
     const clockText = S => { const t = remain(S); return t == null ? '' : `남은 시간 ${t}초`; };
 
     // ───────────── 선생님: 방 설정 / 학생: 이름 쓰고 참가 ─────────────
     const settingsHtml = c => `<label><span>라운드 수</span><select id="cN">${opts(SEL.n, c.n)}</select></label>
       <label><span>제한 시간</span><select id="cS">${opts(SEL.sec, c.sec)}</select></label>
-      <label><span>자동 진행</span><select id="cA">${opts(SEL.auto, c.auto)}</select></label>`;
-    const readCfg = () => ({ n: +$('cN').value, sec: +$('cS').value, auto: +$('cA').value });
+      <label><span>자동 진행</span><select id="cA">${opts(SEL.auto, c.auto)}</select></label>
+      <label><span>모둠 나누기</span><select id="cG">${opts([[0, '끄기 (모두 함께)'], [1, '켜기 (모둠마다 따로)']], c.grp)}</select></label>`;
+    const readCfg = () => ({ n: +$('cN').value, sec: +$('cS').value, auto: +$('cA').value, grp: +$('cG').value, gsize: cfg().gsize });
     const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div>`; };
     // 방부터 만든다. 설정은 대기실의 설정 카드에서 바꾼다(바꾸면 바로 저장된다).
     const setupView = { id: 'setup', build() {
@@ -322,21 +336,27 @@
         this.sig = '';
         app.innerHTML = `<div class="grid2 lobby"><section class="card qrcard">${qrBox()}</section>
           <section class="card" id="cfgCard"><h2>설정</h2>${settingsHtml(cfg())}</section></div>
-          <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><div class="chips" id="pl"></div></section>${RULES}`;
-        for (const id of ['cN', 'cS', 'cA']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); };
+          <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><div class="chips" id="pl"></div><div id="grp"></div></section>${RULES}`;
+        for (const id of ['cN', 'cS', 'cA', 'cG']) $(id).onchange = () => { const nc = readCfg(); room.cfg = nc; store.set(R(code) + '/cfg', nc); schedule(); };
         $('close').onclick = closeRoom;
         $('start').onclick = () => startGame().catch(e => { console.error(e); toast('시작하지 못했어요'); });
       },
       refresh() {
         const ids = order(); $('cnt').textContent = `(${ids.length}명)`;
-        const sig = JSON.stringify(ids.map(p => [p, nameOf(p)]));
+        const on = !!cfg().grp, sig = JSON.stringify([on, cfg().gsize, ids.map(p => [p, nameOf(p)]), on && room.grp]);
         if (sig !== this.sig) {
           this.sig = sig;
+          $('pl').hidden = on; $('grp').hidden = !on;
+          if (on) Start.groupAssign($('grp'), { ids, joined: players(), nameOf, groups: room.grp || {}, size: cfg().gsize, sizes: [3, 4, 5, 6, 7, 8], min: 3,
+            onSize: n => { room.cfg = { ...cfg(), gsize: n }; room.grp = null; store.set(R(code) + '/cfg', room.cfg); store.set(R(code) + '/grp', null); schedule(); },
+            onRemove: id => store.remove(R(code) + '/players/' + id),
+            onChange: g => { room.grp = Object.keys(g).length ? g : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
           $('pl').innerHTML = ids.map(p => `<span class="chip">${esc(nameOf(p))}<button data-id="${esc(p)}" aria-label="${esc(nameOf(p))} 내보내기">✕</button></span>`).join('') || '<span class="mute">학생이 여기에 나와요</span>';
           $('pl').querySelectorAll('button').forEach(b => { b.onclick = () => store.remove(R(code) + '/players/' + b.dataset.id); });
         }
-        $('info').textContent = ids.length < 3 ? '학생이 3명 이상 들어오면 시작할 수 있어요' : `${ids.length}명이 겨뤄요`;
-        $('start').disabled = ids.length < 3;
+        const why = ids.length < 3 ? '학생이 3명 이상 들어오면 시작할 수 있어요' : groupProblem();
+        $('info').textContent = why || (cfg().grp ? `${ids.length}명이 모둠마다 겨뤄요` : `${ids.length}명이 겨뤄요`);
+        $('start').disabled = !!why;
       } };
 
     // ───────────── 선생님: 진행 화면 (프로젝터) ─────────────
@@ -403,8 +423,8 @@
             act.innerHTML = `<h3>${S.r + 1}라운드 / ${S.n}</h3><p class="mute">가진 지폐로 투자금과 기부금을 정해요. 거스름돈은 없고, 낸 지폐는 사라져요.${sent ? ' <b>제출했어요. 바꾸려면 다시 제출해요.</b>' : ''}</p><div id="bp"></div>`;
             billPad($('bp'), { hold, sent, onSubmit: (i, d) => store.set(R(code) + '/subs/s/' + pid, { d: JSON.stringify({ g: G.gid, r: S.r, i, d, t: store.now() }) }).then(() => toast('제출했어요')).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }) });
           } else if (S.st === 'reveal') {
-            const h = S.hist[S.hist.length - 1];
-            act.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${resultHtml(S, nameOf)}<p class="banner ${h.big === pid ? 'ok' : ''}">${h.big === pid ? '내가 대주주예요' : h.cheap.includes(pid) ? '내가 구두쇠예요' : ''}</p><p class="mute">선생님이 다음으로 넘어갈 때까지 기다려요.</p>`;
+            const h = V.view(S, S.hist[S.hist.length - 1], pid);
+            act.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${resultHtml(S, nameOf, pid)}<p class="banner ${h.big === pid ? 'ok' : ''}">${h.big === pid ? '내가 대주주예요' : h.cheap.includes(pid) ? '내가 구두쇠예요' : ''}</p><p class="mute">선생님이 다음으로 넘어갈 때까지 기다려요.</p>`;
           } else act.innerHTML = endHtml(S, nameOf, pid, false);
         });
         chg('bd', JSON.stringify([S.w, S.c, S.st, S.res]), () => { $('bd').innerHTML = `<h3>표식 현황</h3>${tallyHtml(S, nameOf, pid, S.st === 'end')}`; });
