@@ -51,27 +51,18 @@
   .shelf.ov .info > div:first-child, .shelf.ov .bars { visibility: hidden; }
   .shelf.ov .hint { pointer-events: auto; padding: 4px 10px; background: rgba(7, 7, 7, .85); }
   /* 전체보기: 카드를 넓은 판 위에 펼쳐 놓고 어느 방향으로나 끌어서 둘러본다 */
-  .ov-layer { position: absolute; inset: 0; z-index: 20; overflow: hidden; background: #070707; visibility: hidden; opacity: 0; transition: opacity .35s, visibility 0s .35s; touch-action: none; cursor: grab; }
+  .ov-layer { position: absolute; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 60px; background: #070707; visibility: hidden; opacity: 0; transition: opacity .35s, visibility 0s .35s; }
   .ov-layer.on { visibility: visible; opacity: 1; transition: opacity .35s; }
-  .ov-layer:active { cursor: grabbing; }
-  .tile { position: absolute; left: 0; top: 0; width: var(--tw); color: #fff; text-decoration: none; will-change: transform; user-select: none; -webkit-user-drag: none; }
-  .tile .pic { display: grid; place-items: center; width: var(--tw); height: var(--th); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px, #0A0A0A; transition: border-color .15s; }
-  .tile .pic svg { width: 58%; height: 58%; pointer-events: none; }
-  .tile .in { display: block; animation: bob var(--d, 6s) ease-in-out var(--dl, 0s) infinite alternate; animation-play-state: paused; }
-  .tile .pic { animation: tilt var(--d, 6s) ease-in-out var(--dl, 0s) infinite alternate; animation-play-state: paused; }
-  .ov-layer.on .tile .in, .ov-layer.on .tile .pic { animation-play-state: running; }
-  .tile .pic { transform-origin: 50% 0; transition: border-color .15s, transform .25s cubic-bezier(.2, .7, .2, 1); }
-  .tile .no { display: block; margin-bottom: 8px; font: 400 13px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #8A8A8A; white-space: nowrap; }
-  .tile .no em { font-style: normal; color: var(--c); margin-right: 10px; }
-  .tile:hover { z-index: 2; }
-  .tile:focus-visible .pic { border-color: var(--c); transform: scale(1.12); }
-  @media (hover: hover) and (pointer: fine) { .tile:hover .pic { border-color: var(--c); transform: scale(1.12); } }
-  .tile:hover .no { color: #fff; }
-  /* 흔들림: 위치는 .in 전체(글자 포함)가, 기울기는 그림(.pic)만 — 글자가 회전하며 흐려지지 않게 */
-  @keyframes bob { from { translate: 0 0; } to { translate: var(--dx, 3px) var(--dy, 5px); } }
-  @keyframes tilt { from { rotate: var(--r0, -.6deg); } to { rotate: var(--r1, .6deg); } }
-  @media (prefers-reduced-motion: reduce) { .tile .in, .tile .pic { animation: none; } .tile .pic { transition: border-color .15s; } .tile:hover .pic, .tile:focus-visible .pic { transform: none; } }
-  .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  .ovg { height: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; color: #fff; text-decoration: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 12px; background: #0A0A0A; transition: transform .18s cubic-bezier(.23, 1, .32, 1), border-color .18s; }
+  .tile svg { flex: 1; min-height: 0; width: 100%; padding: 14px 16px 6px; box-sizing: border-box; pointer-events: none; }
+  .tile b { font-weight: 400; font-size: 18px; padding: 0 12px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; font-size: 14px; line-height: 1.4; background: rgba(7, 7, 7, .95); border-top: 2px solid var(--c); border-radius: 0 0 10px 10px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .tile:focus-visible small { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-4px); border-color: var(--c); } .tile:hover small { opacity: 1; } }
+  @media (max-width: 760px) { .ov-layer { padding: 10px 10px 64px; } .ovg { height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 140px; gap: 8px; } .tile b { font-size: 13px; padding: 0 4px 8px; text-align: center; } .tile svg { padding: 10px 8px 4px; } }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
   /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
   @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
   @media (max-width: 640px) { .info { grid-template-columns: minmax(0, 1fr); } .bars { justify-content: flex-start; } .bars button { flex: 1 1 0; min-width: 0; max-width: 20px; } .info p { font-size: 16px; } }
@@ -167,7 +158,10 @@
     document.addEventListener('visibilitychange', wake);
     new ResizeObserver(size).observe(hero);
   })();
-  const CARD = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C', 'secret-number': 'C', 'equation-hilo': 'R', 'one-out': 'C' };
+  // 게임마다 다른 색(게임 페이지의 <body style="--c">와 같게). ART_MAIN: 카드 그림에서 그 게임 색으로 바꿔 칠할 글자
+  const ART_MAIN = { 'nine-mens-morris': 'P', 'blind-gomoku': 'B', gomoku: 'G', 'picture-telephone': 'Y', scale: 'O', 'color-code': 'V', 'loyal-traitor': 'C', 'invest-donate': 'R', 'point-auction': 'P', 'number-baseball': 'B', 'memory-pieces': 'G', 'horror-race': 'Y', othello: 'O', chess: 'V', hexagon: 'C', 'secret-number': 'C', 'equation-hilo': 'R', 'one-out': 'C' };
+  const CARD = { 'nine-mens-morris': '#FF4FA3', 'blind-gomoku': '#3B82FF', 'gomoku': '#2EDB6E', 'picture-telephone': '#FFE32E', 'scale': '#FF8A1F', 'color-code': '#A06BFF', 'loyal-traitor': '#D2A679', 'invest-donate': '#FF8FA3', 'point-auction': '#FF4A3D', 'number-baseball': '#5CC8FF', 'memory-pieces': '#B5E61D', 'horror-race': '#FF5CE1', 'othello': '#C9D1D9', 'chess': '#7C7CFF', 'hexagon': '#38E1E1', 'secret-number': '#4DF0B4', 'equation-hilo': '#D06BFF', 'one-out': '#C77B4A' };
+  const ink = (f, ch) => ch === ART_MAIN[f] ? CARD[f] : COL[ch];
   const $ = id => document.getElementById(id);
   const SZ = 150, N = GAMES.length, stage = $('stage'), shelf = $('shelf');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -180,7 +174,7 @@
   const folderOf = g => (g.path.match(/games\/([^/]+)\//) || [])[1];
   const cards = GAMES.map((g, i) => {
     const f = folderOf(g), a = document.createElement('a');
-    a.className = 'gcard'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']); a.dataset.k = f;
+    a.className = 'gcard'; a.href = g.path; a.style.setProperty('--c', CARD[f] || COL.P); a.dataset.k = f;
     a.innerHTML = `<span class="no">${String(i + 1).padStart(2, '0')}</span><canvas class="dcv" width="${SZ * 2}" height="${SZ * 2}" aria-hidden="true"></canvas><h3>${esc(g.title)}</h3>`;
     // 누르는 순간 포커스가 먼저 와서 idx를 바꾸므로, 가운데였는지는 누르기 전 상태로 판단한다(안 그러면 옆 카드가 가끔 바로 게임으로 들어감)
     let was = false; a.addEventListener('pointerdown', () => { was = i === idx; });
@@ -196,7 +190,7 @@
   const makeIcon = a => {
     const cv = a.querySelector('.dcv'), rows = rowsOf(a.dataset.k), ctx = cv.getContext('2d'); ctx.scale(2, 2);
     const w = Math.max(...rows.map(r => r.length)), h = rows.length, s = Math.min(ICON / w, ICON / h), ox = (SZ - w * s) / 2, oy = (SZ - h * s) / 2, P = [];
-    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: tx, y: ty, vx: 0, vy: 0, tx, ty, c: COL[ch] }); } }));
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (!COL[ch]) return; for (let k = 0, n = Math.max(2, Math.round(s * s / 7)); k < n; k++) { const tx = ox + (x + Math.random()) * s, ty = oy + (y + Math.random()) * s; P.push({ x: tx, y: ty, vx: 0, vy: 0, tx, ty, c: ink(a.dataset.k, ch) }); } }));
     const it = { cv, ctx, P, mx: -1e4, my: -1e4, vis: true }; a._it = it; items.push(it);
     a.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), k = SZ / Math.min(r.width, r.height); it.mx = (e.clientX - r.left - (r.width - SZ / k) / 2) * k; it.my = (e.clientY - r.top - (r.height - SZ / k) / 2) * k; wake(); });
     a.addEventListener('pointerleave', () => { it.mx = it.my = -1e4; });
@@ -232,7 +226,7 @@
       if (ab <= 2 && !a._it) makeIcon(a);
       if (a._it) a._it.vis = ab <= 2;
     });
-    const g = GAMES[idx], c = COL[CARD[folderOf(g)] || 'P'];
+    const g = GAMES[idx], c = CARD[folderOf(g)] || COL.P;
     shelf.style.setProperty('--c', c);
     $('no').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
     $('ttl').textContent = g.title; $('dsc').textContent = g.desc;
@@ -258,46 +252,33 @@
   let x0 = null, dragged = false;
   stage.addEventListener('pointerdown', e => { x0 = e.clientX; dragged = false; });
   stage.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { dragged = true; go(idx + (e.clientX < x0 ? 1 : -1)); setTimeout(() => { dragged = false; }, 0); } x0 = null; });
-  // 전체보기: 카드를 넓은 판 위에 펼치고 어느 방향으로나 끌어서 둘러본다. 판은 가장자리에서 이어진다
-  const ov = $('ov'), view = $('view'), mod = (a, n) => ((a % n) + n) % n;
-  let ovOn = false, tiles = [], px = 40, py = 60, vx = 0, vy = 0, W = 0, Hh = 0, CW = 0, RH = 0, down = false, lx = 0, ly = 0, moved = 0, spin = 0;
-  const sprite = r => {
+  // 전체보기: 18개를 한 화면 판(6×3)에 펼친다. 휴대폰은 3칸씩 아래로 내려 본다
+  const ov = $('ov'), view = $('view');
+  let ovOn = false;
+  const sprite = (r, f) => {
     const w = Math.max(...r.map(x => x.length)); let o = '';
-    r.forEach((row, y) => { let x = 0; while (x < row.length) { const ch = row[x]; let e = x; while (e < row.length && row[e] === ch) e++; if (COL[ch]) o += `<rect x="${x}" y="${y}" width="${e - x + .02}" height="1.02" fill="${COL[ch]}"/>`; x = e; } });
+    r.forEach((row, y) => { let x = 0; while (x < row.length) { const ch = row[x]; let e = x; while (e < row.length && row[e] === ch) e++; if (COL[ch]) o += `<rect x="${x}" y="${y}" width="${e - x + .02}" height="1.02" fill="${ink(f, ch)}"/>`; x = e; } });
     return `<svg viewBox="0 0 ${w} ${r.length}" shape-rendering="crispEdges" aria-hidden="true">${o}</svg>`;
   };
-  const place = () => tiles.forEach(t => { t.a.style.transform = `translate3d(${mod(t.bx + px + CW, W) - CW}px,${mod(t.by + py + RH, Hh) - RH}px,0)`; });
   const build = () => {
-    ov.innerHTML = ''; tiles = [];
-    const Z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1, vw = innerWidth / Z, vh = innerHeight / Z;
-    const th = Math.min(vh * 0.25, 210), tw = th * 0.72; CW = tw * 1.9; RH = th * 1.55 + 30;
-    const cols = Math.max(4, Math.ceil((vw + tw) / CW) + 1), rows = Math.max(3, Math.ceil((vh + th) / RH) + 1);
-    W = cols * CW; Hh = rows * RH; ov.style.setProperty('--tw', tw + 'px'); ov.style.setProperty('--th', th + 'px');
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const i = (c * 4 + r) % N, g = GAMES[i], f = folderOf(g), a = document.createElement('a');
-      a.className = 'tile'; a.href = g.path; a.style.setProperty('--c', COL[CARD[f] || 'P']);
-      a.setAttribute('aria-label', g.title); const k = (i * 7 + 3) % 11;
-      a.style.setProperty('--d', (5 + k * 0.45).toFixed(2) + 's'); a.style.setProperty('--dl', '-' + (k * 0.9).toFixed(1) + 's'); a.style.setProperty('--dx', (k % 2 ? 3 : -3) + 'px'); a.style.setProperty('--dy', (4 + k % 3) + 'px'); a.style.setProperty('--r0', (-0.5 - k % 3 * 0.15) + 'deg'); a.style.setProperty('--r1', (0.5 + k % 3 * 0.15) + 'deg');
-      a.innerHTML = `<span class="in"><span class="no"><em>${String(i + 1).padStart(2, '0')}.</em>${esc(g.title)}</span><span class="pic">${sprite(rowsOf(f))}</span></span>`;
-      a.addEventListener('click', e => { e.preventDefault(); if (moved > 6) return; go(i); $('open').click(); }); // 전체보기에서 카드를 누르면 시작하기와 같은 점 전환으로 그 게임으로 들어간다
-      ov.append(a); tiles.push({ a, bx: c * CW, by: r * RH + RH * ((c * 0.382 + 0.1) % 1) });
-    }
-    place();
+    const grid = document.createElement('div'); grid.className = 'ovg';
+    GAMES.forEach((g, i) => {
+      const f = folderOf(g), a = document.createElement('a');
+      a.className = 'tile'; a.href = g.path; a.style.setProperty('--c', CARD[f] || COL.P);
+      a.innerHTML = `${sprite(rowsOf(f), f)}<b>${esc(g.title)}</b><small>${esc(g.desc)}</small>`;
+      // 카드를 누르면 시작하기와 같은 점 전환으로 그 게임으로 들어간다
+      a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(i); $('open').click(); });
+      grid.append(a);
+    });
+    ov.append(grid);
   };
   const toggle = on => {
-    ovOn = on; if (on && !tiles.length) build();
+    ovOn = on; if (on && !ov.firstChild) build();
     ov.classList.toggle('on', on); shelf.classList.toggle('ov', on);
     view.textContent = on ? '선반으로 돌아가기' : '전체보기'; view.setAttribute('aria-expanded', on);
   };
   view.onclick = () => toggle(!ovOn);
   view.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(!ovOn); } };
-  let gl = 0; // 미끄러짐: 프레임 수가 아니라 흐른 시간으로 계산(120Hz 화면에서도 같은 속도)
-  const glide = now => { if (down) { spin = 0; gl = 0; return; } const f = gl ? Math.min(3, (now - gl) / 16.667) : 1; gl = now; px += vx * f; py += vy * f; vx *= Math.pow(0.94, f); vy *= Math.pow(0.94, f); place(); if (Math.abs(vx) + Math.abs(vy) > 0.2) spin = requestAnimationFrame(glide); else { spin = 0; gl = 0; } };
-  ov.addEventListener('pointerdown', e => { down = true; lx = e.clientX; ly = e.clientY; moved = 0; vx = vy = 0; });
-  addEventListener('pointermove', e => { if (!down) return; const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; px += dx; py += dy; vx = dx; vy = dy; moved += Math.abs(dx) + Math.abs(dy); place(); });
-  addEventListener('pointerup', () => { if (!down) return; down = false; if (!spin && !reduce) spin = requestAnimationFrame(glide); });
-  ov.addEventListener('wheel', e => { e.preventDefault(); px -= e.deltaX; py -= e.deltaY; place(); }, { passive: false });
-  addEventListener('resize', () => { if (tiles.length) { build(); } });
   // 첫 화면: 아래로 내리는 동작(휠·아래 화살표/스페이스·터치로 밀기·클릭·↓)은 한 번에 선반으로 넘어간다.
   // 넘어간 뒤에는 첫 화면을 없애서 다시 올라올 수 없다(새로 고치면 처음부터).
   (() => {
