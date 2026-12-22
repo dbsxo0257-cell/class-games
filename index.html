@@ -21,16 +21,15 @@
   .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
   .stage { position: absolute; left: 0; right: 0; top: calc(8 * var(--V)); height: var(--ch); perspective: 1500px; touch-action: pan-y; }
   .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .35s cubic-bezier(.23, 1, .32, 1), opacity .3s; user-select: none; -webkit-user-drag: none; }
-  .gcard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
+  .gcard { border-radius: 14px; }
+  .gcard::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
   .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; object-fit: contain; }
   .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
   /* 옆 카드는 어둡게: filter 대신 검은 막의 opacity만 바꾼다(칠하기 비용 없음). 키보드로 넘길 때(.kb)는 더 짧게 */
-  .gcard::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .gcard::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
   .gcard.side::after { opacity: .45; }
   .shelf.kb .gcard, .shelf.kb .gcard::after { transition-duration: .15s; }
-  .ledge { position: absolute; left: 4vw; right: 4vw; top: calc(8 * var(--V) + var(--ch)); border-top: 3px dotted rgba(255, 255, 255, .35); }
-  .ledge::after { content: ''; display: block; height: 26px; margin-top: 3px; background: linear-gradient(rgba(255, 255, 255, .06), transparent); }
   .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
   .info .no { font-size: 15px; color: #BDBDBD; }
   .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
@@ -75,7 +74,7 @@
   .tile:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
   @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
-  @media (max-width: 640px) { .info { grid-template-columns: 1fr; } .bars { justify-content: flex-start; } .bars button { flex: 1 1 0; min-width: 0; max-width: 20px; } .info p { font-size: 16px; } }
+  @media (max-width: 640px) { .info { grid-template-columns: minmax(0, 1fr); } .bars { justify-content: flex-start; } .bars button { flex: 1 1 0; min-width: 0; max-width: 20px; } .info p { font-size: 16px; } }
 </style>
 <style>
   .fx { position: fixed; left: 0; top: 0; z-index: 200; display: none; }
@@ -90,7 +89,6 @@
 </section>
 <section class="shelf" id="shelf" aria-label="게임 고르기">
   <div class="stage" id="stage"></div>
-  <div class="ledge"></div>
   <div class="ov-layer" id="ov" aria-label="전체 게임 보기"></div>
   <div class="info">
     <div>
@@ -221,17 +219,18 @@
     if (moving || items.some(i => i.vis && i.mx > -1e3)) requestAnimationFrame(tick); else run = false;
   };
   const wake = () => { if (!run && !reduce) { run = true; requestAnimationFrame(tick); } };
-  // 카드 배치: 가운데가 크고 정면, 옆 카드는 안쪽으로 기울어 물러난다
+  // 카드 배치(커버플로): 가운데가 크고 정면, 양옆은 부채꼴로 기울어 겹친다. 18번 다음은 1번으로 이어진다
+  const offset = i => { const o = (i - idx + N) % N; return o > N / 2 ? o - N : o; };
   const render = () => {
     const cw = cards[0].offsetWidth;
     cards.forEach((a, i) => {
-      const off = i - idx, ab = Math.abs(off), sg = Math.sign(off);
-      const x = off === 0 ? 0 : sg * (cw * 0.78 + (ab - 1) * cw * 0.4);
-      a.style.transform = `translateX(${x}px) translateZ(${-ab * 70}px) rotateY(${-sg * Math.min(ab, 2) * 26}deg) scale(${ab === 0 ? 1 : Math.max(0.7, 0.9 - (ab - 1) * 0.08)})`;
-      a.style.opacity = ab > 3 ? 0 : 1; a.style.pointerEvents = ab > 3 ? 'none' : '';
+      const off = offset(i), ab = Math.abs(off), sg = Math.sign(off);
+      const x = sg * cw * [0, 0.66, 1.18, 1.6][Math.min(ab, 3)], y = Math.min(ab, 3) ** 2 * cw * 0.035;
+      a.style.transform = `translate(${x}px, ${y}px) translateZ(${-ab * 40}px) rotateY(${-sg * 14}deg) rotate(${sg * Math.min(ab, 3) * 6}deg) scale(${[1, 0.84, 0.7, 0.6][Math.min(ab, 3)]})`;
+      a.style.opacity = ab > 2 ? 0 : 1; a.style.pointerEvents = ab > 2 ? 'none' : '';
       a.style.zIndex = 10 - ab; a.classList.toggle('side', ab > 0); a.tabIndex = ab === 0 ? 0 : -1;
-      if (ab <= 1 && !a._it) makeIcon(a);
-      if (a._it) a._it.vis = ab <= 1;
+      if (ab <= 2 && !a._it) makeIcon(a);
+      if (a._it) a._it.vis = ab <= 2;
     });
     const g = GAMES[idx], c = COL[CARD[folderOf(g)] || 'P'];
     shelf.style.setProperty('--c', c);
@@ -242,15 +241,15 @@
     [...bars.children].forEach((b, i) => b.setAttribute('aria-current', i === idx));
     wake();
   };
-  const go = i => { idx = Math.max(0, Math.min(N - 1, i)); render(); };
+  const go = i => { idx = (i + N) % N; render(); };
   shelf.addEventListener('pointerdown', () => shelf.classList.remove('kb')); shelf.addEventListener('wheel', () => shelf.classList.remove('kb'), { passive: true });
   $('prev').onclick = () => go(idx - 1); $('next').onclick = () => go(idx + 1);
-  // 휠: 선반 안에서는 카드를 넘기고, 처음·끝에서는 페이지가 그대로 스크롤된다
+  // 휠: 선반 안에서는 카드를 넘긴다(끝없이 이어짐)
   let lock = 0;
   shelf.addEventListener('wheel', e => {
     if (ovOn || introOn) return;
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, dir = Math.sign(d);
-    if (!dir || (dir > 0 && idx === N - 1) || (dir < 0 && idx === 0 && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
+    if (!dir) return;
     e.preventDefault(); const t = performance.now(); if (t - lock > 380) { lock = t; go(idx + dir); }
   }, { passive: false });
   let inView = false; new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.5 }).observe(shelf);
