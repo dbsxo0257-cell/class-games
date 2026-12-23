@@ -18,7 +18,7 @@
   .hero .down { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 16px; font-size: 28px; line-height: 1; color: #BDBDBD; text-decoration: none; }
   .hero .down:focus-visible, .shelf button:focus-visible, .shelf .open:focus-visible, .gcard:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   /* 선반: 카드를 책처럼 세워 놓고 하나씩 고른다 */
-  .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
+  .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; overflow: clip; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
   .stage { position: absolute; left: 0; right: 0; top: calc(8 * var(--V)); height: var(--ch); perspective: 1500px; touch-action: pan-y; }
   .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .35s cubic-bezier(.23, 1, .32, 1), opacity .3s; user-select: none; -webkit-user-drag: none; }
   .gcard { border-radius: 14px; }
@@ -46,6 +46,7 @@
   .bars button[aria-current="true"]::after { background: var(--c); }
   .hint { display: block; width: max-content; margin: 0 -8px 0 auto; padding: 14px 8px; font-size: 14px; color: #8A8A8A; cursor: pointer; }
   .hint:hover, .hint:focus-visible { color: #fff; }
+  .shelf a:active, .shelf button:active, .tile:active { scale: .97; } /* 누르는 순간 반응 */
   .shelf .info { z-index: 30; }
   .shelf.ov .info { pointer-events: none; }
   .shelf.ov .info > div:first-child, .shelf.ov .bars { visibility: hidden; }
@@ -139,19 +140,23 @@
       for (let i = 0; i < N; i++) { if (cc[i] !== last) { last = cc[i]; ctx.fillStyle = LC[last]; } ctx.fillRect(px[i], py[i], 2, 2); }
     };
     const R = 90, R2 = R * R;
-    const tick = () => {
+    let last = 0, acc = 0;
+    const tick = now => {
       run = vis && !document.hidden;
       if (!run) return;
+      // 느린 화면·120Hz에서도 같은 속도: 지난 시간만큼 1/60초 단위로 계산
+      acc += last ? Math.min(6, (now - last) / 16.667) : 1; last = now;
+      if (acc < 1) return requestAnimationFrame(tick);
       let m = 0; // 아직 움직이는 정도(다 자리 잡으면 루프를 멈춘다)
-      for (let i = 0; i < N; i++) {
+      for (; acc >= 1; acc--) { m = 0; for (let i = 0; i < N; i++) {
         const dx = px[i] - mx, dy = py[i] - my, d2 = dx * dx + dy * dy;
         if (d2 < R2 && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / R) * 3; vx[i] += dx / d * f; vy[i] += dy / d * f; }
         vx[i] = (vx[i] + (tx[i] - px[i]) * 0.05) * 0.88; vy[i] = (vy[i] + (ty[i] - py[i]) * 0.05) * 0.88;
         px[i] += vx[i]; py[i] += vy[i]; m += Math.abs(vx[i]) + Math.abs(vy[i]) + Math.abs(tx[i] - px[i]) + Math.abs(ty[i] - py[i]);
-      }
+      } }
       draw(); if (mx > -1e3 || m > N * 0.05) requestAnimationFrame(tick); else run = false;
     };
-    const wake = () => { if (!still && !run && vis && !document.hidden) { run = true; requestAnimationFrame(tick); } };
+    const wake = () => { if (!still && !run && vis && !document.hidden) { run = true; last = 0; acc = 0; requestAnimationFrame(tick); } };
     hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; wake(); });
     hero.addEventListener('pointerleave', () => { mx = my = -1e4; });
     new IntersectionObserver(([e]) => { vis = e.isIntersecting; wake(); }).observe(hero);
@@ -198,11 +203,15 @@
   };
   const draw = it => { it.ctx.clearRect(0, 0, SZ, SZ); let last = ''; for (const p of it.P) { if (p.c !== last) { last = p.c; it.ctx.fillStyle = last; } it.ctx.fillRect(p.x, p.y, 2.4, 2.4); } };
   const R = 46;
-  const tick = () => {
+  let last = 0, acc = 0;
+  const tick = now => {
+    acc += last ? Math.min(6, (now - last) / 16.667) : 1; last = now;
+    if (acc < 1) return requestAnimationFrame(tick);
+    const n = Math.floor(acc); acc -= n;
     let moving = false;
     for (const it of items) {
       if (!it.vis) continue;
-      for (const p of it.P) {
+      for (let s = 0; s < n; s++) for (const p of it.P) {
         const dx = p.x - it.mx, dy = p.y - it.my, d2 = dx * dx + dy * dy;
         if (d2 < R * R && d2 > 0.01) { const d = Math.sqrt(d2), f = (1 - d / R) * 3; p.vx += dx / d * f; p.vy += dy / d * f; }
         p.vx = (p.vx + (p.tx - p.x) * 0.06) * 0.86; p.vy = (p.vy + (p.ty - p.y) * 0.06) * 0.86; p.x += p.vx; p.y += p.vy;
@@ -212,7 +221,7 @@
     }
     if (moving || items.some(i => i.vis && i.mx > -1e3)) requestAnimationFrame(tick); else run = false;
   };
-  const wake = () => { if (!run && !reduce) { run = true; requestAnimationFrame(tick); } };
+  const wake = () => { if (!run && !reduce) { run = true; last = 0; acc = 0; requestAnimationFrame(tick); } };
   // 카드 배치(커버플로): 가운데가 크고 정면, 양옆은 부채꼴로 기울어 겹친다. 18번 다음은 1번으로 이어진다
   const offset = i => { const o = (i - idx + N) % N; return o > N / 2 ? o - N : o; };
   const render = () => {

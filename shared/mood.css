@@ -8,7 +8,8 @@ header h1, #start > h1 { font-size: 32px; }
 /* 게임 방법: 알약 */
 .hw-btn, .hw-open, header button, #stRow button { padding: 6px 18px; font-size: 16px; color: var(--ink); background: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 999px; box-shadow: none; }
 header button:hover:not(:disabled), #stRow button:hover:not(:disabled) { background: none; border-color: var(--c); }
-header button:active:not(:disabled), #stRow button:active:not(:disabled) { transform: none; box-shadow: none; }
+header button:active:not(:disabled), #stRow button:active:not(:disabled) { transform: none; box-shadow: none; scale: .96; }
+header > a:active, #start > a:active, aside > a:active, .st-back:active { opacity: .6; }
 /* 메뉴 카드 */
 .st-choice { padding: 26px 24px; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 0; box-shadow: none; transition: border-color .15s, transform .25s cubic-bezier(.2, .7, .2, 1); }
 .st-choice b { font-size: 30px; }
@@ -16,7 +17,7 @@ header button:active:not(:disabled), #stRow button:active:not(:disabled) { trans
 .st-choice:hover:not(.st-soon), .st-choice:focus-visible { outline: 0; border-color: var(--c); }
 .st-choice:focus-visible { transform: translateY(-4px); }
 @media (hover: hover) and (pointer: fine) { .st-choice:hover:not(.st-soon) { transform: translateY(-4px); } } /* 터치의 가짜 hover 방지 */
-.st-choice:active:not(.st-soon) { transform: none; box-shadow: none; }
+.st-choice:active:not(.st-soon) { transform: none; box-shadow: none; scale: .98; }
 .st-choice.st-main { background: color-mix(in srgb, var(--c) 16%, #0A0A0A); border-color: var(--c); }
 .st-choice.st-main b { color: var(--c); }
 .st-choice.st-main span { color: #C4C4C4; }
@@ -71,3 +72,18 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--lichen); }
 label:has(> input[type=checkbox]) { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
 /* 휴대폰: 머리줄이 한 줄에 들어가게 제목·버튼을 줄인다 */
 @media (max-width: 480px) { header { gap: 8px; } header h1 { font-size: min(26px, 6vw); } header button { padding: 6px 12px; font-size: 15px; } #home[hidden] { display: none !important; } }
+/* 휴대폰 머리줄: 빈 칸을 없애고 조금 더 줄여 [게임 방법]까지 한 줄 */
+@media (max-width: 480px) { header { gap: 6px; padding-left: 12px; padding-right: 12px; } header > span:empty { display: none; } header > #mode, header > #sub { order: 1; } div#start { column-gap: 8px; padding-left: 12px; padding-right: 12px; } #start > a { margin-right: 0; font-size: 14px; } #start > h1 { font-size: min(22px, 5.6vw); margin: 0; } #start > .hw-open { padding: 6px 10px; font-size: 14px; } div#tour:not([hidden]) { column-gap: 8px; padding-left: 12px; padding-right: 12px; } #tour > a.tback { font-size: 14px; } #tour > h1 { font-size: min(22px, 5.6vw); } #tour > .hw-open { padding: 6px 10px; font-size: 14px; } header > a, .st-back, #home { font-size: 14px; } header h1 { font-size: min(22px, 5.6vw); } header button { padding: 6px 10px; font-size: 14px; } }
+/* 보드 게임(휴대폰): 게임 목록·제목을 판 위에 둔다 */
+@media (max-width: 900px) {
+  main:has(> #board + aside) { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; column-gap: 12px; row-gap: 0; padding: 8px 16px 96px; }
+  main[hidden]:has(> #board + aside) { display: none; }
+  main > #board + aside { display: contents; }
+  main:has(> #board + aside) > #board, main > #board + aside > * { order: 1; flex: 1 1 100%; min-width: 0; }
+  main > #board + aside > a, main > #board + aside > h1 { order: 0; flex: 0 0 auto; }
+  main > #board + aside > h1 { margin: 0; font-size: 22px; }
+  main:has(> #board + aside) > #board { margin: 8px 0; }
+}
+/* 화면이 바뀔 때 짧게 나타난다(동작 줄이기면 theme.css가 끈다) */
+@keyframes scr-in { from { opacity: 0; } }
+.st-wrap, main > #board, .hw:not([hidden]), .qrpop:not([hidden]) { animation: scr-in .2s ease-out; }

@@ -35,10 +35,14 @@
   .hit { fill: transparent; cursor: pointer; outline: none; }
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .06; }
   .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
-  .flip { animation: flip .22s ease-out; transform-box: fill-box; transform-origin: center; }
+  /* 뒤집기: 앞 색이 좁아진 뒤 새 색이 펴진다 */
+  .flip-a, .flip-b { transform-box: fill-box; transform-origin: center; }
+  .flip-a { animation: flipa .28s ease-in-out forwards; }
+  .flip-b { animation: flipb .28s ease-in-out; }
   @keyframes drop { from { transform: scale(1.25); opacity: .5; } to { transform: scale(1); opacity: 1; } }
-  @keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.08); } 100% { transform: scaleX(1); } }
-  @media (prefers-reduced-motion: reduce) { .drop, .flip { animation: none; } }
+  @keyframes flipa { 50% { transform: scaleX(.08); opacity: 1; } 51%, 100% { transform: scaleX(.08); opacity: 0; } }
+  @keyframes flipb { 0%, 50% { transform: scaleX(.08); opacity: 0; } 51% { transform: scaleX(.08); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .drop, .flip-a, .flip-b { animation: none; } }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
@@ -165,7 +169,7 @@
     for (let i = 0; i < N * N; i++) {
       const x = i % N, y = (i / N) | 0, v = s.b[i], cx = x + .5, cy = y + .5;
       const flipped = v && prevB && prevB[i] && prevB[i] !== v;
-      if (v) h += disc(cx, cy, v, i === dropAt ? 'drop' : flipped ? 'flip' : '');
+      if (v) h += flipped && i !== dropAt ? disc(cx, cy, prevB[i], 'flip-a') + disc(cx, cy, v, 'flip-b') : disc(cx, cy, v, i === dropAt ? 'drop' : '');
       if (v && i === s.last && !s.w) h += `<circle cx="${cx}" cy="${cy}" r=".08" fill="var(--warn)"/>`;
       if (ok.has(i)) h += `<circle cx="${cx}" cy="${cy}" r=".11" fill="#BFF5D8" opacity=".9"/>`;
       h += `<rect class="hit" data-i="${i}" x="${x}" y="${y}" width="1" height="1" tabindex="${i === cursor ? 0 : -1}" role="button" aria-label="${x + 1}열 ${y + 1}행 ${v ? SPOT[v] + ' 돌' : ok.has(i) ? '둘 수 있는 곳' : '빈 자리'}"/>`;
