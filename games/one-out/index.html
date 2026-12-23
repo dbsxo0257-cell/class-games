@@ -93,7 +93,6 @@
   const toast = msg => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
   const R = c => 'rooms/' + c;
   const O = OneOut;
-  const REVIEW_SEC = 12, SURV_SEC = 20; // 결과를 보여 주는 시간(정산이 있는 라운드는 더 길게)
   const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   let cleanup = () => {}, storeP = null;
   const ensureStore = () => storeP || (storeP = Store.open());
@@ -105,15 +104,15 @@
   const SEL = { rd: -1, me: null, c: [] }; // 카드 고르는 중(다시 그려도 남는다)
   function tableUI(box, vm) {
     const T = vm.T, me = vm.me, isMe = p => p === me, nm = p => vm.nameOf(p) + (isMe(p) && vm.nameOf(p) !== '나' ? ' (나)' : '');
-    if (SEL.rd !== T.rd || SEL.me !== me) { SEL.rd = T.rd; SEL.me = me; SEL.c = []; }
+    if (SEL.rd !== T.rd || SEL.me !== me) { SEL.rd = T.rd; SEL.me = me; SEL.c = []; SEL.u = null; }
     const alive = T.alive.includes(me), outMe = T.out.find(o => o.p === me), res = T.res;
     const pc = (v, cls) => `<span class="pc ${cls || ''}">${esc(v)}</span>`;
     const seat = p => {
       const o = T.out.find(x => x.p === p), inR = T.st === 'end' ? !!(res && p in res.used) : T.alive.includes(p);
       let cards = '', s = '';
       if (o) s = o.top ? `생존 · ${o.rd}라운드 · 최종 1등` : `생존 · ${o.rd}라운드`; else if (T.fin === p) s = '탈락';
-      else if (T.st === 'pick') s = (T.rdy || []).includes(p) ? '냈어요' : '고르는 중';
-      else if (T.st === 'use') s = (T.rdy || []).includes(p) ? '골랐어요' : '고르는 중';
+      else if (T.st === 'pick') s = (T.rdy || []).includes(p) ? '준비 완료' : '고르는 중';
+      else if (T.st === 'use') s = (T.rdy || []).includes(p) ? '준비 완료' : '고르는 중';
       if (inR && T.sub && (T.st === 'use' || T.st === 'end')) cards = T.sub[p].map(v => pc(v, T.st === 'end' && res ? (v === res.used[p] ? (res.dup.includes(v) ? 'dup' : res.win === p ? 'win' : '') : 'temp') : '')).join('');
       return `<div class="seat${isMe(p) ? ' me' : ''}${inR ? '' : ' gone'}"><div class="nm"><b>${esc(nm(p))}</b><span>승점 ${T.pts[p]} · 표식 ${T.tok[p]}</span></div><div class="cs">${cards}</div><div class="st">${esc(s)}</div></div>`;
     };
@@ -126,22 +125,23 @@
         ${vm.again ? '<div class="row"><button class="go big" id="again">다시 하기</button></div>' : '<p class="mute">선생님이 다음 게임을 정해요.</p>'}`;
       const a = box.querySelector('#again'); if (a) a.onclick = vm.again; return;
     }
-    const dl = vm.noClock ? null : T.st === 'pick' ? T.ts + vm.pickSec * 1000 : T.st === 'use' ? T.ts + vm.useSec * 1000 : null;
+    const sec = vm.noClock ? 0 : T.st === 'pick' ? vm.pickSec : T.st === 'use' ? vm.useSec : 0, dl = sec ? T.ts + sec * 1000 : null;
     const head = `<div class="top"><span class="turn">${T.rd} / ${T.total}라운드 · ${settleAt(T) === T.total ? '마지막 정산' : settleAt(T) + '라운드 정산'}</span>${dl ? `<span class="clock"><span class="mute">남은 시간</span><span class="timer" data-dl="${dl}"></span></span>` : ''}</div>`;
     const seats = `<div class="seats">${T.ids.map(seat).join('')}</div>`;
     let body = '';
     if (!alive && T.st !== 'end') body = `<p class="mute">${outMe ? '생존했어요! 남은 친구들이 겨루는 걸 구경해요.' : '구경해요.'}</p>`;
     else if (T.st === 'pick') {
-      if (vm.myPick) body = `<h3>냈어요</h3><p>${vm.myPick.map(v => pc(v)).join('')}</p><p class="mute">다른 친구들을 기다려요.</p>`;
+      if (vm.myPick) body = `<h3>준비 완료</h3><p>${vm.myPick.map(v => pc(v)).join('')}</p><p class="mute">다른 친구들을 기다려요.</p>`;
       else body = `<h3>카드 2장 내기</h3><p class="mute">낼 카드 2장을 골라요. 모두 낸 뒤에 모두의 2장이 공개되고, 그중 1장만 몰래 골라서 써요.</p>
         <div class="hand">${O.NUMS.map(c => { const u = T.used[me].includes(c), t = T.temp[me] === c; return `<button class="pc${u ? ' used' : t ? ' temp' : ''}" data-c="${c}" aria-pressed="${SEL.c.includes(c)}"${u || t ? ' disabled' : ''} aria-label="${c}${u ? ' 이미 썼어요' : t ? ' 이번엔 못 써요' : ''}">${c}</button>`; }).join('')}</div>
         <p class="mute">줄이 그어진 카드는 이미 썼어요. 점선 카드는 지난 라운드에 안 쓴 카드라서 이번에는 쓸 수 없어요. 6라운드가 끝나면 모두 돌아와요.</p>
-        <div class="row"><button class="go big" id="pk"${SEL.c.length === 2 ? '' : ' disabled'}>제출</button></div>`;
+        <div class="row"><button class="go big" id="pk"${SEL.c.length === 2 ? '' : ' disabled'}>준비 완료</button></div>`;
     } else if (T.st === 'use') {
       const mine = T.sub && T.sub[me];
       body = !mine ? '' : `<h3>쓸 카드 고르기</h3><p class="mute">내 카드 2장 중 1장만 몰래 써요. 겹치지 않은 가장 낮은 숫자가 이겨요. 안 쓴 카드는 다음 라운드에 못 써요.</p>
-        <div class="hand">${mine.map((v, i) => `<button class="pc big" data-u="${i}" aria-pressed="${vm.myUse === i}">${v}</button>`).join('')}</div>
-        <p class="mute">${vm.myUse == null ? '모두 고르면 결과가 나와요.' : '골랐어요. 모두 고를 때까지 바꿀 수 있어요.'}</p>`;
+        <div class="hand">${mine.map((v, i) => `<button class="pc big" data-u="${i}" aria-pressed="${(SEL.u ?? vm.myUse) === i}">${v}</button>`).join('')}</div>
+        <div class="row"><button class="go big" id="rdy"${(SEL.u ?? vm.myUse) == null || (SEL.u ?? vm.myUse) === vm.myUse ? ' disabled' : ''}>${vm.myUse != null && (SEL.u ?? vm.myUse) === vm.myUse ? '준비했어요' : '준비 완료'}</button></div>
+        <p class="mute">넘어가기 전까지는 다른 카드로 바꿀 수 있어요.</p>`;
     } else if (T.st === 'end' && res) {
       const u = res.used, wn = res.win;
       const why = wn ? `${res.dup.length ? `겹친 숫자 ${res.dup.join(', ')}은(는) 빠졌어요. ` : ''}${nm(wn)}이(가) 가장 낮은 ${u[wn]}을(를) 써서 이겼어요. 승점 +${u[wn]}, 표식 +1`
@@ -154,12 +154,13 @@
       }
       body = `<h3>결과</h3><p class="${wn ? 'ok' : ''}">${esc(why)}</p>
         <table class="tb"><tr><th>이름</th><th>쓴 카드</th><th>안 쓴 카드</th></tr>${Object.keys(u).map(p => `<tr><td>${esc(nm(p))}</td><td>${pc(u[p], res.dup.includes(u[p]) ? 'dup' : wn === p ? 'win' : '')}</td><td>${pc(res.other[p], 'temp')}</td></tr>`).join('')}</table>
-        ${sv}${vm.next ? `<div class="row"><button class="go big" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : `<p class="mute">${T.rd >= T.total ? '곧 순위가 나와요' : '다음 라운드까지'} <span class="timer" data-dl="${T.te + (res.surv ? SURV_SEC : REVIEW_SEC) * 1000}"></span></p>`}`;
+        ${sv}${vm.next ? `<div class="row"><button class="go big" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : '<p class="mute">선생님이 넘길 때까지 기다려요.</p>'}`;
     }
     box.innerHTML = head + seats + body;
     box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const c = +b.dataset.c, i = SEL.c.indexOf(c); if (i >= 0) SEL.c.splice(i, 1); else { SEL.c.push(c); if (SEL.c.length > 2) SEL.c.shift(); } vm.repaint(); }; });
     const pk = box.querySelector('#pk'); if (pk) pk.onclick = () => vm.onPick(SEL.c.slice().sort((a, b) => a - b));
-    box.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => vm.onUse(+b.dataset.u); });
+    box.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => { SEL.u = +b.dataset.u; vm.repaint(); }; });
+    const rb = box.querySelector('#rdy'); if (rb) rb.onclick = () => vm.onUse(SEL.u);
     const nx = box.querySelector('#next'); if (nx) nx.onclick = vm.next;
     tickAll(vm.now);
   }
@@ -228,7 +229,7 @@
     let code = null, role = null, pid = null, curKey = null, pre = null, stopLocal = () => {};
     let room = {}, seen = new Set(), unsubs = [];
     const players = () => room.players || {}, groups = () => room.grp || {};
-    const cfg = () => ({ pickSec: 30, useSec: 20, gsize: 7, ...(room.cfg || {}) });
+    const cfg = () => ({ pickSec: 0, useSec: 0, gsize: 7, ...(room.cfg || {}) });
     const nameOf = p => (players()[p] && players()[p].name) || '?';
     const gs = () => json(room.gs, null);
 
@@ -268,25 +269,36 @@
       store.update(R(code), { gs: gsT }).catch(e => { console.error(e); toast('저장하지 못했어요. 인터넷을 확인하세요'); });
       schedule();
     }
-    // 테이블마다 카드 내기 → 쓸 카드 고르기 → 결과 → 다음 라운드. 학생이 쓴 값은 라운드 번호(r)가 맞는 것만 본다
+    // 테이블마다 카드 내기 → 쓸 카드 고르기 → 결과 → 다음 라운드. 넘기는 것은 선생님(제한 시간을 정했으면 고르는 단계만 자동)
+    // 학생이 쓴 값은 라운드 번호(r)가 맞는 것만 본다
+    function gotOf(T) {
+      const all = (room.subs || {})[T.st] || {}, got = {};
+      for (const p of T.alive) {
+        const v = json(all[p] && all[p].d, null);
+        if (v && v.r === T.rd && (T.st === 'pick' ? O.okPick(T, p, v.c) : v.u === 0 || v.u === 1)) got[p] = T.st === 'pick' ? v.c : v.u;
+      }
+      return got;
+    }
+    const stepOf = (T, now) => (T.st === 'pick' ? O.closePick(T, gotOf(T), now) : T.st === 'use' ? O.settle(T, gotOf(T), now) : T.st === 'end' ? O.next(T, now) : T);
+    const notReady = T => (T.st === 'pick' || T.st === 'use' ? T.alive.length - Object.keys(gotOf(T)).length : 0);
+    function advance(keys) {
+      const S = gs(), now = store.now(), t = { ...S.tables };
+      const late = keys.reduce((a, k) => a + notReady(t[k]), 0);
+      if (late && !confirm(`아직 ${late}명이 준비하지 않았어요. 넘기면 그 학생 카드는 자동으로 정해져요. 넘길까요?`)) return;
+      keys.forEach(k => { t[k] = stepOf(t[k], now); });
+      push({ ...S, tables: t });
+    }
     function poll() {
       const S = gs();
       if (!S || room.phase !== 'play') return;
-      const now = store.now(), subs = room.subs || {}, picks = subs.pick || {}, uses = subs.use || {}, tables = { ...S.tables }, c = cfg();
+      const now = store.now(), tables = { ...S.tables }, c = cfg();
       let changed = false;
       for (const [k, T0] of Object.entries(tables)) {
-        let T = T0; if (T.st === 'done') continue;
-        if (T.st === 'pick') {
-          const got = {}; for (const p of T.alive) { const v = json(picks[p] && picks[p].d, null); if (v && v.r === T.rd && O.okPick(T, p, v.c)) got[p] = v.c; }
-          const rdy = Object.keys(got).sort();
-          if (T.alive.every(p => got[p]) || now >= T.ts + c.pickSec * 1000) T = O.closePick(T, got, now);
-          else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
-        } else if (T.st === 'use') {
-          const got = {}; for (const p of T.alive) { const v = json(uses[p] && uses[p].d, null); if (v && v.r === T.rd && (v.u === 0 || v.u === 1)) got[p] = v.u; }
-          const rdy = Object.keys(got).sort();
-          if (T.alive.every(p => got[p] != null) || now >= T.ts + c.useSec * 1000) T = O.settle(T, got, now);
-          else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
-        } else if (T.st === 'end' && now >= T.te + (T.res && T.res.surv ? SURV_SEC : REVIEW_SEC) * 1000) T = O.next(T, now);
+        if (T0.st !== 'pick' && T0.st !== 'use') continue;
+        const sec = T0.st === 'pick' ? c.pickSec : c.useSec, rdy = Object.keys(gotOf(T0)).sort();
+        let T = T0;
+        if (sec && now >= T.ts + sec * 1000) T = stepOf(T, now);
+        else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
         if (T !== T0) { tables[k] = T; changed = true; }
       }
       if (changed) push({ ...S, tables });
@@ -307,7 +319,7 @@
     const qrBox = () => { const url = Room.linkFor(code); return `<div class="qr" role="img" aria-label="학생 입장 QR 코드">${Room.qr(url)}</div>`; };
     const setupView = { id: 'setup', build() {
       app.innerHTML = '<section class="card"><h2>방을 만드는 중…</h2><p class="err" id="e1"></p></section>';
-      Room.create(store, { game: GAME, hostKey: 'oneout-host-room', cfg: { pickSec: 30, useSec: 20, gsize: 7 } }).then(c => { role = 'host'; attach(c); })
+      Room.create(store, { game: GAME, hostKey: 'oneout-host-room', cfg: { pickSec: 0, useSec: 0, gsize: 7 } }).then(c => { role = 'host'; attach(c); })
         .catch(e => { console.error(e); $('e1').textContent = e.message || '방을 만들지 못했어요. 인터넷과 Firebase 설정을 확인하세요.'; });
     } };
     const joinView = c0 => ({ id: 'join', build() {
@@ -333,8 +345,8 @@
       build() {
         const c = cfg();
         app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>설정</h2>
-          ${sel('cP', '카드 내는 시간', [[20, '20초'], [30, '30초'], [45, '45초']], c.pickSec)}${sel('cU', '쓸 카드 고르는 시간', [[15, '15초'], [20, '20초'], [30, '30초']], c.useSec)}
-          <p class="mute">테이블(3~7명)마다 따로 겨뤄요. 라운드 수는 인원에 따라 달라요(7명 18라운드). 시간이 지나면 자동으로 정해져요. 시작한 뒤에는 입장할 수 없어요.</p></section>
+          ${sel('cP', '카드 내는 시간', [[0, '제한 없음'], [20, '20초'], [30, '30초'], [45, '45초']], c.pickSec)}${sel('cU', '쓸 카드 고르는 시간', [[0, '제한 없음'], [15, '15초'], [20, '20초'], [30, '30초']], c.useSec)}
+          <p class="mute">테이블(3~7명)마다 따로 겨뤄요. 라운드 수는 인원에 따라 달라요(7명 18라운드). 다음 단계는 선생님이 넘겨요. 제한 시간을 정하면 시간이 끝날 때 카드가 자동으로 정해져요. 시작한 뒤에는 입장할 수 없어요.</p></section>
           <section class="card qrcard">${qrBox()}</section></div>
           <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><p class="mute" id="tsum"></p><div id="tm"></div></section>`;
         $('cP').onchange = () => setCfg('pickSec', +$('cP').value); $('cU').onchange = () => setCfg('useSec', +$('cU').value);
@@ -371,19 +383,21 @@
         const S = gs(); if (!S) { $('hp').innerHTML = '<p class="mute">불러오는 중…</p>'; return; }
         const ks = Object.keys(S.tables).sort((a, b) => a - b), c = cfg();
         const all = ks.every(k => S.tables[k].st === 'done');
-        const cards = ks.map(k => { const T = S.tables[k], dl = T.st === 'pick' ? T.ts + c.pickSec * 1000 : T.st === 'use' ? T.ts + c.useSec * 1000 : null;
+        const cards = ks.map(k => { const T = S.tables[k], sec = T.st === 'pick' ? c.pickSec : T.st === 'use' ? c.useSec : 0, dl = sec ? T.ts + sec * 1000 : null;
+          const ready = (T.rdy || []).length, act = T.st === 'pick' ? `카드 공개하기 (${ready}/${T.alive.length}명 준비)` : T.st === 'use' ? `결과 보기 (${ready}/${T.alive.length}명 준비)` : T.st === 'end' ? (T.rd >= T.total ? '순위 보기' : '다음 라운드') : '';
           const stat = p => { const o = T.out.find(x => x.p === p); if (o) return `생존 · ${o.rd}라운드${o.top ? ' · 최종 1등' : ''}`; if (T.fin === p) return '탈락';
-            if (T.st === 'pick') return (T.rdy || []).includes(p) ? '냈어요' : '고르는 중'; if (T.st === 'use') return (T.rdy || []).includes(p) ? '골랐어요' : '고르는 중';
+            if (T.st === 'pick' || T.st === 'use') return (T.rdy || []).includes(p) ? '준비 완료' : '고르는 중';
             if (T.st === 'end' && T.res) return T.res.win === p ? `이겼어요 +${T.res.used[p]}` : `${T.res.used[p]}을(를) 썼어요`; return ''; };
           const order = T.st === 'done' ? O.rank(T) : T.ids;
           const rows = order.map((p, i) => `<tr><td>${T.st === 'done' ? i + 1 : ''}</td><td>${esc(nameOf(p))}</td><td>${T.pts[p]}</td><td>${T.tok[p]}</td><td>${esc(stat(p))}</td></tr>`).join('');
           return `<section class="card"><div class="top"><h2>${esc(k)}모둠</h2><span class="mute">${T.st === 'done' ? '끝' : T.rd + ' / ' + T.total + '라운드'} · ${LABEL[T.st]}${dl ? ` <span class="timer" data-dl="${dl}"></span>` : ''}</span></div>
-            <table class="tb"><tr><th>${T.st === 'done' ? '순위' : ''}</th><th>이름</th><th>승점</th><th>표식</th><th>상태</th></tr>${rows}</table></section>`; }).join('');
+            <table class="tb"><tr><th>${T.st === 'done' ? '순위' : ''}</th><th>이름</th><th>승점</th><th>표식</th><th>상태</th></tr>${rows}</table>${act ? `<div class="row"><button class="go" data-go="${esc(k)}">${act}</button></div>` : ''}</section>`; }).join('');
         const ctl = all ? '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>'
-          : '<button class="go" id="skip">결과 바로 넘기기</button><button class="warn" id="stop">지금 끝내기</button>';
+          : '<button class="go big" id="allgo">모두 넘기기</button><button class="warn" id="stop">지금 끝내기</button>';
         $('hp').innerHTML = `<div class="grid2 big">${cards}</div><section class="card"><div class="row">${ctl}</div></section>`;
         const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
-        on('skip', () => { const s = gs(), now = store.now(), t = { ...s.tables }; for (const k of Object.keys(t)) if (t[k].st === 'end') t[k] = { ...t[k], te: now - SURV_SEC * 1000 - 1 }; push({ ...s, tables: t }); });
+        on('allgo', () => advance(ks.filter(k => gs().tables[k].st !== 'done')));
+        $('hp').querySelectorAll('[data-go]').forEach(b => { b.onclick = () => advance([b.dataset.go]); });
         on('stop', () => { if (confirm('지금 끝내고 순위를 낼까요?')) { const s = gs(), t = {}; for (const k of Object.keys(s.tables)) t[k] = O.abort(s.tables[k]); push({ ...s, tables: t }); } });
         on('again', () => store.update(R(code), { phase: 'lobby', gs: null, subs: null }));
         on('close2', closeRoom);
