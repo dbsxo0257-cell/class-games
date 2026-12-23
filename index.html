@@ -10,7 +10,7 @@
   /* 큰 화면에서는 theme.css가 html을 zoom으로 키우므로(--z), 화면 높이 단위는 --z로 나눠 쓴다 */
   :root { --V: calc(1svh / var(--z, 1)); }
   html { scroll-snap-type: y proximity; }
-  body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, "Malgun Gothic", sans-serif); }
+  body { margin: 0; background: #070707; color: #fff; font-family: var(--sans, Jua, JuaFill, "Malgun Gothic", sans-serif); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* 첫 화면: GAME ON!만. 아래로 내리면 스크롤과 함께 올라가 사라진다 */
   .hero { position: relative; height: calc(100 * var(--V)); min-height: 420px; scroll-snap-align: start; }
@@ -25,14 +25,14 @@
   .gcard::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
   .gcard .dcv { position: relative; flex: 1; min-height: 0; width: 100%; display: block; object-fit: contain; }
-  .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .gcard h3 { position: relative; margin: 0; padding: 0 14px 16px; font: 400 clamp(20px, calc(2.6 * var(--V)), 28px)/1.15 var(--serif, Jua, JuaFill, "Malgun Gothic", sans-serif); }
   /* 옆 카드는 어둡게: filter 대신 검은 막의 opacity만 바꾼다(칠하기 비용 없음). 키보드로 넘길 때(.kb)는 더 짧게 */
   .gcard::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
   .gcard.side::after { opacity: .45; }
   .shelf.kb .gcard, .shelf.kb .gcard::after { transition-duration: .15s; }
   .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
   .info .no { font-size: 15px; color: #BDBDBD; }
-  .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, "Malgun Gothic", sans-serif); }
+  .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, JuaFill, "Malgun Gothic", sans-serif); }
   .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: #D6D6D6; max-width: 34em; }
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .tags i { font-style: normal; font-size: 15px; line-height: 1.5; padding: 0 10px; color: var(--c); border: 1.5px solid var(--c); }

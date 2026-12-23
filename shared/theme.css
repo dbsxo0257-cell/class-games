@@ -2,8 +2,10 @@
    색·글꼴 변수는 여기 한 곳에서만 정한다. 게임마다 <body style="--c:#색">으로 자기 색을 받는다(목록 카드 색과 같게).
    글꼴 Jua는 굵기가 400 하나뿐이라 굵게(700·800)는 쓰지 않는다. */
 @font-face { font-family: "Jua"; src: url("fonts/Jua-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+/* Jua에는 한글 2,367자만 있다. 없는 글자(흱 등)는 기기의 굵은 고딕으로 보여 굵기를 맞춘다 */
+@font-face { font-family: "JuaFill"; font-weight: 400; src: local("Malgun Gothic Bold"), local("MalgunGothicBold"), local("Apple SD Gothic Neo Bold"), local("AppleSDGothicNeo-Bold"), local("NanumGothic Bold"), local("Noto Sans CJK KR Bold"); }
 :root { --c: #FF4FA3; --ink: #FFFFFF; --mute: #C4C4C4; --lichen: #FFD21F; --warn: #FF4A3D; --slate: #070707; --slab: #5A5A5A; --well: #0F0F0F; --dark: #000;
-  --serif: "Jua", "Malgun Gothic", sans-serif; --sans: "Jua", "Malgun Gothic", sans-serif;
+  --serif: "Jua", "JuaFill", "Malgun Gothic", sans-serif; --sans: "Jua", "JuaFill", "Malgun Gothic", sans-serif;
   --line: rgba(255,255,255,.18); }
 body { --edge: var(--c); --pop: 4px 4px 0 var(--c); background: var(--slate); color: var(--ink); font-family: var(--sans); }
 h1, header h1 { color: var(--ink); font-weight: 400; text-shadow: none; }

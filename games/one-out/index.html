@@ -59,6 +59,7 @@
   .seat.out { opacity: .6; } .seat.gone { opacity: .45; }
   .surv { border: 2px solid var(--c); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
   @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .seats { grid-template-columns: minmax(0, 1fr); } }
+  button.go.nextr { background: color-mix(in srgb, var(--c) 65%, #000); color: #fff; } /* 다음 라운드: 다른 넘김 버튼보다 진하게 */
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
 <link rel="stylesheet" href="../../shared/howto.css">
@@ -97,7 +98,10 @@
   const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   let cleanup = () => {}, storeP = null;
   const ensureStore = () => storeP || (storeP = Store.open());
-  const tickAll = now => document.querySelectorAll('[data-dl]').forEach(el => { el.textContent = mmss(Math.max(0, Math.ceil((+el.dataset.dl - now()) / 1000))); });
+  const tickAll = now => {
+    document.querySelectorAll('[data-dl]').forEach(el => { el.textContent = mmss(Math.max(0, Math.ceil((+el.dataset.dl - now()) / 1000))); });
+    document.querySelectorAll('[data-up]').forEach(el => { el.textContent = mmss(Math.max(0, Math.floor((now() - +el.dataset.up) / 1000))); }); // 지난 시간
+  };
   const settleAt = T => (O.plan(T.n).singles.find(x => x >= T.rd) || T.total);
 
   // ───────────── 내 테이블 화면 (방 학생·연습이 같이 씀) ─────────────
@@ -114,7 +118,9 @@
       if (o) s = o.top ? `생존 · ${o.rd}라운드 · 최종 1등` : `생존 · ${o.rd}라운드`; else if (T.fin === p) s = '탈락';
       else if (T.st === 'pick') s = (T.rdy || []).includes(p) ? '준비 완료' : '고르는 중';
       else if (T.st === 'use') s = (T.rdy || []).includes(p) ? '준비 완료' : '고르는 중';
-      if (inR && T.sub && (T.st === 'use' || T.st === 'end')) cards = T.sub[p].map(v => pc(v, T.st === 'end' && res ? (v === res.used[p] ? (res.dup.includes(v) ? 'dup' : res.win === p ? 'win' : '') : 'temp') : '')).join('');
+      const u = !alive && T.st === 'use' && vm.uses ? vm.uses[p] : null; // 관전자만: 친구가 고른 쪽
+      if (u != null) s = `${T.sub[p][u]}을(를) 골랐어요`;
+      if (inR && T.sub && (T.st === 'use' || T.st === 'end')) cards = T.sub[p].map((v, i) => pc(v, u != null ? (i === u ? 'win' : 'temp') : T.st === 'end' && res ? (v === res.used[p] ? (res.dup.includes(v) ? 'dup' : res.win === p ? 'win' : '') : 'temp') : '')).join('');
       return `<div class="seat${isMe(p) ? ' me' : ''}${inR ? '' : ' gone'}"><div class="nm"><b>${esc(nm(p))}</b><span>승점 ${T.pts[p]} · 표식 ${T.tok[p]}</span></div><div class="cs">${cards}</div><div class="st">${esc(s)}</div></div>`;
     };
 
@@ -155,7 +161,7 @@
       }
       body = `<h3>결과</h3><p class="${wn ? 'ok' : ''}">${esc(why)}</p>
         <table class="tb"><tr><th>이름</th><th>쓴 카드</th><th>안 쓴 카드</th></tr>${Object.keys(u).map(p => `<tr><td>${esc(nm(p))}</td><td>${pc(u[p], res.dup.includes(u[p]) ? 'dup' : wn === p ? 'win' : '')}</td><td>${pc(res.other[p], 'temp')}</td></tr>`).join('')}</table>
-        ${sv}${vm.next ? `<div class="row"><button class="go big" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : '<p class="mute">선생님이 넘길 때까지 기다려요.</p>'}`;
+        ${sv}${vm.next ? `<div class="row"><button class="go big nextr" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : '<p class="mute">선생님이 넘길 때까지 기다려요.</p>'}`;
     }
     box.innerHTML = head + seats + body;
     box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const c = +b.dataset.c, i = SEL.c.indexOf(c); if (i >= 0) SEL.c.splice(i, 1); else { SEL.c.push(c); if (SEL.c.length > 2) SEL.c.shift(); } vm.repaint(); }; });
@@ -280,7 +286,11 @@
       }
       return got;
     }
-    const stepOf = (T, now) => (T.st === 'pick' ? O.closePick(T, gotOf(T), now) : T.st === 'use' ? O.settle(T, gotOf(T), now) : T.st === 'end' ? O.next(T, now) : T);
+    const READY_MS = 3000; // 모두 준비하면 이 시간 뒤에 자동으로 넘어간다
+    const stepOf = (T0, now) => {
+      const { allAt, ...T } = T0;
+      return T.st === 'pick' ? O.closePick(T, gotOf(T), now) : T.st === 'use' ? O.settle(T, gotOf(T), now) : T.st === 'end' ? O.next(T, now) : T;
+    };
     const notReady = T => (T.st === 'pick' || T.st === 'use' ? T.alive.length - Object.keys(gotOf(T)).length : 0);
     function advance(keys) {
       const S = gs(), now = store.now(), t = { ...S.tables };
@@ -298,8 +308,9 @@
         if (T0.st !== 'pick' && T0.st !== 'use') continue;
         const sec = T0.st === 'pick' ? c.pickSec : c.useSec, rdy = Object.keys(gotOf(T0)).sort();
         let T = T0;
-        if (sec && now >= T.ts + sec * 1000) T = stepOf(T, now);
-        else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || [])) T = { ...T, rdy };
+        const all = rdy.length === T.alive.length;
+        if ((sec && now >= T.ts + sec * 1000) || (all && T.allAt && now >= T.allAt + READY_MS)) T = stepOf(T, now);
+        else if (JSON.stringify(rdy) !== JSON.stringify(T.rdy || []) || all !== !!T.allAt) { T = { ...T, rdy, allAt: all ? T.allAt || now : 0 }; }
         if (T !== T0) { tables[k] = T; changed = true; }
       }
       if (changed) push({ ...S, tables });
@@ -347,7 +358,7 @@
         const c = cfg();
         app.innerHTML = `<div class="grid2 lobby"><section class="card" id="cfgCard"><h2>설정</h2>
           ${sel('cP', '카드 내는 시간', [[0, '제한 없음'], [20, '20초'], [30, '30초'], [45, '45초']], c.pickSec)}${sel('cU', '쓸 카드 고르는 시간', [[0, '제한 없음'], [15, '15초'], [20, '20초'], [30, '30초']], c.useSec)}
-          <p class="mute">테이블(3~7명)마다 따로 겨뤄요. 라운드 수는 인원에 따라 달라요(7명 18라운드). 다음 단계는 선생님이 넘겨요. 제한 시간을 정하면 시간이 끝날 때 카드가 자동으로 정해져요. 시작한 뒤에는 입장할 수 없어요.</p></section>
+          <p class="mute">테이블(3~7명)마다 따로 겨뤄요. 라운드 수는 인원에 따라 달라요(7명 18라운드). 모두 준비 완료를 누르면 3초 뒤 넘어가고, 그 전에는 선생님이 넘길 수 있어요. 결과 다음 라운드는 선생님이 넘겨요. 제한 시간을 정하면 시간이 끝날 때 카드가 자동으로 정해져요. 시작한 뒤에는 입장할 수 없어요.</p></section>
           <section class="card qrcard">${qrBox()}</section></div>
           <section class="card">${Room.whoHead('참가한 학생')}<p class="mute" id="info"></p><p class="mute" id="tsum"></p><div id="tm"></div></section>`;
         $('cP').onchange = () => setCfg('pickSec', +$('cP').value); $('cU').onchange = () => setCfg('useSec', +$('cU').value);
@@ -392,7 +403,7 @@
           const order = T.st === 'done' ? O.rank(T) : T.ids;
           const rows = order.map((p, i) => `<tr><td>${T.st === 'done' ? i + 1 : ''}</td><td>${esc(nameOf(p))}</td><td>${T.pts[p]}</td><td>${T.tok[p]}</td><td>${esc(stat(p))}</td></tr>`).join('');
           return `<section class="card"><div class="top"><h2>${esc(k)}모둠</h2><span class="mute">${T.st === 'done' ? '끝' : T.rd + ' / ' + T.total + '라운드'} · ${LABEL[T.st]}${dl ? ` <span class="timer" data-dl="${dl}"></span>` : ''}</span></div>
-            <table class="tb"><tr><th>${T.st === 'done' ? '순위' : ''}</th><th>이름</th><th>승점</th><th>표식</th><th>상태</th></tr>${rows}</table>${act ? `<div class="row"><button class="go" data-go="${esc(k)}">${act}</button></div>` : ''}</section>`; }).join('');
+            <table class="tb"><tr><th>${T.st === 'done' ? '순위' : ''}</th><th>이름</th><th>승점</th><th>표식</th><th>상태</th></tr>${rows}</table>${act ? `<div class="row"><button class="go${T.st === 'end' ? ' nextr' : ''}" data-go="${esc(k)}">${act}</button>${T.st === 'end' ? `<span class="mute">결과가 나온 지 <span class="timer" data-up="${T.te}"></span></span>` : ''}${T.allAt && (T.st === 'pick' || T.st === 'use') ? '<span class="mute">모두 준비했어요. 곧 넘어가요</span>' : ''}</div>` : ''}</section>`; }).join('');
         const ctl = all ? '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>'
           : '<button class="go big" id="allgo">모두 넘기기</button><button class="warn" id="stop">지금 끝내기</button>';
         $('hp').innerHTML = `<div class="grid2 big">${cards}</div><section class="card"><div class="row">${ctl}</div></section>`;
@@ -411,6 +422,7 @@
       refresh() { const g = groups()[pid]; $('who').textContent = nameOf(pid) + '님, 들어왔어요'; $('n').textContent = (g ? g + '모둠 · ' : '') + Object.keys(players()).length + '명이 들어와 있어요'; } };
     const playerPlay = { id: 'playerPlay',
       build() {
+        this.spy = null;
         app.innerHTML = '<section class="card" id="tb"></section>';
         const iv = setInterval(() => tickAll(store.now), 500);
         stopLocal = () => clearInterval(iv);
@@ -420,8 +432,11 @@
         if (!T) { $('tb').innerHTML = '<p class="mute">모둠을 찾는 중…</p>'; return; }
         const mine = v => { const o = json(v && v.d, null); return o && o.r === T.rd ? o : null; };
         const pk = mine(room.mypick), us = mine(room.myuse), c = cfg();
+        // 관전(생존) 중일 때만 친구들의 선택을 받아 온다
+        if (!T.alive.includes(pid) && !this.spy) { this.spy = store.on(R(code) + '/subs/use', v => { room.uses = v; schedule(); }); unsubs.push(this.spy); }
+        const uses = {}; for (const [p, v] of Object.entries(room.uses || {})) { const o = mine(v); if (o) uses[p] = o.u; }
         const send = (key, val, mark) => { const d = JSON.stringify({ r: T.rd, ...val }); room[mark] = { d }; store.set(R(code) + '/subs/' + key + '/' + pid, { d }).catch(e => { console.error(e); toast('보내지 못했어요. 다시 해 보세요'); }); this.refresh(); };
-        tableUI($('tb'), { T, me: pid, nameOf, myPick: pk ? pk.c : null, myUse: us ? us.u : null, now: store.now, pickSec: c.pickSec, useSec: c.useSec,
+        tableUI($('tb'), { uses, T, me: pid, nameOf, myPick: pk ? pk.c : null, myUse: us ? us.u : null, now: store.now, pickSec: c.pickSec, useSec: c.useSec,
           onPick: cc => send('pick', { c: cc }, 'mypick'), onUse: u => send('use', { u }, 'myuse'), repaint: () => this.refresh(), next: null, again: null });
       } };
 
