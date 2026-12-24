@@ -58,8 +58,8 @@
   .seat .cs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .seat .cs:empty { display: none; } .seat .st { margin-top: 8px; font-size: 15px; color: var(--mute); }
   .seat.out { opacity: .6; } .seat.gone { opacity: .45; }
   .surv { border: 2px solid var(--c); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
-  @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .seats { grid-template-columns: minmax(0, 1fr); } }
-  button.go.nextr { background: color-mix(in srgb, var(--c) 65%, #000); color: #fff; } /* 다음 라운드: 다른 넘김 버튼보다 진하게 */
+  @media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .tbl { display: flex; flex-direction: column; } .tbl > .mine { order: -1; } .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .seat { padding: 8px 10px; } .seat .nm { flex-wrap: wrap; gap: 0 8px; font-size: 15px; } }
+  button.go.nextr, button.go.nextr:hover:not(:disabled) { background: color-mix(in srgb, var(--c) 65%, #000); color: #fff; } /* 다음 라운드: 다른 넘김 버튼보다 진하게 */
 </style>
 <link rel="stylesheet" href="../../shared/start.css">
 <link rel="stylesheet" href="../../shared/howto.css">
@@ -163,7 +163,7 @@
         <table class="tb"><tr><th>이름</th><th>쓴 카드</th><th>안 쓴 카드</th></tr>${Object.keys(u).map(p => `<tr><td>${esc(nm(p))}</td><td>${pc(u[p], res.dup.includes(u[p]) ? 'dup' : wn === p ? 'win' : '')}</td><td>${pc(res.other[p], 'temp')}</td></tr>`).join('')}</table>
         ${sv}${vm.next ? `<div class="row"><button class="go big nextr" id="next">${T.rd >= T.total ? '결과 보기' : '다음 라운드'}</button></div>` : '<p class="mute">선생님이 넘길 때까지 기다려요.</p>'}`;
     }
-    box.innerHTML = head + seats + body;
+    box.innerHTML = `${head}<div class="tbl">${seats}<div class="mine">${body}</div></div>`;
     box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const c = +b.dataset.c, i = SEL.c.indexOf(c); if (i >= 0) SEL.c.splice(i, 1); else { SEL.c.push(c); if (SEL.c.length > 2) SEL.c.shift(); } vm.repaint(); }; });
     const pk = box.querySelector('#pk'); if (pk) pk.onclick = () => vm.onPick(SEL.c.slice().sort((a, b) => a - b));
     box.querySelectorAll('[data-u]').forEach(b => { b.onclick = () => { SEL.u = +b.dataset.u; vm.repaint(); }; });
@@ -371,7 +371,7 @@
         const sig = JSON.stringify([ids, grp, size]);
         if (sig !== this.sig) {
           this.sig = sig;
-          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, sizes: [3, 4, 5, 6, 7], min: 3, label: k => k + '모둠',
+          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, sizes: [3, 4, 5, 6, 7], min: 3, max: 7, label: k => k + '모둠',
             onSize: n => setCfg('gsize', n),
             onRemove: id => store.remove(R(code) + '/players/' + id),
             onChange: gr => { room.grp = Object.keys(gr).length ? gr : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
@@ -379,7 +379,7 @@
         const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
         const ks = Object.keys(cnt).sort((a, b) => a - b), bad = ks.some(k => cnt[k] < 3 || cnt[k] > 7);
         $('tsum').textContent = ks.map(k => `${k}모둠 ${cnt[k]}명(${3 * cnt[k] - 3}라운드)`).join(' · ') || '아직 모둠이 없어요';
-        $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : bad ? '한 모둠은 3~7명이어야 해요' : `${ks.length}개 모둠이 겨뤄요`;
+        $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : bad ? '한 모둠은 3~7명이어야 해요. [자동으로 섞기]를 눌러 보세요' : `${ks.length}개 모둠이 겨뤄요`;
         $('start').disabled = !ids.length || ids.some(p => !grp[p]) || bad;
       } };
 

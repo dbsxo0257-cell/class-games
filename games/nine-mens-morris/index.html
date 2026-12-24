@@ -37,7 +37,9 @@
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .08; }
   .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes drop { from { transform: scale(1.22); opacity: .5; } to { transform: scale(1); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
+  .slide { animation: slide .24s cubic-bezier(.23, 1, .32, 1); pointer-events: none; }
+  @keyframes slide { from { transform: translate(var(--dx), var(--dy)); } }
+  @media (prefers-reduced-motion: reduce) { .drop, .slide { animation: none; } }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
@@ -93,7 +95,7 @@
 (function () {
   const M = Morris, NAME = ['', '흰 돌', '검은 돌'];
   const $ = id => document.getElementById(id);
-  let s, selected, last, busy, dropAt, gameId = 0; // last: 방금 둔 점 / 방금 제거된 점
+  let s, selected, last, busy, moved, gameId = 0; // last: 방금 둔 점 / 방금 제거된 점, moved: {to, from(옮긴 돌만), at} 방금 움직인 돌
   const online = { side: 0, connected: false, note: '' }; // 학생 대회에서 내 판의 정보. side: 내 돌 (앞사람 = 흰 돌 = 선공)
 
   // ── 그리기 조각 (판 위, 범례 공용) ──
@@ -127,7 +129,7 @@
   }
 
   function newGame() {
-    gameId++; s = M.newGame(); selected = null; last = { to: null, gone: null }; busy = false; dropAt = null;
+    gameId++; s = M.newGame(); selected = null; last = { to: null, gone: null }; busy = false; moved = null;
     online.note = '';
     $('level').hidden = $('mySide').hidden = $('mode').value !== 'ai';
     render();
@@ -173,20 +175,21 @@
     const groove = M.MILLS.map(m => { const [x1, y1] = M.COORDS[m[0]], [x2, y2] = M.COORDS[m[2]]; return `<path d="M${x1} ${y1}L${x2} ${y2}"/>`; }).join('');
     let h = DEFS + `<rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" fill="#F0C675"/><rect x="-.7" y="-.7" width="7.4" height="7.4" rx=".3" filter="url(#grain)" opacity=".1"/>`
       + `<g stroke="#FFE6A8" stroke-width=".11" stroke-linecap="round" transform="translate(0 .05)">${groove}</g><g stroke="#7A4E1E" stroke-width=".11" stroke-linecap="round">${groove}</g>`;
+    let hits = '', top = ''; // 옮기는 돌은 판 무늬 위로, 누르는 칸은 맨 위
     for (let i = 0; i < 24; i++) {
-      const [x, y] = M.COORDS[i], v = s.b[i];
+      const [x, y] = M.COORDS[i], v = s.b[i], mv = v && moved && moved.to === i ? moved : null, delay = mv ? `animation-delay:-${Math.round(performance.now() - mv.at)}ms` : '';
       h += `<circle cx="${x}" cy="${y + .03}" r=".11" fill="#FFE6A8"/><circle cx="${x}" cy="${y}" r=".11" fill="#7A4E1E"/>`;
-      if (v) h += `<g class="${i === dropAt ? 'drop' : ''}">${stone(x, y, v)}</g>`;
-      if (i === last.to && v) h += `<circle cx="${x}" cy="${y}" r=".07" fill="var(--lichen)"/>`; // 마지막으로 둔 돌
+      const st = v ? stone(x, y, v) + (i === last.to ? `<circle cx="${x}" cy="${y}" r=".07" fill="var(--lichen)"/>` : '') : ''; // 점: 마지막으로 둔 돌
+      if (mv && mv.from != null) { const [fx, fy] = M.COORDS[mv.from]; top += `<g class="slide" style="--dx:${fx - x}px;--dy:${fy - y}px;${delay}">${st}</g>`; }
+      else if (v) h += `<g${mv ? ` class="drop" style="${delay}"` : ''}>${st}</g>`;
       if (hint.has(i)) h += v ? ring(x, y, s.rm ? 'var(--warn)' : 'var(--lichen)') : target(x, y);
       if (i === selected) h += ring(x, y, 'var(--lichen)');
       if (i === last.gone) h += cross(x, y);
-      h += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r=".5" tabindex="0" role="button" aria-label="${v ? NAME[v] : '빈 자리'} ${i + 1}번"/>`;
+      hits += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y}" r=".5" tabindex="0" role="button" aria-label="${v ? NAME[v] : '빈 자리'} ${i + 1}번"/>`;
     }
     const $b = $('board');
-    $b.innerHTML = h;
+    $b.innerHTML = h + top + hits;
     if (focused !== undefined) { const f = $b.querySelector(`[data-i="${focused}"]`); if (f) f.focus(); }
-    dropAt = null;
 
     const [st, hi] = texts();
     $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
@@ -208,7 +211,7 @@
     const n = M.act(s, a);
     if (!n) return false;
     online.note = '';
-    if (a.t === 'remove') last.gone = a.at; else { last.to = a.to; last.gone = null; dropAt = a.to; }
+    if (a.t === 'remove') last.gone = a.at; else { last.to = a.to; last.gone = null; moved = { to: a.to, from: a.from, at: performance.now() }; }
     s = n; selected = null;
     render();
     return true;
@@ -312,7 +315,7 @@
       if (m.m.mv !== tour.mv) {
         tour.mv = m.m.mv; tour.pending = false; selected = null;
         let a = null; try { a = m.m.la && JSON.parse(m.m.la); } catch (e) { /* 표시만 빠진다 */ }
-        if (a) { if (a.t === 'remove') last.gone = a.at; else { last.to = a.to; last.gone = null; dropAt = a.to; } }
+        if (a) { if (a.t === 'remove') last.gone = a.at; else { last.to = a.to; last.gone = null; moved = { to: a.to, from: a.from, at: performance.now() }; } }
       }
     } else {
       if (tour.key) { tour.key = ''; tour.mv = -1; s = M.newGame(); selected = null; last = { to: null, gone: null }; }

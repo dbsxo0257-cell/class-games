@@ -33,7 +33,7 @@
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .hit { fill: transparent; cursor: pointer; outline: none; }
   #place { font-size: 20px; padding: 12px 34px; margin: 4px 0 10px; }
-  @media (max-width: 900px) { #place { position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 20; margin: 0; padding: 16px; box-shadow: 0 6px 22px rgba(0,0,0,.6); } aside { padding-bottom: 90px; } } /* 좁은 화면(태블릿 세로 등)에서는 판 아래로 스크롤하지 않아도 착수를 누르도록 아래에 고정 */
+  @media (max-width: 900px) { #place { position: sticky; bottom: 14px; z-index: 20; margin: 8px 0; padding: 16px; } } /* 좁은 화면(태블릿 세로 등)에서는 판 아래로 스크롤하지 않아도 착수를 누르도록 아래에 고정 */
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .1; }
   .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes drop { from { transform: scale(1.22); opacity: .5; } to { transform: scale(1); opacity: 1; } }

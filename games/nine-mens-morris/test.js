@@ -172,5 +172,10 @@ console.log('OK');
     const cnt = Object.values(sizes);
     if (n) { assert(Math.max(...cnt) - Math.min(...cnt) <= 1, `n=${n} size=${size} 크기 차이`); if (n >= min) assert(Math.min(...cnt) >= min, `n=${n} size=${size} min=${min} 최소 인원`); }
   }
+  // 최대 인원을 주면 넘는 모둠이 없다(하나 빼기 22명·7명 → 예전엔 8·7·7로 시작할 수 없었다)
+  for (let n = 3; n <= 40; n++) for (const [size, min, max] of [[7, 3, 7], [6, 3, 6], [3, 3, 7], [4, 2, 4]]) {
+    const cnt = {}; Object.values(Match.makeGroups(ids(n), size, min, Math.random, max)).forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
+    assert(Object.values(cnt).every(c => c >= min && c <= max), `n=${n} size=${size} ${min}~${max}명: ${Object.values(cnt)}`);
+  }
   console.log('OK match');
 }

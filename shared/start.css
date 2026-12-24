@@ -14,7 +14,6 @@
 .st-choice b { display: block; font: 400 28px var(--serif); margin-bottom: 8px; }
 .st-choice span { color: var(--mute); font-size: 18px; line-height: 1.5; }
 /* 두 카드는 같은 크기. 수업에서 주로 쓰는 방 만들기만 주황, 테스트는 흰색 */
-.st-choice:hover:not(.st-soon) { outline: 2px solid var(--lichen); }
 .st-choice.st-soon small { color: var(--mute); }
 .st-choice.st-soon { opacity: .6; cursor: default; border-style: dashed; box-shadow: none; }
 .st-choice small { font: 400 14px var(--sans); color: var(--lichen); margin-left: 6px; }

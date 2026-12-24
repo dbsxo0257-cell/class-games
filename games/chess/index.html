@@ -42,9 +42,9 @@
   :focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .hit { fill: transparent; cursor: pointer; outline: none; }
   .hit:focus-visible { stroke: var(--lichen); stroke-width: .06; }
-  .drop { animation: drop .16s ease-out; transform-box: fill-box; transform-origin: center; }
-  @keyframes drop { from { transform: scale(1.18); opacity: .6; } to { transform: scale(1); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .drop { animation: none; } }
+  .slide { animation: slide .24s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes slide { from { transform: translate(var(--dx), var(--dy)); } }
+  @media (prefers-reduced-motion: reduce) { .slide { animation: none; } }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; min-height: 0; } #board { max-height: none; } }
 </style>
 <link rel="stylesheet" href="../../shared/tourney.css">
@@ -114,7 +114,7 @@
   const SPOT = ['', '흰색', '검정'];
   const PNAME = { P: '폰', N: '나이트', B: '비숍', R: '룩', Q: '퀸', K: '킹' };
   const TIMES = [0, 3, 5, 10, 15], INCS = [0, 1, 2, 3, 5];
-  let s, busy, dropAt = -1, cursor = 52, gameId = 0, sel = -1, promo = null, flipped = false, lm = [];
+  let s, busy, slid = null, cursor = 52, gameId = 0, sel = -1, promo = null, flipped = false, lm = [];
   let cfg = { show: true, time: 0, inc: 0 }; // show: 갈 수 있는 곳을 점으로 보여 준다 / time: 한 사람 시간(분) / inc: 수마다 늘어나는 초
   const online = { side: 0, connected: false, note: '' }; // 학생 대회에서 내 판의 정보. side: 1 흰색 / 2 검정
 
@@ -127,7 +127,7 @@
     `<div><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="4" fill="#6B8577"/><circle cx="14" cy="14" r="5" fill="rgba(20,30,25,.55)"/></svg>갈 수 있는 곳</div>`;
 
   // ── 판 그리기 (본 판과 선생님 현황 보기가 같이 쓴다) ──
-  // o: {flip, sel, dots: Map(칸→잡는 수인지), drop, hits}
+  // o: {flip, sel, dots: Map(칸→잡는 수인지), slide: {도착 칸: 떠난 칸, at: 둔 때(performance.now)}, hits}
   function drawBoard(st, o) {
     const fl = !!o.flip, vx = i => (fl ? 7 - (i & 7) : i & 7), vy = i => (fl ? 7 - (i >> 3) : i >> 3);
     let h = `<rect x="-.35" y="-.35" width="8.7" height="8.7" rx=".25" fill="#26332E"/>`;
@@ -144,12 +144,15 @@
       h += `<text x="${k + .5}" y="8.22" text-anchor="middle" font-size=".26" fill="#B9C4BE">${'abcdefgh'[fl ? 7 - k : k]}</text>`;
       h += `<text x="-.17" y="${k + .6}" text-anchor="middle" font-size=".26" fill="#B9C4BE">${fl ? k + 1 : 8 - k}</text>`;
     }
+    let top = ''; // 움직이는 말은 다른 말 위로 지나가게 맨 나중에 그린다
     for (let i = 0; i < 64; i++) {
-      const c = st.b[i], x = vx(i), y = vy(i);
-      if (c !== '.') h += (i === o.drop ? '<g class="drop">' : '<g>') + piece(c, x + .5, y + .5, 1) + '</g>';
+      const c = st.b[i], x = vx(i), y = vy(i), f = o.slide && o.slide[i];
+      if (c !== '.' && f !== undefined && f !== null) top += `<g class="slide" style="--dx:${vx(f) - x}px;--dy:${vy(f) - y}px;animation-delay:-${Math.round(performance.now() - o.slide.at)}ms">${piece(c, x + .5, y + .5, 1)}</g>`;
+      else if (c !== '.') h += '<g>' + piece(c, x + .5, y + .5, 1) + '</g>';
       const d = o.dots && o.dots.get(i);
       if (d !== undefined) h += d ? `<circle cx="${x + .5}" cy="${y + .5}" r=".44" fill="none" stroke="rgba(20,30,25,.6)" stroke-width=".07"/>` : `<circle cx="${x + .5}" cy="${y + .5}" r=".14" fill="rgba(20,30,25,.55)"/>`;
     }
+    h += top;
     if (o.hits) {
       for (let i = 0; i < 64; i++) {
         const c = st.b[i];
@@ -175,7 +178,7 @@
     gameId++;
     if (tour.role !== 'student') cfg = readCfg(); // 학생 대회에서는 선생님이 정한 설정을 따른다
     s = G.newGame({ time: cfg.time, inc: cfg.inc, now: Date.now() });
-    busy = false; dropAt = -1; sel = -1; promo = null; online.note = ''; cursor = 52;
+    busy = false; slid = null; sel = -1; promo = null; online.note = ''; cursor = 52;
     flipped = mode() === 'ai' && mine() === 2; // 검정이면 내 말이 아래로 오게
     $('level').hidden = $('mySide').hidden = mode() !== 'ai';
     render();
@@ -208,9 +211,8 @@
     const dots = new Map();
     if (sel >= 0 && cfg.show && canAct()) for (const m of lm) if (m.f === sel) dots.set(m.t, s.b[m.t] !== '.');
     const $b = $('board');
-    $b.innerHTML = drawBoard(s, { flip: flipped, sel, dots, drop: dropAt, hits: true });
+    $b.innerHTML = drawBoard(s, { flip: flipped, sel, dots, slide: slid, hits: true });
     if (focused !== undefined) { const f = $b.querySelector(`[data-i="${cursor}"]`); if (f) f.focus(); }
-    dropAt = -1;
 
     const [st, hi] = texts();
     $('status').innerHTML = `<i></i><span></span>`; $('status').lastChild.textContent = st;
@@ -250,10 +252,17 @@
   }
 
   // ── 두기 ──
+  // 어느 칸에서 왔는지(캐슬링이면 룩도). 두는 도중에 다시 그려도 animation-delay로 이어서 움직인다
+  function slideOf(a) {
+    if (!Number.isInteger(a.f)) return null;
+    const m = { at: performance.now(), [a.t]: a.f }, d = a.t - a.f;
+    if ('kK'.includes(s.b[a.t]) && Math.abs(d) === 2) m[a.t - d / 2] = d > 0 ? a.t + 1 : a.t - 2;
+    return m;
+  }
   function play(a) { // 내 화면에서 바로 두는 경우(컴퓨터 대결·같은 화면·컴퓨터 수)
     const n = G.act(s, a, Date.now());
     if (!n) return false;
-    s = n; dropAt = a.t; online.note = ''; cursor = a.t; sel = -1; promo = null;
+    s = n; slid = slideOf(a); online.note = ''; cursor = a.t; sel = -1; promo = null;
     render();
     return true;
   }
@@ -400,7 +409,7 @@
       if (m.m.mv !== tour.mv) {
         tour.mv = m.m.mv; tour.pending = false; online.note = ''; sel = -1; promo = null;
         let a = null; try { a = m.m.la && JSON.parse(m.m.la); } catch (e) { /* 표시만 빠진다 */ }
-        if (a && Number.isInteger(a.t)) { dropAt = a.t; cursor = a.t; }
+        if (a && Number.isInteger(a.t)) { slid = slideOf(a); cursor = a.t; }
       }
     } else {
       if (tour.key) { tour.key = ''; tour.mv = -1; s = G.newGame(); sel = -1; promo = null; }

@@ -33,7 +33,8 @@
 .ttab td { padding: 6px 8px; border-top: 1px solid #343F45; }
 .ttab small { color: var(--mute); }
 .ttab tr[data-w] { cursor: pointer; }
-.ttab tr[data-w]:hover td, .ttab tr.on td { background: #2c363b; }
+.ttab tr.on td { background: #2c363b; }
+@media (hover: hover) and (pointer: fine) { .ttab tr[data-w]:hover td { background: #2c363b; } }
 .ttab tr[data-w]:focus-visible { outline: 2px solid var(--lichen); outline-offset: -2px; }
 .twatch { background: #1d2529; border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
 .twhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 18px; }

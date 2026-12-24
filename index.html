@@ -20,7 +20,7 @@
   /* 선반: 카드를 책처럼 세워 놓고 하나씩 고른다 */
   .shelf { --ch: min(calc(46 * var(--V)), 400px); --cw: calc(var(--ch) * .72); position: relative; height: calc(100 * var(--V)); min-height: 560px; overflow: hidden; overflow: clip; scroll-snap-align: start; background: radial-gradient(ellipse 80% 55% at 50% 30%, #16161c, #070707 72%); }
   .stage { position: absolute; left: 0; right: 0; top: calc(8 * var(--V)); height: var(--ch); perspective: 1500px; touch-action: pan-y; }
-  .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .35s cubic-bezier(.23, 1, .32, 1), opacity .3s; user-select: none; -webkit-user-drag: none; }
+  .gcard { position: absolute; left: 50%; top: 0; width: var(--cw); height: var(--ch); margin-left: calc(var(--cw) / -2); display: flex; flex-direction: column; color: #fff; text-decoration: none; background: #0A0A0A; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); transition: transform .35s cubic-bezier(.23, 1, .32, 1), opacity .3s, scale .12s ease-out; user-select: none; -webkit-user-drag: none; }
   .gcard { border-radius: 14px; }
   .gcard::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent) 1.2px, transparent 1.7px) 0 0/9px 9px; pointer-events: none; }
   .gcard .no { position: relative; padding: 12px 14px 0; font-size: 15px; color: var(--c); }
@@ -30,16 +30,17 @@
   .gcard::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
   .gcard.side::after { opacity: .45; }
   .shelf.kb .gcard, .shelf.kb .gcard::after { transition-duration: .15s; }
+  .stage.drag .gcard { transition: none; } /* 끄는 동안은 손가락에 바로 붙는다 */
   .info { position: absolute; left: 5vw; right: 5vw; bottom: calc(4 * var(--V)); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
   .info .no { font-size: 15px; color: #BDBDBD; }
   .info h2 { margin: 4px 0 0; font: 400 clamp(28px, calc(5.2 * var(--V)), 44px)/1.05 var(--serif, Jua, JuaFill, "Malgun Gothic", sans-serif); }
-  .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: #D6D6D6; max-width: 34em; }
+  .info p { margin: 8px 0 0; font-size: 18px; line-height: 1.5; color: #D6D6D6; max-width: 34em; min-height: 3em; } /* 설명이 한 줄이든 두 줄이든 제목이 같은 자리에 있게 */
   .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .tags i { font-style: normal; font-size: 15px; line-height: 1.5; padding: 0 10px; color: var(--c); border: 1.5px solid var(--c); }
   .ctl { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
-  .shelf button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #fff; border: 2px solid #555; border-radius: 50%; cursor: pointer; }
-  .shelf button:hover { border-color: var(--c); }
-  .open { box-shadow: none; transform: none; padding: 10px 28px; font-size: 20px; color: #000; background: var(--c); text-decoration: none; border-radius: 999px; }
+  .shelf button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #fff; border: 2px solid #555; border-radius: 50%; cursor: pointer; transition: scale .12s ease-out, border-color .15s; }
+  @media (hover: hover) and (pointer: fine) { .shelf button:hover { border-color: var(--c); } }
+  .open { box-shadow: none; transform: none; padding: 10px 28px; font-size: 20px; color: #000; background: var(--c); text-decoration: none; border-radius: 999px; transition: scale .12s ease-out, background-color .25s; }
   .bars { display: flex; gap: 2px; align-items: center; justify-content: flex-end; }
   .bars button { width: 20px; height: 44px; border: 0; border-radius: 0; position: relative; display: block; }
   .bars button::after { content: ''; position: absolute; left: 0; right: 0; top: 20px; height: 3px; background: #555; transition: background-color .2s; }
@@ -55,7 +56,7 @@
   .ov-layer { position: absolute; inset: 0; z-index: 20; overflow-y: auto; overscroll-behavior: contain; padding: 16px 16px 60px; background: #070707; visibility: hidden; opacity: 0; transition: opacity .35s, visibility 0s .35s; }
   .ov-layer.on { visibility: visible; opacity: 1; transition: opacity .35s; }
   .ovg { height: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; color: #fff; text-decoration: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 12px; background: #0A0A0A; transition: transform .18s cubic-bezier(.23, 1, .32, 1), border-color .18s; }
+  .tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; color: #fff; text-decoration: none; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); border-radius: 12px; background: #0A0A0A; transition: transform .18s cubic-bezier(.23, 1, .32, 1), border-color .18s, scale .12s ease-out; }
   .tile svg { flex: 1; min-height: 0; width: 100%; padding: 14px 16px 6px; box-sizing: border-box; pointer-events: none; }
   .tile b { font-weight: 400; font-size: 18px; padding: 0 12px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile small { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px; font-size: 14px; line-height: 1.4; background: rgba(7, 7, 7, .95); border-top: 2px solid var(--c); border-radius: 0 0 10px 10px; opacity: 0; pointer-events: none; transition: opacity .15s; }
@@ -63,9 +64,10 @@
   .tile:focus-visible small { opacity: 1; }
   @media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-4px); border-color: var(--c); } .tile:hover small { opacity: 1; } }
   @media (max-width: 760px) { .ov-layer { padding: 10px 10px 64px; } .ovg { height: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 140px; gap: 8px; } .tile b { font-size: 13px; padding: 0 4px 8px; text-align: center; } .tile svg { padding: 10px 8px 4px; } }
-  @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .gcard { transition: opacity .3s; } .tile { transition: none; } .tile:hover { transform: none; } }
   /* 키가 큰 화면(휴대폰 제외)에서는 카드를 키워 선반 아래 빈 띠를 줄인다. 설명 칸 높이(약 230px)를 남겨 둔다 */
   @media (min-width: 641px) { .shelf { --ch: min(560px, max(calc(46 * var(--V)), min(calc(54 * var(--V)), calc(88 * var(--V) - 246px)))); } }
+  @media (min-width: 641px) and (max-width: 900px) { .info p { min-height: 4.5em; } }
   @media (max-width: 640px) { .info { grid-template-columns: minmax(0, 1fr); } .bars { justify-content: flex-start; } .bars button { flex: 1 1 0; min-width: 0; max-width: 20px; } .info p { font-size: 16px; } }
 </style>
 <style>
@@ -223,18 +225,26 @@
   };
   const wake = () => { if (!run && !reduce) { run = true; last = 0; acc = 0; requestAnimationFrame(tick); } };
   // 카드 배치(커버플로): 가운데가 크고 정면, 양옆은 부채꼴로 기울어 겹친다. 18번 다음은 1번으로 이어진다
-  const offset = i => { const o = (i - idx + N) % N; return o > N / 2 ? o - N : o; };
-  const render = () => {
+  // s: 끄는 동안 옆으로 밀린 정도(카드 한 칸 = 1). 놓여 있을 때는 0
+  const offset = (i, s) => { const o = (((i - idx + s) % N) + N) % N; return o > N / 2 ? o - N : o; };
+  const mix = (a, v) => { const k = Math.min(Math.floor(v), 2); return a[k] + (a[k + 1] - a[k]) * (v - k); };
+  const STEP = 0.66; // 가운데 카드에서 바로 옆 카드까지(카드 너비의 배수)
+  const layout = s => {
     const cw = cards[0].offsetWidth;
     cards.forEach((a, i) => {
-      const off = offset(i), ab = Math.abs(off), sg = Math.sign(off);
-      const x = sg * cw * [0, 0.66, 1.18, 1.6][Math.min(ab, 3)], y = Math.min(ab, 3) ** 2 * cw * 0.035;
-      a.style.transform = `translate(${x}px, ${y}px) translateZ(${-ab * 40}px) rotateY(${-sg * 14}deg) rotate(${sg * Math.min(ab, 3) * 6}deg) scale(${[1, 0.84, 0.7, 0.6][Math.min(ab, 3)]})`;
-      a.style.opacity = ab > 2 ? 0 : 1; a.style.pointerEvents = ab > 2 ? 'none' : '';
-      a.style.zIndex = 10 - ab; a.classList.toggle('side', ab > 0); a.tabIndex = ab === 0 ? 0 : -1;
-      if (ab <= 2 && !a._it) makeIcon(a);
-      if (a._it) a._it.vis = ab <= 2;
+      const off = offset(i, s), ab = Math.min(Math.abs(off), 3), sg = Math.sign(off);
+      const x = sg * cw * mix([0, STEP, 1.18, 1.6], ab), y = ab ** 2 * cw * 0.035;
+      a.style.transform = `translate(${x}px, ${y}px) translateZ(${-ab * 40}px) rotateY(${-sg * Math.min(ab, 1) * 14}deg) rotate(${sg * ab * 6}deg) scale(${mix([1, 0.84, 0.7, 0.6], ab)})`;
+      a.style.opacity = Math.min(1, 3 - ab); a.style.pointerEvents = ab > 2 ? 'none' : '';
+      a.style.zIndex = 10 - Math.round(ab); a.classList.toggle('side', ab >= 0.5);
+      if (ab < 3 && !a._it) makeIcon(a);
+      if (a._it) a._it.vis = ab < 3;
     });
+    wake();
+  };
+  const render = () => {
+    layout(0);
+    cards.forEach((a, i) => { a.tabIndex = i === idx ? 0 : -1; });
     const g = GAMES[idx], c = CARD[folderOf(g)] || COL.P;
     shelf.style.setProperty('--c', c);
     $('no').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
@@ -242,9 +252,12 @@
     $('tg').innerHTML = String(g.modes || '').split(' · ').filter(Boolean).map(x => `<i>${esc(x)}</i>`).join('');
     $('open').href = g.path; try { sessionStorage.setItem('hubIdx', idx); } catch (e) {}
     [...bars.children].forEach((b, i) => b.setAttribute('aria-current', i === idx));
-    wake();
   };
-  const go = i => { idx = (i + N) % N; render(); };
+  const go = i => {
+    const was = idx; idx = (i + N) % N; render();
+    // 제목·설명도 카드와 함께 짧게 바뀐다(키보드로 빠르게 넘길 때는 바로)
+    if (idx !== was && !shelf.classList.contains('kb')) ['no', 'ttl', 'dsc', 'tg'].forEach(k => $(k).animate([{ opacity: 0, transform: reduce ? 'none' : 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23, 1, .32, 1)' }));
+  };
   shelf.addEventListener('pointerdown', () => shelf.classList.remove('kb')); shelf.addEventListener('wheel', () => shelf.classList.remove('kb'), { passive: true });
   $('prev').onclick = () => go(idx - 1); $('next').onclick = () => go(idx + 1);
   // 휠: 선반 안에서는 카드를 넘긴다(끝없이 이어짐)
@@ -257,10 +270,32 @@
   }, { passive: false });
   let inView = false; new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.5 }).observe(shelf);
   addEventListener('keydown', e => { if (ovOn) { if (e.key === 'Escape') toggle(false); return; } if (!inView) return; if (e.key === 'ArrowRight') { shelf.classList.add('kb'); go(idx + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { shelf.classList.add('kb'); go(idx - 1); e.preventDefault(); } });
-  // 끌기(마우스·손가락): 옆으로 40px 넘게 끌면 한 칸
-  let x0 = null, dragged = false;
-  stage.addEventListener('pointerdown', e => { x0 = e.clientX; dragged = false; });
-  stage.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) { dragged = true; go(idx + (e.clientX < x0 ? 1 : -1)); setTimeout(() => { dragged = false; }, 0); } x0 = null; });
+  // 끌기(마우스·손가락): 카드가 손가락을 그대로 따라오고, 놓으면 가던 방향의 가까운 카드에 선다(40px 넘게 끌면 적어도 한 칸)
+  let x0 = null, dragged = false, s0 = 0, sh = 0, vx = 0, px = 0, pt = 0;
+  const unit = () => cards[0].offsetWidth * STEP;
+  stage.addEventListener('pointerdown', e => { if (e.button || !e.isPrimary) return; x0 = px = e.clientX; pt = e.timeStamp; vx = 0; dragged = false; });
+  stage.addEventListener('pointermove', e => {
+    if (x0 === null || !e.isPrimary) return;
+    if (!dragged) {
+      if (Math.abs(e.clientX - x0) < 8) return;
+      dragged = true; x0 = e.clientX; stage.setPointerCapture(e.pointerId);
+      s0 = new DOMMatrix(getComputedStyle(cards[idx]).transform).m41 / unit(); // 넘어가는 중에 잡으면 지금 보이는 자리에서 이어진다
+      stage.classList.add('drag');
+    }
+    const dt = e.timeStamp - pt; if (dt > 0) { vx = vx * 0.4 + (e.clientX - px) / dt * 0.6; px = e.clientX; pt = e.timeStamp; }
+    sh = s0 + (e.clientX - x0) / unit(); layout(sh);
+  });
+  const drop = e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null; if (!dragged) return;
+    stage.classList.remove('drag'); setTimeout(() => { dragged = false; }, 0);
+    if (e.type === 'pointercancel') return render();
+    if (e.timeStamp - pt > 80) vx = 0; // 멈췄다가 놓은 것
+    let n = Math.round(-(sh + vx * 120 / unit()));
+    if (!n && Math.abs(dx) > 32) n = dx < 0 ? 1 : -1;
+    go(idx + Math.max(-3, Math.min(3, n)));
+  };
+  stage.addEventListener('pointerup', drop); stage.addEventListener('pointercancel', drop);
   // 전체보기: 18개를 한 화면 판(6×3)에 펼친다. 휴대폰은 3칸씩 아래로 내려 본다
   const ov = $('ov'), view = $('view');
   let ovOn = false;

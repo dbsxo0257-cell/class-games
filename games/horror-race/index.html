@@ -64,8 +64,8 @@
   .cells i { display: grid; place-items: center; aspect-ratio: 1; background: rgba(255,255,255,.08); border-radius: 4px; font-style: normal; font-size: 12px; color: var(--mute); position: relative; }
   .cells i.goal { background: repeating-conic-gradient(#eee 0 25%, #222 0 50%) 0 0 / 12px 12px; }
   .cells i svg { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
-  .cells i.hop svg { animation: hop .35s ease-out; }
-  @keyframes hop { 0% { transform: translateY(-40%); } 100% { transform: none; } }
+  .cells i.run { z-index: 1; } .cells i.run svg { animation: run .6s cubic-bezier(.65, 0, .35, 1); }
+  @keyframes run { from { transform: translateX(calc(var(--n) * -1 * (100% + 2px))); } } /* 2px: 칸 사이 */
   .lpos { font: 400 20px var(--serif); text-align: right; }
   /* 구역 */
   .zones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -134,10 +134,11 @@
   const RULES = ''; // 규칙은 게임 방법에 있다(예전 "규칙 보기"는 중복이라 뺐다)
 
   // ── 화면 조각 ──
-  function trackHtml(pos, moved) {
+  function trackHtml(pos, moved) { // moved: Map(캐릭터 → 이번에 간 칸 수)
     return '<div class="track">' + CH.map((n, k) => {
       const p = Math.min(pos[k], H.GOAL);
-      const cells = Array.from({ length: H.GOAL + 1 }, (_, i) => `<i class="${i === H.GOAL ? 'goal' : ''}${i === p && moved && moved.has(k) ? ' hop' : ''}">${i === p ? icon(k, 40) : (i === 0 ? '출발' : '')}</i>`).join('');
+      const by = moved && moved.has(k) ? p - (pos[k] - moved.get(k)) : 0;
+      const cells = Array.from({ length: H.GOAL + 1 }, (_, i) => `<i class="${i === H.GOAL ? 'goal' : ''}${i === p && by > 0 ? ' run' : ''}"${i === p && by > 0 ? ` style="--n:${by}"` : ''}>${i === p ? icon(k, 40) : (i === 0 ? '출발' : '')}</i>`).join('');
       return `<div class="lane"><div class="lname">${icon(k, 28)}<span>${n}</span></div><div class="cells">${cells}</div><div class="lpos" style="color:${CLR[k]}">${pos[k]}</div></div>`;
     }).join('') + '</div>';
   }
@@ -163,7 +164,7 @@
       return `<p class="mv">${ZN[z]}: ${m ? `<b>${CH[m.ch]}</b>${ga(CH[m.ch])} ${m.by}칸 가요${m.second ? ' <span class="mute">(1등 동점이라 다음 캐릭터가 가요)</span>' : ''}` : '<span class="mute">아무도 못 가요 (동점이거나 코인이 없어요)</span>'}</p>`;
     }).join('') + (h.giv ? '' : '');
   }
-  const movedSet = S => { const h = S.hist[S.hist.length - 1]; return new Set(h ? h.moves.map(m => m.ch) : []); };
+  const movedMap = S => { const h = S.hist[S.hist.length - 1], o = new Map(); if (h) h.moves.forEach(m => o.set(m.ch, (o.get(m.ch) || 0) + m.by)); return o; };
   function endHtml(S, nm, me) {
     const f = S.res || H.finish(S);
     const mine = me && f.win.includes(me) ? '<div class="banner ok">우승했어요!</div>' : (me ? `<div class="banner">내 점수 ${f.score[me]}점</div>` : '');
@@ -208,12 +209,12 @@
     current = 'test'; $('home').hidden = !withQr;
     const c = c0 || {}, k = Math.min(7, Math.max(2, +c.k || 4));
     const ids = ['A', ...'BCDEFGH'.slice(0, k).split('')], nm = p => p === 'A' ? '나' : '컴퓨터 ' + p;
-    let S = null, my = null, moved = new Set();
+    let S = null, my = null, moved = new Map();
     const cheerAll = () => { const o = { A: my }; ids.slice(1).forEach(p => { const a = Math.floor(Math.random() * 5); let b; do b = Math.floor(Math.random() * 5); while (b === a); o[p] = [a, b]; }); return o; };
     const run = () => { let g = 0; while (S && S.st === 'play' && H.cur(S) !== 'A' && g++ < 200) { const p = H.cur(S), a = H.cpu(S, p); S = H.act(S, p, a) || H.act(S, p, { t: 'skip' }) || S; } };
     function pickView() {
       app.innerHTML = `<section class="card"><h2>호러 레이스 연습</h2><p class="mute">컴퓨터 ${k}명과 해 봐요. 기록은 남지 않아요.</p><h3>응원할 캐릭터를 2개 골라요</h3><div id="cp"></div></section>${RULES}`;
-      cheerPicker($('cp'), my, sel => { my = sel; S = H.newState(ids, cheerAll(), Math.random, {}); moved = new Set(); run(); paint(); });
+      cheerPicker($('cp'), my, sel => { my = sel; S = H.newState(ids, cheerAll(), Math.random, {}); moved = new Map(); run(); paint(); });
     }
     function paint() {
       const hdr = `<section class="card"><div class="top"><span class="turn">${S.r + 1}라운드</span><span class="mine">${my.map(tagOf).join('')}</span></div><div id="act"></div></section>`;
@@ -225,11 +226,11 @@
         if (!S.hand) {
           a.innerHTML = `<p>내 차례예요. 코인 박스에서 코인 3개를 뽑을까요?</p><div class="row"><button class="go big" id="dr">뽑기</button><button id="gu" ${S.giv ? 'disabled' : ''}>이번 라운드 포기</button></div>`;
           $('dr').onclick = () => { S = H.act(S, 'A', { t: 'draw' }); paint(); };
-          $('gu').onclick = () => { S = H.act(S, 'A', { t: 'giveup' }); moved = new Set(); run(); paint(); };
-        } else placeUi(a, S.hand, z => { S = H.act(S, 'A', { t: 'place', z }); run(); moved = S.st === 'reveal' ? movedSet(S) : new Set(); paint(); });
+          $('gu').onclick = () => { S = H.act(S, 'A', { t: 'giveup' }); moved = new Map(); run(); paint(); };
+        } else placeUi(a, S.hand, z => { S = H.act(S, 'A', { t: 'place', z }); run(); moved = S.st === 'reveal' ? movedMap(S) : new Map(); paint(); });
       } else if (S.st === 'reveal') {
         a.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${moveHtml(S)}<div class="row"><button class="go big" id="nx">${S.over ? '최종 결과 보기' : '다음 라운드'}</button></div>`;
-        $('nx').onclick = () => { S = H.next(S); moved = new Set(); run(); paint(); };
+        $('nx').onclick = () => { S = H.next(S); moved = new Map(); run(); paint(); };
       } else {
         a.innerHTML = `${endHtml(S, nm, 'A')}<div class="row"><button class="go big" id="ag">다시 하기</button></div>`;
         $('ag').onclick = () => { my = null; pickView(); };
@@ -409,7 +410,7 @@
           info = `<section class="card">${endHtml(S, nm, null)}</section>`;
           ctl = '<button class="go big" id="again">새 게임</button><button class="warn" id="close2">방 닫기</button>';
         }
-        const mv = S.st === 'reveal' ? movedSet(S) : new Set();
+        const mv = S.st === 'reveal' ? movedMap(S) : new Map();
         $('hp').innerHTML = `${head}<section class="card"><h3>트랙</h3>${trackHtml(S.pos, mv)}</section>
           <section class="card"><h3>구역에 놓인 코인 ${S.hand ? '<span class="mute">(뽑은 코인: ' + S.hand.map(k => CH[k]).join(', ') + ')</span>' : ''}</h3>${zonesHtml(S.zones)}</section>${info}
           <div class="grid2"><section class="card"><h3>차례</h3>${S.st === 'end' ? '' : orderHtml(S, nm, null)}${S.st === 'end' ? '' : '<p class="mute">학생 이름 옆 ✕로 학생을 뺄 수 있어요.</p><div class="chips">' + S.ids.map(p => `<span class="chip">${esc(nm(p))}<button data-id="${esc(p)}" aria-label="${esc(nm(p))} 빼기">✕</button></span>`).join('') + '</div>'}</section>
@@ -467,7 +468,7 @@
           else if (S.st === 'reveal') act.innerHTML = `<h3>${S.r + 1}라운드 결과</h3>${moveHtml(S)}<p class="mute">${S.over ? '결승선에 들어간 캐릭터가 있어요! 선생님이 최종 결과를 보여 줄 거예요.' : '곧 다음 라운드가 시작돼요.'}</p>`;
           else act.innerHTML = endHtml(S, nameOf, pid);
         });
-        chg('tk', JSON.stringify([S.pos, S.st, S.r]), () => { $('tk').innerHTML = trackHtml(S.pos, S.st === 'reveal' ? movedSet(S) : null); });
+        chg('tk', JSON.stringify([S.pos, S.st, S.r]), () => { $('tk').innerHTML = trackHtml(S.pos, S.st === 'reveal' ? movedMap(S) : null); });
         chg('zn', JSON.stringify(S.zones), () => { $('zn').innerHTML = zonesHtml(S.zones); });
         chg('od', JSON.stringify([S.ord, S.i, S.st, S.giv]), () => { $('od').innerHTML = orderHtml(S, nameOf, pid); });
       } };

@@ -44,7 +44,7 @@
     const fs = o.fields || [], vals = {};
     fs.forEach(f => { vals[f.k] = f.v; });
     el.innerHTML = `<div class="st-wrap"><h2>학생 연습 QR</h2><p class="st-mute">${esc(o.desc || '학생이 아래 설정 그대로 혼자 연습해요. 기록은 남지 않아요.')}</p>
-      <div class="st-two"><div class="st-left st-card">${fs.map((f, i) => `<label class="st-field"><span>${esc(f.label)}</span><select data-i="${i}">${f.opts.map(([v, t], j) => `<option value="${j}"${String(v) === String(f.v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>
+      <div class="st-two">${fs.length ? `<div class="st-left st-card">${fs.map((f, i) => `<label class="st-field"><span>${esc(f.label)}</span><select data-i="${i}">${f.opts.map(([v, t], j) => `<option value="${j}"${String(v) === String(f.v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
       <div id="stQrBox"></div></div></div>`;
     const paint = () => practiceBox(el.querySelector('#stQrBox'), o.make(vals));
     el.querySelectorAll('select[data-i]').forEach(sel => { sel.onchange = () => { const f = fs[+sel.dataset.i]; vals[f.k] = f.opts[+sel.value][0]; paint(); }; });
@@ -63,7 +63,7 @@
 
   // ── 모둠(팀) 짜기: 팀 칸에 학생 이름이 들어가고, 끌어서 옮긴다 ──
   // o: {ids, nameOf(id), groups:{id:팀}, joined(선택: players, t로 들어온 순서 정렬),
-  //     keys(선택: 팀 이름이 정해진 경우 ['A','B',..], 없으면 모둠 번호 1,2,..), label(key), size/min/onSize(번호 모둠일 때),
+  //     keys(선택: 팀 이름이 정해진 경우 ['A','B',..], 없으면 모둠 번호 1,2,..), label(key), size/min/max/onSize(번호 모둠일 때, max는 한 모둠 최대 인원),
   //     sizes(선택: 모둠 크기 고르기 목록, 기본 [3,4,5,6]),
   //     onRemove(id)(선택: ✕ 내보내기), onChange(groups)}
   // 아직 팀이 없는 학생은 들어온 순서대로 인원이 가장 적은 팀에 자동으로 들어간다(onChange로 알림).
@@ -76,7 +76,7 @@
     const keyOf = s => (letters ? s : +s);
     const real = g => { // 실제 팀 칸들
       if (letters) return o.keys;
-      const used = Math.max(0, ...Object.values(g)), k = Math.max(used, Math.max(1, Math.min(Math.round(ids.length / Math.max(1, size)), Math.floor(ids.length / Math.max(1, min)))));
+      const used = Math.max(0, ...Object.values(g)), k = Math.max(used, Match.groupCount(ids.length, size, min, o.max));
       return Array.from({ length: k }, (_, i) => i + 1);
     };
     const place = g => { // 팀 없는 학생을 들어온 순서대로 가장 적은 팀에 넣는다. 바뀌었으면 true
@@ -97,7 +97,7 @@
       const sizeSel = el.querySelector('#stSize'); if (sizeSel) sizeSel.onchange = () => { size = +sizeSel.value; o.onSize(size); paint(); };
       el.querySelector('#stAuto').onclick = () => {
         let g = {};
-        if (letters) { const ks = o.keys; Match.shuffle(ids, Math.random).forEach((id, i) => { g[id] = ks[i % ks.length]; }); } else g = Match.makeGroups(ids, size, min);
+        if (letters) { const ks = o.keys; Match.shuffle(ids, Math.random).forEach((id, i) => { g[id] = ks[i % ks.length]; }); } else g = Match.makeGroups(ids, size, min, Math.random, o.max);
         sel = null; commit(g);
       };
       el.querySelectorAll('[data-x]').forEach(b => { b.onclick = e => { e.stopPropagation(); o.onRemove(b.dataset.x); }; });

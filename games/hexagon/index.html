@@ -52,7 +52,7 @@
   /* 헥사곤 판 */
   .hexbd { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; }
   .hc polygon { fill: var(--well); stroke: var(--slab); stroke-width: 3; }
-  .hc[role=button] { cursor: pointer; } .hc[role=button]:hover polygon { stroke: var(--lichen); }
+  .hc[role=button] { cursor: pointer; } @media (hover: hover) and (pointer: fine) { .hc[role=button]:hover polygon { stroke: var(--lichen); } }
   .hc.on polygon { fill: var(--lichen); stroke: var(--lichen); }
   .hc:focus-visible { outline: none; } .hc:focus-visible polygon { stroke: var(--lichen); stroke-width: 7; }
   .ht text { font: 400 34px var(--serif); text-anchor: middle; dominant-baseline: central; fill: var(--ink); }

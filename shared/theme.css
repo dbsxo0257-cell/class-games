@@ -19,21 +19,25 @@ a { color: var(--c); }
 #tour a.tback { color: var(--c); }
 /* 카드·패널: 어두운 판 + 색 테두리 + 오른쪽 아래 색 그림자 */
 .st-choice, .st-card, .tcard, #tp, .card, .tray, .tab { background: var(--well); border: 3px solid var(--c); border-radius: 0; box-shadow: var(--pop); }
-.st-choice:hover:not(.st-soon) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .st-choice small { color: var(--lichen); }
 .tnames span { background: var(--dark); color: var(--ink); border: 2px solid var(--c); border-radius: 0; }
 .ttab td { border-top-color: var(--line); }
 .legend, .opt, .st-row label, .tcard label { color: var(--ink); }
 /* 버튼: 평소엔 어두운 판 + 색 테두리, .go·선택된 것은 색으로 꽉 채움 */
 button, select, .st-row button, .st-row select, .st-tab select, .tcard button, .tdash button { color: var(--ink); background: var(--dark); border: 3px solid var(--c); border-radius: 0; box-shadow: 3px 3px 0 var(--c); text-shadow: none; }
-button:hover:not(:disabled) { background: #1c1c1c; }
 button.go, .st-row button.go, .tcard button.go, .tdash button.go, button[aria-pressed=true], .chip.now { color: var(--dark); background: var(--c); }
-button.go:hover:not(:disabled) { background: var(--ink); }
 button.warn { color: var(--dark); background: var(--warn); border-color: var(--warn); box-shadow: 3px 3px 0 #7a1d17; }
 select, .st-row select, .st-tab select, .tcard select, .tcard input[type=text] { color: var(--ink); }
 select option { color: var(--ink); background: #111; }
 button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--c); }
-button { transition: transform .1s ease-out; }
+button { transition: transform .1s ease-out, scale .1s ease-out; -webkit-tap-highlight-color: transparent; }
+/* 마우스를 댔을 때만(휴대폰은 누른 뒤에도 :hover가 남는다). 색으로 꽉 찬 버튼(.go·고른 것·.warn)은 바탕을 어둡게 하면 글자가 안 보여서 뺀다 */
+@media (hover: hover) and (pointer: fine) { 
+  button:hover:not(:disabled):where(:not(.go, .warn, [aria-pressed=true])) { background: #1c1c1c; }
+  button.go:hover:not(:disabled) { background: var(--ink); }
+  button.warn:hover:not(:disabled) { filter: brightness(1.15); }
+  header > a:hover, #start > a:hover, #tour a.tback:hover, #home:hover { background: var(--c); color: var(--dark); }
+}
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 /* 글 입력칸·칩 */
 input[type=text], input[type=number], textarea, .tcard input[type=text] { color: var(--ink); background: var(--dark); border: 3px solid var(--c); border-radius: 0; }
@@ -60,7 +64,6 @@ button:disabled, select:disabled { color: #777; background: #1a1a1a; border-colo
 /* 머리글: 돌아가기 링크는 작은 버튼 모양, 모드 표시는 네모 딱지, 처음으로는 오른쪽 끝. 아래는 철골 띠 */
 header { align-items: center; padding-bottom: 12px; }
 header > a, #start > a, #tour a.tback, #home { display: inline-block; padding: 5px 12px; color: var(--ink); background: var(--dark); border: 2px solid var(--c); text-decoration: none; font-size: 16px; }
-header > a:hover, #start > a:hover, #tour a.tback:hover, #home:hover { background: var(--c); color: var(--dark); }
 header h1 { font-size: 30px; }
 #mode { padding: 3px 12px; color: var(--dark); background: var(--c); font-size: 15px; }
 #mode:empty { display: none; }

@@ -231,7 +231,7 @@
         const sig = JSON.stringify([ids, grp, size]);
         if (sig !== this.sig) {
           this.sig = sig;
-          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, min: 3, label: k => k + '모둠',
+          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, min: 3, max: 6, label: k => k + '모둠',
             onSize: n => setCfg('gsize', n), onRemove: id => store.remove(R(code) + '/players/' + id),
             onChange: gr => { r.grp = Object.keys(gr).length ? gr : null; store.set(R(code) + '/grp', r.grp); schedule(); } });
         }

@@ -126,12 +126,14 @@
     return rows;
   }
 
-  // 모둠 자동 나누기: size명씩 되도록 나누고 모둠 크기 차이는 1명 이하. min명보다 작은 모둠이 안 생기게 모둠 수를 줄인다.
+  // 모둠 수: size명씩 되도록. min명보다 작은 모둠이 안 생기게 줄이고, max명을 넘는 모둠이 안 생기게 늘린다.
+  const groupCount = (n, size, min = 2, max = Infinity) => Math.max(1, Math.ceil(n / max), Math.min(Math.round(n / Math.max(1, size)), Math.floor(n / Math.max(1, min))));
+  // 모둠 자동 나누기: groupCount개로 나누고 모둠 크기 차이는 1명 이하.
   // 돌려주는 값: {학생id: 모둠 번호(1부터)}
-  function makeGroups(ids, size, min = 2, rng = Math.random) {
+  function makeGroups(ids, size, min = 2, rng = Math.random, max = Infinity) {
     const a = shuffle(ids, rng), n = a.length, out = {};
     if (!n) return out;
-    const k = Math.max(1, Math.min(Math.round(n / Math.max(1, size)), Math.floor(n / Math.max(1, min))));
+    const k = groupCount(n, size, min, max);
     a.forEach((id, i) => { out[id] = (i % k) + 1; });
     return out;
   }
@@ -148,7 +150,7 @@
     return rows;
   }
 
-  const Match = { shuffle, pairUp, roundRobin, standings, makeGroups, groupRank, tourNew, tourPrepare, tourReshuffle, tourStart, tourResult, tourEnd, knockoutRanks };
+  const Match = { shuffle, pairUp, roundRobin, standings, groupCount, makeGroups, groupRank, tourNew, tourPrepare, tourReshuffle, tourStart, tourResult, tourEnd, knockoutRanks };
   root.Match = Match;
   if (typeof module !== 'undefined') module.exports = Match;
 })(globalThis);

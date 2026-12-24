@@ -419,7 +419,7 @@
         const sig = JSON.stringify([ids, grp, size]);
         if (sig !== this.sig) {
           this.sig = sig;
-          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, min: 3, label: k => k + '모둠',
+          Start.groupAssign($('tm'), { ids, joined: players(), nameOf, groups: grp, size, min: 3, max: 6, label: k => k + '모둠',
             onSize: n => setCfg('gsize', n),
             onRemove: id => store.remove(R(code) + '/players/' + id),
             onChange: gr => { room.grp = Object.keys(gr).length ? gr : null; store.set(R(code) + '/grp', room.grp); schedule(); } });
@@ -427,7 +427,7 @@
         const cnt = {}; ids.forEach(p => { if (grp[p]) cnt[grp[p]] = (cnt[grp[p]] || 0) + 1; });
         const ks = Object.keys(cnt).sort((a, b) => a - b), bad = ks.some(k => cnt[k] < 3 || cnt[k] > 6);
         $('tsum').textContent = ks.map(k => `${k}모둠 ${cnt[k]}명`).join(' · ') || '아직 모둠이 없어요';
-        $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : bad ? '한 모둠은 3~6명이어야 해요' : `${ks.length}개 모둠이 겨뤄요`;
+        $('info').textContent = !ids.length ? '학생이 들어오면 모둠을 짜세요' : ids.some(p => !grp[p]) ? '모든 학생에게 모둠을 정해 주세요' : bad ? '한 모둠은 3~6명이어야 해요. [자동으로 섞기]를 눌러 보세요' : `${ks.length}개 모둠이 겨뤄요`;
         $('start').disabled = !ids.length || ids.some(p => !grp[p]) || bad;
       } };
 
